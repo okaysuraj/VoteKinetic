@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useActiveElections } from '../../hooks/useElections';
 
 export const MyElectionsList = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'active' | 'upcoming' | 'past'>('active');
+  const { elections, loading, error, refresh } = useActiveElections();
 
   return (
     <div className="bg-[#f9f9fc] text-[#1a1c1e] min-h-screen flex flex-col font-sans">
@@ -61,118 +63,65 @@ export const MyElectionsList = () => {
 
         {/* Tab Content Container */}
         <div className="min-h-[400px]">
-          
-          {/* Active Section */}
-          {activeTab === 'active' && (
-            <div className="animate-[fade-in_0.3s_ease-out]">
-              <div className="flex items-center gap-2 mb-4 text-[#16a34a]">
-                <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>how_to_vote</span>
-                <span className="text-sm font-bold uppercase tracking-widest">Available Now</span>
-              </div>
-              
-              <div className="space-y-6">
-                
-                {/* Active Election Card 1 */}
-                <div className="bg-white border border-outline-variant p-6 md:p-8 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-primary/30 shadow-sm transition-colors group cursor-pointer" onClick={() => navigate('/voter/election-pre-start')}>
-                  <div className="flex-1">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#dcfce7] text-[#166534] rounded border border-[#bbf7d0] mb-4">
-                      <span className="w-2 h-2 rounded-full bg-[#16a34a] animate-pulse"></span>
-                      <span className="text-[10px] font-bold uppercase tracking-widest">Voting Open</span>
-                    </div>
-                    <h3 className="text-xl md:text-2xl font-bold text-[#1a1c1e] mb-2 group-hover:text-primary transition-colors">2024 General Municipal Election</h3>
-                    <p className="text-sm font-medium text-on-surface-variant flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[18px]">calendar_today</span>
-                      Ends: Nov 05, 2024 • 8:00 PM EST
-                    </p>
-                  </div>
-                  <button className="bg-primary text-white px-8 h-12 md:h-14 font-bold text-sm rounded-lg flex items-center justify-center gap-3 active:scale-95 transition-transform hover:bg-primary/90 shadow-sm shrink-0">
-                    CAST VOTE
-                    <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
-                  </button>
-                </div>
-
-                {/* Active Election Card 2 */}
-                <div className="bg-white border border-outline-variant p-6 md:p-8 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-primary/30 shadow-sm transition-colors group cursor-pointer" onClick={() => navigate('/voter/election-pre-start')}>
-                  <div className="flex-1">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#dbeafe] text-[#1e40af] rounded border border-[#bfdbfe] mb-4">
-                      <span className="material-symbols-outlined text-[14px]">how_to_vote</span>
-                      <span className="text-[10px] font-bold uppercase tracking-widest">Voting Open</span>
-                    </div>
-                    <h3 className="text-xl md:text-2xl font-bold text-primary mb-2 group-hover:text-primary-dark transition-colors">City Council Special Election</h3>
-                    <p className="text-sm font-medium text-on-surface-variant flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[18px]">calendar_today</span>
-                      Ends: Tomorrow • 6:00 PM EST
-                    </p>
-                  </div>
-                  <button className="bg-primary text-white px-8 h-12 md:h-14 font-bold text-sm rounded-lg flex items-center justify-center gap-3 active:scale-95 transition-transform hover:bg-primary/90 shadow-sm shrink-0">
-                    CAST VOTE
-                    <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
-                  </button>
-                </div>
-                
-              </div>
+          {loading ? (
+            <div className="flex justify-center items-center py-20">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
             </div>
-          )}
-
-          {/* Upcoming Section */}
-          {activeTab === 'upcoming' && (
+          ) : error ? (
+            <div className="bg-error-container text-on-error-container p-6 rounded-xl border border-error">
+              <h3 className="font-bold mb-2">Error loading elections</h3>
+              <p>{error}</p>
+              <button onClick={refresh} className="mt-4 bg-error text-white px-4 py-2 rounded">Retry</button>
+            </div>
+          ) : (
             <div className="animate-[fade-in_0.3s_ease-out]">
               <div className="flex items-center gap-2 mb-4 text-on-surface-variant">
-                <span className="material-symbols-outlined text-[20px]">schedule</span>
-                <span className="text-sm font-bold uppercase tracking-widest">Upcoming Ballots</span>
+                <span className="material-symbols-outlined text-[20px]">{activeTab === 'active' ? 'how_to_vote' : activeTab === 'upcoming' ? 'schedule' : 'history'}</span>
+                <span className="text-sm font-bold uppercase tracking-widest">{activeTab === 'active' ? 'Available Now' : activeTab === 'upcoming' ? 'Upcoming Ballots' : 'Closed Records'}</span>
               </div>
               
               <div className="space-y-6">
-                <div className="bg-[#f9f9fc] border border-outline-variant p-6 md:p-8 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-6 opacity-80">
-                  <div className="flex-1">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-on-surface-variant rounded border border-outline-variant mb-4 shadow-sm">
-                      <span className="material-symbols-outlined text-[14px]">lock</span>
-                      <span className="text-[10px] font-bold uppercase tracking-widest">Starting Soon</span>
+                {elections.filter((e: any) => e.status.toLowerCase() === (activeTab === 'past' ? 'completed' : activeTab === 'upcoming' ? 'pending' : 'active')).length === 0 ? (
+                  <div className="text-center py-8 text-on-surface-variant">No {activeTab} elections found.</div>
+                ) : (
+                  elections.filter((e: any) => e.status.toLowerCase() === (activeTab === 'past' ? 'completed' : activeTab === 'upcoming' ? 'pending' : 'active')).map((election: any) => (
+                    <div key={election.id} className="bg-white border border-outline-variant p-6 md:p-8 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-6 hover:border-primary/30 shadow-sm transition-colors group cursor-pointer" onClick={() => { if (election.status !== 'PENDING') navigate(`/voter/elections/${election.id}`); }}>
+                      <div className="flex-1">
+                        <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded border mb-4 ${election.status === 'ACTIVE' ? 'bg-[#dcfce7] text-[#166534] border-[#bbf7d0]' : election.status === 'PENDING' ? 'bg-white text-on-surface-variant border-outline-variant' : 'bg-[#f3f4f6] text-[#4b5563] border-[#d1d5db]'}`}>
+                          {election.status === 'ACTIVE' && <span className="w-2 h-2 rounded-full bg-[#16a34a] animate-pulse"></span>}
+                          {election.status === 'PENDING' && <span className="material-symbols-outlined text-[14px]">lock</span>}
+                          {election.status === 'COMPLETED' && <span className="material-symbols-outlined text-[14px]">verified</span>}
+                          <span className="text-[10px] font-bold uppercase tracking-widest">{election.status}</span>
+                        </div>
+                        <h3 className={`text-xl md:text-2xl font-bold mb-2 group-hover:text-primary transition-colors ${election.status === 'COMPLETED' ? 'text-[#1a1c1e]' : 'text-primary'}`}>{election.title}</h3>
+                        <p className="text-sm font-medium text-on-surface-variant flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[18px]">calendar_today</span>
+                          {election.status === 'COMPLETED' ? `Closed: ${new Date(election.endDate).toLocaleDateString()}` : election.status === 'PENDING' ? `Opens: ${new Date(election.startDate).toLocaleDateString()}` : `Ends: ${new Date(election.endDate).toLocaleDateString()}`}
+                        </p>
+                      </div>
+                      {election.status === 'ACTIVE' && (
+                        <button className="bg-primary text-white px-8 h-12 md:h-14 font-bold text-sm rounded-lg flex items-center justify-center gap-3 active:scale-95 transition-transform hover:bg-primary/90 shadow-sm shrink-0">
+                          CAST VOTE
+                          <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+                        </button>
+                      )}
+                      {election.status === 'PENDING' && (
+                        <button className="border border-outline-variant bg-white text-on-surface-variant px-8 h-12 md:h-14 font-bold text-sm rounded-lg flex items-center justify-center gap-3 cursor-not-allowed shadow-sm shrink-0">
+                          NOT YET OPEN
+                        </button>
+                      )}
+                      {election.status === 'COMPLETED' && (
+                        <button className="text-primary font-bold text-sm flex items-center gap-2 hover:underline underline-offset-4 p-2">
+                          VIEW DETAILS
+                          <span className="material-symbols-outlined text-[20px]">open_in_new</span>
+                        </button>
+                      )}
                     </div>
-                    <h3 className="text-xl md:text-2xl font-bold text-primary mb-2">School Board General Election</h3>
-                    <p className="text-sm font-medium text-on-surface-variant flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[18px]">calendar_today</span>
-                      Opens: Jan 12, 2025 • 9:00 AM EST
-                    </p>
-                  </div>
-                  <button className="border border-outline-variant bg-white text-on-surface-variant px-8 h-12 md:h-14 font-bold text-sm rounded-lg flex items-center justify-center gap-3 cursor-not-allowed shadow-sm shrink-0">
-                    NOT YET OPEN
-                  </button>
-                </div>
+                  ))
+                )}
               </div>
             </div>
           )}
-
-          {/* Past Section */}
-          {activeTab === 'past' && (
-            <div className="animate-[fade-in_0.3s_ease-out]">
-              <div className="flex items-center gap-2 mb-4 text-on-surface-variant">
-                <span className="material-symbols-outlined text-[20px]">history</span>
-                <span className="text-sm font-bold uppercase tracking-widest">Closed Records</span>
-              </div>
-              
-              <div className="space-y-6">
-                <div className="bg-white border border-outline-variant p-6 md:p-8 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm">
-                  <div className="flex-1">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#f3f4f6] text-[#4b5563] rounded border border-[#d1d5db] mb-4">
-                      <span className="material-symbols-outlined text-[14px]">verified</span>
-                      <span className="text-[10px] font-bold uppercase tracking-widest">Closed</span>
-                    </div>
-                    <h3 className="text-xl md:text-2xl font-bold text-[#1a1c1e] mb-2">2023 Municipal Referendum</h3>
-                    <p className="text-sm font-medium text-on-surface-variant flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[18px] text-[#16a34a]">check_circle</span>
-                      Vote Confirmed: Nov 14, 2023
-                    </p>
-                  </div>
-                  <button className="text-primary font-bold text-sm flex items-center gap-2 hover:underline underline-offset-4 p-2">
-                    VIEW RECEIPT
-                    <span className="material-symbols-outlined text-[20px]">open_in_new</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-          
         </div>
 
         {/* Information Card */}

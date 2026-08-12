@@ -1,25 +1,45 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/client';
 
 export const AbuseDetection = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [showToast, setShowToast] = useState(false);
-  const [activeRow, setActiveRow] = useState<number | null>(null);
+  const [activeRow, setActiveRow] = useState<string | null>(null);
 
-  const handleMitigate = () => {
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 4000);
+  const { data: reportsData, isLoading } = useQuery({
+    queryKey: ['abuse-reports'],
+    queryFn: () => adminApi.getAbuseReports(user!),
+    enabled: !!user,
+  });
+
+  const resolveMutation = useMutation({
+    mutationFn: ({ id, resolution }: { id: string; resolution: string }) => adminApi.resolveAbuseReport(user!, id, resolution),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['abuse-reports'] });
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 4000);
+    }
+  });
+
+  const handleMitigate = (id: string) => {
+    resolveMutation.mutate({ id, resolution: 'Mitigated by Super Admin' });
   };
 
   useEffect(() => {
+    if (!reportsData?.reports?.length) return;
     const interval = setInterval(() => {
-      const rows = [0, 1, 2];
+      const rows = reportsData.reports.map((r: any) => r.id);
       const randomRow = rows[Math.floor(Math.random() * rows.length)];
       setActiveRow(randomRow);
       setTimeout(() => setActiveRow(null), 1000);
     }, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [reportsData]);
 
   return (
     <div className="flex flex-col min-h-screen bg-surface-container-lowest pb-20 md:pb-0 relative overflow-hidden">
@@ -129,18 +149,14 @@ export const AbuseDetection = () => {
               <div className="w-10 h-10 bg-secondary/10 rounded-lg flex items-center justify-center mb-4">
                 <span className="material-symbols-outlined text-secondary text-[20px]">fingerprint</span>
               </div>
-              <h4 className="text-lg font-bold text-on-surface mb-2">Credential Stuffing</h4>
+              <h4 className="text-lg font-bold text-on-surface mb-2">Total Reports</h4>
               <p className="text-sm font-medium text-on-surface-variant mb-6 leading-relaxed">
-                Brute force attempt on Regional Node B. MFA triggers high.
+                Currently tracking {isLoading ? '...' : (reportsData?.reports?.length || 0)} anomalies in the system.
               </p>
               <div className="flex gap-3">
                 <button 
-                  className="flex-1 h-10 bg-primary text-white font-bold text-sm rounded-lg active:scale-95 transition-all hover:bg-primary/90 shadow-sm"
-                  onClick={handleMitigate}
+                  className="w-10 h-10 border border-outline-variant text-on-surface-variant rounded-lg flex items-center justify-center hover:bg-surface-container-low transition-colors shadow-sm ml-auto"
                 >
-                  Block IPs
-                </button>
-                <button className="w-10 h-10 border border-outline-variant text-on-surface-variant rounded-lg flex items-center justify-center hover:bg-surface-container-low transition-colors shadow-sm">
                   <span className="material-symbols-outlined text-[18px]">settings_ethernet</span>
                 </button>
               </div>
@@ -170,96 +186,53 @@ export const AbuseDetection = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
-                  
-                  {/* Row 1 */}
-                  <tr className={`transition-colors ${activeRow === 0 ? 'bg-primary/5' : 'hover:bg-surface-container-lowest'}`}>
-                    <td className="p-4 text-xs font-mono text-on-surface-variant whitespace-nowrap">14:22:01 UTC</td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <span className="material-symbols-outlined text-secondary text-[20px]">shield</span>
-                        <span className="text-sm font-bold text-on-surface">SQL Injection Attempt</span>
-                      </div>
-                    </td>
-                    <td className="p-4 text-sm font-medium text-on-surface-variant">192.168.4.12 [RU]</td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-16 h-1.5 bg-surface-container rounded-full overflow-hidden">
-                          <div className="w-3/4 h-full bg-error"></div>
-                        </div>
-                        <span className="text-[10px] font-bold text-error uppercase tracking-widest">High</span>
-                      </div>
-                    </td>
-                    <td className="p-4">
-                      <span className="px-2.5 py-1 bg-surface-container text-on-surface font-bold text-[10px] rounded-md uppercase tracking-widest border border-outline-variant">Mitigated</span>
-                    </td>
-                    <td className="p-4 text-right">
-                      <button className="px-4 py-2 bg-surface border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low transition-colors shadow-sm">
-                        Details
-                      </button>
-                    </td>
-                  </tr>
-
-                  {/* Row 2 */}
-                  <tr className={`transition-colors ${activeRow === 1 ? 'bg-primary/5' : 'hover:bg-surface-container-lowest'}`}>
-                    <td className="p-4 text-xs font-mono text-on-surface-variant whitespace-nowrap">14:21:44 UTC</td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <span className="material-symbols-outlined text-secondary text-[20px]">key</span>
-                        <span className="text-sm font-bold text-on-surface">Password Spraying</span>
-                      </div>
-                    </td>
-                    <td className="p-4 text-sm font-medium text-on-surface-variant">45.23.101.4 [US]</td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-16 h-1.5 bg-surface-container rounded-full overflow-hidden">
-                          <div className="w-1/4 h-full bg-secondary"></div>
-                        </div>
-                        <span className="text-[10px] font-bold text-secondary uppercase tracking-widest">Low</span>
-                      </div>
-                    </td>
-                    <td className="p-4">
-                      <span className="px-2.5 py-1 bg-secondary/10 text-secondary border border-secondary/20 font-bold text-[10px] rounded-md uppercase tracking-widest">Challenging</span>
-                    </td>
-                    <td className="p-4 text-right">
-                      <button 
-                        className="px-4 py-2 bg-primary text-white font-bold text-xs rounded-lg active:scale-95 transition-all shadow-sm hover:bg-primary/90"
-                        onClick={handleMitigate}
-                      >
-                        Mitigate
-                      </button>
-                    </td>
-                  </tr>
-
-                  {/* Row 3 */}
-                  <tr className={`transition-colors ${activeRow === 2 ? 'bg-primary/5' : 'hover:bg-surface-container-lowest'}`}>
-                    <td className="p-4 text-xs font-mono text-on-surface-variant whitespace-nowrap">14:19:12 UTC</td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <span className="material-symbols-outlined text-secondary text-[20px]">how_to_vote</span>
-                        <span className="text-sm font-bold text-on-surface">Rapid Re-Vote Pattern</span>
-                      </div>
-                    </td>
-                    <td className="p-4 text-sm font-medium text-on-surface-variant">Internal Node #8</td>
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-16 h-1.5 bg-surface-container rounded-full overflow-hidden">
-                          <div className="w-full h-full bg-error"></div>
-                        </div>
-                        <span className="text-[10px] font-bold text-error uppercase tracking-widest">Critical</span>
-                      </div>
-                    </td>
-                    <td className="p-4">
-                      <span className="px-2.5 py-1 bg-error/10 text-error border border-error/20 font-bold text-[10px] rounded-md uppercase tracking-widest flex items-center gap-1.5 w-fit">
-                        <span className="w-1.5 h-1.5 bg-error rounded-full animate-pulse"></span> Active Review
-                      </span>
-                    </td>
-                    <td className="p-4 text-right">
-                      <button className="px-4 py-2 bg-error text-white font-bold text-xs rounded-lg active:scale-95 transition-all shadow-sm hover:bg-error/90">
-                        Audit Now
-                      </button>
-                    </td>
-                  </tr>
-
+                  {isLoading ? (
+                    <tr><td colSpan={6} className="p-4 text-center text-sm text-on-surface-variant">Loading reports...</td></tr>
+                  ) : reportsData?.reports?.length > 0 ? (
+                    reportsData.reports.map((report: any) => (
+                      <tr key={report.id} className={`transition-colors ${activeRow === report.id ? 'bg-primary/5' : 'hover:bg-surface-container-lowest'}`}>
+                        <td className="p-4 text-xs font-mono text-on-surface-variant whitespace-nowrap">{new Date(report.createdAt).toLocaleTimeString()} UTC</td>
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            <span className="material-symbols-outlined text-secondary text-[20px]">shield</span>
+                            <span className="text-sm font-bold text-on-surface">{report.type}</span>
+                          </div>
+                        </td>
+                        <td className="p-4 text-sm font-medium text-on-surface-variant">{report.userEmail || 'Unknown'}</td>
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-16 h-1.5 bg-surface-container rounded-full overflow-hidden">
+                              <div className={`h-full ${report.severity === 'HIGH' ? 'w-full bg-error' : report.severity === 'MEDIUM' ? 'w-2/3 bg-secondary' : 'w-1/3 bg-[#16a34a]'}`}></div>
+                            </div>
+                            <span className={`text-[10px] font-bold uppercase tracking-widest ${report.severity === 'HIGH' ? 'text-error' : report.severity === 'MEDIUM' ? 'text-secondary' : 'text-[#16a34a]'}`}>
+                              {report.severity}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          {report.status === 'RESOLVED' ? (
+                            <span className="px-2.5 py-1 bg-surface-container text-on-surface font-bold text-[10px] rounded-md uppercase tracking-widest border border-outline-variant">Mitigated</span>
+                          ) : (
+                            <span className="px-2.5 py-1 bg-error/10 text-error border border-error/20 font-bold text-[10px] rounded-md uppercase tracking-widest flex items-center gap-1.5 w-fit">
+                              <span className="w-1.5 h-1.5 bg-error rounded-full animate-pulse"></span> Active Review
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-4 text-right">
+                          {report.status === 'PENDING_REVIEW' && (
+                            <button 
+                              className="px-4 py-2 bg-primary text-white font-bold text-xs rounded-lg active:scale-95 transition-all shadow-sm hover:bg-primary/90"
+                              onClick={() => handleMitigate(report.id)}
+                            >
+                              Mitigate
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr><td colSpan={6} className="p-4 text-center text-sm text-on-surface-variant">No abuse reports found.</td></tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -294,7 +267,7 @@ export const AbuseDetection = () => {
         <span className="material-symbols-outlined text-[#22c55e] text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
         <div className="flex flex-col">
           <span className="text-sm font-bold">Mitigation Protocol Engaged</span>
-          <span className="text-xs font-medium text-[#94a3b8] mt-0.5">Traffic from 192.168.4.12 is being redirected to scrubbers.</span>
+          <span className="text-xs font-medium text-[#94a3b8] mt-0.5">Report successfully resolved.</span>
         </div>
       </div>
 

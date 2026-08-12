@@ -1,8 +1,30 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { organizationApi } from '../../api/client';
 
 export const OrgMembers: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const fetchOrgAndRedirect = async () => {
+      if (!user) return;
+      try {
+        const res = await organizationApi.listAll(user);
+        if (res.organizations && res.organizations.length > 0) {
+          navigate(`/admin/organizations/${res.organizations[0].id}/members`, { replace: true });
+        } else {
+          navigate('/admin');
+        }
+      } catch (err) {
+        console.error('Failed to load organizations', err);
+        navigate('/admin');
+      }
+    };
+    fetchOrgAndRedirect();
+  }, [user, navigate]);
 
   const members = [
     { id: 1, name: 'Arjun Jayakrishnan', initials: 'AJ', email: 'arjun.j@votekinetic.gov', role: 'Admin', status: 'Active', bgColor: 'bg-secondary-fixed', textColor: 'text-on-secondary-fixed' },

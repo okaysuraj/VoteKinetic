@@ -1,9 +1,29 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi, adminApi } from '../../api/client';
 
 export const ObserverAuditView = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const electionId = searchParams.get('id');
   const [blockHeight, setBlockHeight] = useState(1402984);
+
+  const { data: electionData } = useQuery({
+    queryKey: ['election', electionId],
+    queryFn: () => electionApi.getById(user!, electionId!),
+    enabled: !!user && !!electionId,
+  });
+
+  const { data: logsData } = useQuery({
+    queryKey: ['audit-logs', 'election', electionId],
+    queryFn: () => adminApi.getAuditLogs(user!, { entityType: 'ELECTION', limit: 5 }),
+    enabled: !!user,
+  });
+
+  const logs = logsData?.logs || [];
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -36,10 +56,10 @@ export const ObserverAuditView = () => {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="material-symbols-outlined text-primary">verified_user</span>
-              <h1 className="text-3xl font-bold text-on-surface tracking-tight">Audit Node View</h1>
+              <h1 className="text-3xl font-bold text-on-surface tracking-tight">Audit Node View {electionData?.election?.title ? `- ${electionData.election.title}` : ''}</h1>
             </div>
             <p className="text-on-surface-variant max-w-2xl">
-              Live cryptographic ledger monitoring. This view allows independent observers to verify block transactions in real-time.
+              Live cryptographic ledger monitoring. This view allows independent observers to verify block transactions in real-time. {electionData?.election ? `Currently auditing: ${electionData.election.title}` : ''}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
@@ -114,93 +134,51 @@ export const ObserverAuditView = () => {
           </div>
 
           <div className="divide-y divide-outline-variant">
-            <div className="p-5 flex flex-col gap-3 hover:bg-surface-container-lowest transition-colors group">
-              <div className="flex justify-between items-start">
-                <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-                  <span className="font-bold text-on-surface text-sm">LEDGER_SYNC_SUCCESS</span>
-                </div>
-                <span className="text-xs text-on-surface-variant font-mono">2023-10-27 14:22:10.452</span>
-              </div>
-              <div className="bg-surface-container-low p-3 rounded border border-outline-variant">
-                <div className="flex flex-col md:flex-row gap-2 md:gap-8">
-                  <div className="flex-1 overflow-hidden">
-                    <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">BLOCK_HASH</span>
-                    <span className="text-xs text-primary font-mono truncate block">0x8f3c...f2d91b6a7710c</span>
+            {logs.length > 0 ? logs.map((log, index) => (
+              <div key={log.id} className="p-5 flex flex-col gap-3 hover:bg-surface-container-lowest transition-colors group">
+                <div className="flex justify-between items-start">
+                  <div className="flex items-center gap-3">
+                    <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
+                    <span className="font-bold text-on-surface text-sm">{log.action || 'LOG_ENTRY'}</span>
                   </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">HEIGHT</span>
-                    <span className="text-xs text-primary font-mono">{blockHeight}</span>
-                  </div>
+                  <span className="text-xs text-on-surface-variant font-mono">{new Date(log.createdAt).toLocaleString()}</span>
                 </div>
-              </div>
-            </div>
-
-            <div className="p-5 flex flex-col gap-3 hover:bg-surface-container-lowest transition-colors group">
-              <div className="flex justify-between items-start">
-                <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-secondary">account_tree</span>
-                  <span className="font-bold text-on-surface text-sm">MERKLE_ROOT_UPDATED</span>
-                </div>
-                <span className="text-xs text-on-surface-variant font-mono">2023-10-27 14:21:55.102</span>
-              </div>
-              <div className="bg-surface-container-low p-3 rounded border border-outline-variant">
-                <div className="flex flex-col md:flex-row gap-2 md:gap-8">
-                  <div className="flex-1 overflow-hidden">
-                    <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">ROOT_HASH</span>
-                    <span className="text-xs text-primary font-mono truncate block">0x2a91...e8c332900f11d</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">LEAVES</span>
-                    <span className="text-xs text-primary font-mono">512</span>
+                <div className="bg-surface-container-low p-3 rounded border border-outline-variant">
+                  <div className="flex flex-col md:flex-row gap-2 md:gap-8">
+                    <div className="flex-1 overflow-hidden">
+                      <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">ID / DETAILS</span>
+                      <span className="text-xs text-primary font-mono truncate block">{log.id} - {JSON.stringify(log.details)}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">HEIGHT</span>
+                      <span className="text-xs text-primary font-mono">{blockHeight - index}</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div className="p-5 flex flex-col gap-3 hover:bg-surface-container-lowest transition-colors group">
-              <div className="flex justify-between items-start">
-                <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-secondary">vpn_key</span>
-                  <span className="font-bold text-on-surface text-sm">SIGNATURE_VERIFIED</span>
-                </div>
-                <span className="text-xs text-on-surface-variant font-mono">2023-10-27 14:21:40.881</span>
-              </div>
-              <div className="bg-surface-container-low p-3 rounded border border-outline-variant">
-                <div className="flex flex-col md:flex-row gap-2 md:gap-8">
-                  <div className="flex-1 overflow-hidden">
-                    <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">SIGNER_ID</span>
-                    <span className="text-xs text-primary font-mono truncate block">NODE_VAL_04_NORTH_SEC</span>
+            )) : (
+              <div className="p-5 flex flex-col gap-3 hover:bg-surface-container-lowest transition-colors group">
+                <div className="flex justify-between items-start">
+                  <div className="flex items-center gap-3">
+                    <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
+                    <span className="font-bold text-on-surface text-sm">LEDGER_SYNC_SUCCESS</span>
                   </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">STATUS</span>
-                    <span className="text-xs text-secondary font-bold">HEALTHY</span>
-                  </div>
+                  <span className="text-xs text-on-surface-variant font-mono">2023-10-27 14:22:10.452</span>
                 </div>
-              </div>
-            </div>
-
-            <div className="p-5 flex flex-col gap-3 hover:bg-surface-container-lowest transition-colors group">
-              <div className="flex justify-between items-start">
-                <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-secondary">database</span>
-                  <span className="font-bold text-on-surface text-sm">STATE_COMMIT_COMPLETED</span>
-                </div>
-                <span className="text-xs text-on-surface-variant font-mono">2023-10-27 14:20:12.001</span>
-              </div>
-              <div className="bg-surface-container-low p-3 rounded border border-outline-variant">
-                <div className="flex flex-col md:flex-row gap-2 md:gap-8">
-                  <div className="flex-1 overflow-hidden">
-                    <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">TRANSACTION_ID</span>
-                    <span className="text-xs text-primary font-mono truncate block">TX_VOTE_771_E2_BLOCK_84</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">LATENCY</span>
-                    <span className="text-xs text-primary font-mono">14ms</span>
+                <div className="bg-surface-container-low p-3 rounded border border-outline-variant">
+                  <div className="flex flex-col md:flex-row gap-2 md:gap-8">
+                    <div className="flex-1 overflow-hidden">
+                      <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">BLOCK_HASH</span>
+                      <span className="text-xs text-primary font-mono truncate block">0x8f3c...f2d91b6a7710c</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">HEIGHT</span>
+                      <span className="text-xs text-primary font-mono">{blockHeight}</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
 
           <button className="w-full p-4 font-bold text-sm text-primary hover:bg-surface-container-low transition-colors border-t border-outline-variant flex items-center justify-center gap-2">

@@ -1,13 +1,61 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/client';
 
 export const VoterRegistry = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [activeFilter, setActiveFilter] = useState('All');
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [voterToBlock, setVoterToBlock] = useState<{name: string, id: string} | null>(null);
+  
+  const [users, setUsers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const filters = ['All', 'Verified', 'Pending', 'Blocked'];
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        if (!user) return;
+        const data = await adminApi.getUsers(user);
+        setUsers(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUsers();
+  }, [user]);
+
+  const handleBlockConfirm = async () => {
+    if (!voterToBlock || !user) return;
+    try {
+      await adminApi.blockVoter(user, voterToBlock.id, 'Admin manually blocked user');
+      setUsers(users.map(u => u.id === voterToBlock.id ? { ...u, isActive: false } : u));
+      setShowBlockModal(false);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to block user');
+    }
+  };
+
+  const filteredUsers = useMemo(() => {
+    return users.filter(u => {
+      const matchesSearch = u.email.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            (u.displayName || '').toLowerCase().includes(searchQuery.toLowerCase());
+      
+      let matchesFilter = true;
+      if (activeFilter === 'Verified') matchesFilter = u.emailVerified;
+      if (activeFilter === 'Pending') matchesFilter = !u.emailVerified;
+      if (activeFilter === 'Blocked') matchesFilter = !u.isActive;
+      
+      return matchesSearch && matchesFilter;
+    });
+  }, [users, searchQuery, activeFilter]);
 
   return (
     <div className="flex flex-col min-h-screen bg-background pb-20 md:pb-0">
@@ -41,11 +89,11 @@ export const VoterRegistry = () => {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button className="h-10 px-4 border border-outline-variant text-on-surface-variant font-bold rounded-lg hover:bg-surface-container-high transition-colors flex items-center gap-2" onClick={() => navigate('/admin')}>
+            <button className="h-10 px-4 border border-outline-variant text-on-surface-variant font-bold rounded-lg hover:bg-surface-container-high transition-colors flex items-center gap-2" onClick={() => navigate('/admin/voters/import')}>
               <span className="material-symbols-outlined text-[18px]">file_upload</span>
               Import
             </button>
-            <button className="h-10 px-4 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-colors shadow-sm flex items-center gap-2" onClick={() => navigate('/admin')}>
+            <button className="h-10 px-4 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-colors shadow-sm flex items-center gap-2" onClick={() => navigate('/admin/voters/new')}>
               <span className="material-symbols-outlined text-[18px]">person_add</span>
               Manual Add
             </button>
@@ -60,6 +108,8 @@ export const VoterRegistry = () => {
               type="text" 
               placeholder="Search by Name, Email, or Voter ID (VID)..." 
               className="w-full h-12 pl-12 pr-4 bg-surface border border-outline-variant rounded-xl focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none font-medium text-sm"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
             />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -77,102 +127,53 @@ export const VoterRegistry = () => {
 
         {/* List Section */}
         <section className="flex flex-col gap-3">
-          
-          <div className="flex items-center justify-between p-4 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-shadow">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-[#f0fdf4] text-[#16a34a] border border-[#bbf7d0] flex items-center justify-center font-bold text-lg">JD</div>
-              <div>
-                <h3 className="font-bold text-on-surface text-sm">Jonathan Davis</h3>
-                <p className="text-xs text-on-surface-variant">jonathan.d@example.com</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-[#f0fdf4] text-[#15803d] rounded-md text-[10px] font-bold uppercase tracking-wider border border-[#bbf7d0]">
-                <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-                Verified
-              </span>
-              <button className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center transition-colors text-on-surface-variant">
-                <span className="material-symbols-outlined text-[20px]">more_vert</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between p-4 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-shadow">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-[#fdf4ff] text-[#c026d3] border border-[#f5d0fe] flex items-center justify-center font-bold text-lg">SM</div>
-              <div>
-                <h3 className="font-bold text-on-surface text-sm">Sarah Mitchell</h3>
-                <p className="text-xs text-on-surface-variant">smitchell@district.org</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-[#fffbeb] text-[#b45309] rounded-md text-[10px] font-bold uppercase tracking-wider border border-[#fde68a]">
-                <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>pending</span>
-                Pending
-              </span>
-              <button className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center transition-colors text-on-surface-variant">
-                <span className="material-symbols-outlined text-[20px]">more_vert</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between p-4 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-shadow">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-[#fef2f2] text-[#ef4444] border border-[#fecaca] flex items-center justify-center font-bold text-lg">AR</div>
-              <div>
-                <h3 className="font-bold text-on-surface text-sm">Alister Roberts</h3>
-                <p className="text-xs text-on-surface-variant">a.roberts@mail.net</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-[#fef2f2] text-[#b91c1c] rounded-md text-[10px] font-bold uppercase tracking-wider border border-[#fecaca]">
-                <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>block</span>
-                Blocked
-              </span>
-              <button className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center transition-colors text-on-surface-variant" onClick={() => { setVoterToBlock({name: 'Alister Roberts', id: 'AR'}); setShowBlockModal(true); }}>
-                <span className="material-symbols-outlined text-[20px]">more_vert</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between p-4 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-shadow">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-[#eff6ff] text-[#3b82f6] border border-[#bfdbfe] flex items-center justify-center font-bold text-lg">EK</div>
-              <div>
-                <h3 className="font-bold text-on-surface text-sm">Elena Kozlova</h3>
-                <p className="text-xs text-on-surface-variant">e.kozlova@global.edu</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-[#f0fdf4] text-[#15803d] rounded-md text-[10px] font-bold uppercase tracking-wider border border-[#bbf7d0]">
-                <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-                Verified
-              </span>
-              <button className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center transition-colors text-on-surface-variant">
-                <span className="material-symbols-outlined text-[20px]">more_vert</span>
-              </button>
-            </div>
-          </div>
-          
-          <div className="flex items-center justify-between p-4 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-shadow">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-[#fdf2f8] text-[#ec4899] border border-[#fbcfe8] flex items-center justify-center font-bold text-lg">MW</div>
-              <div>
-                <h3 className="font-bold text-on-surface text-sm">Marcus Webb</h3>
-                <p className="text-xs text-on-surface-variant">webb.m@services.gov</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-[#f0fdf4] text-[#15803d] rounded-md text-[10px] font-bold uppercase tracking-wider border border-[#bbf7d0]">
-                <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-                Verified
-              </span>
-              <button className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center transition-colors text-on-surface-variant">
-                <span className="material-symbols-outlined text-[20px]">more_vert</span>
-              </button>
-            </div>
-          </div>
-
+          {loading ? (
+            <div className="text-center p-8 text-on-surface-variant">Loading voters...</div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="text-center p-8 text-on-surface-variant">No voters found.</div>
+          ) : (
+            filteredUsers.map((u) => {
+              const initial = u.displayName ? u.displayName.substring(0, 2).toUpperCase() : u.email.substring(0, 2).toUpperCase();
+              return (
+                <div key={u.id} className="flex items-center justify-between p-4 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-shadow">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-full bg-surface-variant text-on-surface-variant border border-outline-variant flex items-center justify-center font-bold text-lg">{initial}</div>
+                    <div>
+                      <h3 className="font-bold text-on-surface text-sm">{u.displayName || 'Unknown'}</h3>
+                      <p className="text-xs text-on-surface-variant">{u.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    {!u.isActive ? (
+                      <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-[#fef2f2] text-[#b91c1c] rounded-md text-[10px] font-bold uppercase tracking-wider border border-[#fecaca]">
+                        <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>block</span>
+                        Blocked
+                      </span>
+                    ) : u.emailVerified ? (
+                      <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-[#f0fdf4] text-[#15803d] rounded-md text-[10px] font-bold uppercase tracking-wider border border-[#bbf7d0]">
+                        <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                        Verified
+                      </span>
+                    ) : (
+                      <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 bg-[#fffbeb] text-[#b45309] rounded-md text-[10px] font-bold uppercase tracking-wider border border-[#fde68a]">
+                        <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>pending</span>
+                        Pending
+                      </span>
+                    )}
+                    
+                    {u.isActive && (
+                      <button 
+                        className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center transition-colors text-on-surface-variant" 
+                        onClick={() => { setVoterToBlock({name: u.displayName || u.email, id: u.id}); setShowBlockModal(true); }}
+                      >
+                        <span className="material-symbols-outlined text-[20px]">block</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
         </section>
 
         {/* Pagination */}
@@ -214,10 +215,7 @@ export const VoterRegistry = () => {
                 </button>
                 <button 
                   className="flex-1 h-12 bg-error text-white font-bold hover:bg-error/90 active:scale-95 transition-all rounded-lg shadow-sm"
-                  onClick={() => {
-                    alert(`Voter ${voterToBlock.name} blocked. Audit log updated.`);
-                    setShowBlockModal(false);
-                  }}
+                  onClick={handleBlockConfirm}
                 >
                   Confirm Block
                 </button>

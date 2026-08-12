@@ -127,31 +127,14 @@ export const BallotScreen = () => {
           </button>
           <button 
             className={`w-full sm:w-auto px-10 h-12 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-sm ${selectedCandidate ? 'bg-primary text-white hover:bg-primary/90 active:scale-95' : 'bg-surface-container text-on-surface-variant cursor-not-allowed opacity-70'}`}
-            disabled={!selectedCandidate || submitting}
-            onClick={async () => {
+            disabled={!selectedCandidate}
+            onClick={() => {
               if (selectedCandidate && id) {
-                setSubmitting(true);
-                const token = sessionStorage.getItem(`voting_token_${id}`);
-                if (!token) {
-                  alert("Session expired or token missing.");
-                  setSubmitting(false);
-                  return;
-                }
-                try {
-                  const payload = JSON.stringify({ selection: selectedCandidate });
-                  await voteApi.submit(id, token, payload);
-                  sessionStorage.removeItem(`voting_token_${id}`);
-                  navigate(`/voter/vote-success/${id}`);
-                } catch (err) {
-                  console.error("Failed to submit vote", err);
-                  alert("Failed to submit vote.");
-                } finally {
-                  setSubmitting(false);
-                }
+                navigate(`/voter/review/${id}`, { state: { selectedCandidate } });
               }
             }}
           >
-            {submitting ? 'Encrypting...' : 'Review & Cast Ballot'}
+            Review & Cast Ballot
             <span className="material-symbols-outlined text-[18px]">lock</span>
           </button>
         </div>

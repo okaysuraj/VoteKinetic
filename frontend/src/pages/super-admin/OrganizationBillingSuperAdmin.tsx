@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { organizationApi } from '../../api/client';
 
@@ -8,23 +8,21 @@ export const OrganizationBillingSuperAdmin = () => {
   const { id } = useParams();
   const { user } = useAuth();
   
-  const [billing, setBilling] = useState<any>(null);
-  const [org, setOrg] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: orgData, isLoading: orgLoading } = useQuery({
+    queryKey: ['organization', id],
+    queryFn: () => organizationApi.getById(user!, id!),
+    enabled: !!user && !!id,
+  });
 
-  useEffect(() => {
-    if (!user || !id) return;
-    Promise.all([
-      organizationApi.getById(user, id),
-      organizationApi.getBilling(user, id),
-    ])
-      .then(([orgRes, billRes]) => {
-        setOrg(orgRes.organization);
-        setBilling(billRes.billing);
-      })
-      .catch(err => console.error('Failed to load billing', err))
-      .finally(() => setLoading(false));
-  }, [user, id]);
+  const { data: billingData, isLoading: billingLoading } = useQuery({
+    queryKey: ['billing', id],
+    queryFn: () => organizationApi.getBilling(user!, id!),
+    enabled: !!user && !!id,
+  });
+
+  const loading = orgLoading || billingLoading;
+  const org = orgData?.organization;
+  const billing = billingData?.billing;
 
   if (loading) {
     return (

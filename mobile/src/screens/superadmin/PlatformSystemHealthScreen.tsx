@@ -3,30 +3,19 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { adminApi, AdminMetrics } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useQuery } from '@tanstack/react-query';
+import { adminApi, AdminMetrics } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 
 export const PlatformSystemHealthScreen = () => {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   
-  const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!user) return;
-    const fetchMetrics = async () => {
-      try {
-        const res = await adminApi.getMetrics(user);
-        setMetrics(res);
-      } catch (error: any) {
-        Alert.alert('Error', error.message || 'Failed to fetch platform metrics');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchMetrics();
-  }, [user]);
+  const { data: metrics, isLoading: loading } = useQuery({
+    queryKey: ['admin-metrics'],
+    queryFn: () => adminApi.getMetrics(user!),
+    enabled: !!user,
+  });
 
   if (loading) {
     return (

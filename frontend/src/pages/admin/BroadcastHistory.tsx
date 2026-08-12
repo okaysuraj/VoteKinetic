@@ -1,9 +1,24 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { broadcastApi } from '../../api/client';
 
 export const BroadcastHistory = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
+
+  const { data: historyData, isLoading } = useQuery({
+    queryKey: ['broadcasts'],
+    queryFn: () => broadcastApi.list(user!),
+    enabled: !!user,
+  });
+
+  const filteredBroadcasts = historyData?.broadcasts?.filter((b: any) => 
+    b.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    b.audience.toLowerCase().includes(searchTerm.toLowerCase())
+  ) || [];
 
   return (
     <div className="flex flex-col min-h-screen bg-background pb-20 md:pb-0">
@@ -56,7 +71,7 @@ export const BroadcastHistory = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <div className="bg-surface border border-outline-variant p-4 rounded-xl flex flex-col justify-center">
             <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Total Sent</span>
-            <span className="text-2xl font-bold text-on-surface">1,204</span>
+            <span className="text-2xl font-bold text-on-surface">{historyData?.broadcasts?.length || 0}</span>
           </div>
           <div className="bg-surface border border-outline-variant p-4 rounded-xl flex flex-col justify-center">
             <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-1">Delivered</span>
@@ -87,88 +102,35 @@ export const BroadcastHistory = () => {
         {/* Broadcast List */}
         <div className="flex flex-col gap-3">
           
-          {/* Item 1 */}
-          <div className="flex items-center gap-4 p-5 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-all cursor-pointer">
-            <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>campaign</span>
-            </div>
-            <div className="flex-grow min-w-0">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-1">
-                <h4 className="font-bold text-on-surface text-sm truncate">Election Day Procedures Update: Central Region</h4>
-                <span className="inline-flex px-2 py-0.5 bg-[#f0fdf4] text-[#15803d] border border-[#bbf7d0] rounded text-[10px] font-bold uppercase tracking-wider w-fit">Delivered</span>
+          {isLoading ? (
+            <div className="p-4 text-center text-on-surface-variant text-sm">Loading broadcasts...</div>
+          ) : filteredBroadcasts.length > 0 ? (
+            filteredBroadcasts.map((b: any) => (
+              <div key={b.id} className="flex items-center gap-4 p-5 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-all cursor-pointer">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${b.type === 'critical' ? 'bg-[#fef2f2] text-[#ef4444]' : 'bg-primary/10 text-primary'}`}>
+                  <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>
+                    {b.type === 'critical' ? 'emergency' : 'campaign'}
+                  </span>
+                </div>
+                <div className="flex-grow min-w-0">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-1">
+                    <h4 className="font-bold text-on-surface text-sm truncate">{b.title}</h4>
+                    <span className="inline-flex px-2 py-0.5 bg-[#f0fdf4] text-[#15803d] border border-[#bbf7d0] rounded text-[10px] font-bold uppercase tracking-wider w-fit">Delivered</span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-on-surface-variant mt-1">
+                    <span className="flex items-center gap-1 capitalize"><span className="material-symbols-outlined text-[14px]">group</span> {b.audience}</span>
+                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">event</span> {new Date(b.createdAt).toLocaleString()}</span>
+                    <span className="flex items-center gap-1 capitalize"><span className="material-symbols-outlined text-[14px]">mail</span> {b.type}</span>
+                  </div>
+                </div>
+                <button className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant transition-colors shrink-0">
+                  <span className="material-symbols-outlined">more_vert</span>
+                </button>
               </div>
-              <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-on-surface-variant mt-1">
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">group</span> 24,500 Voters</span>
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">event</span> Oct 24, 2023 • 09:00 AM</span>
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">mail</span> Email + Push</span>
-              </div>
-            </div>
-            <button className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant transition-colors shrink-0">
-              <span className="material-symbols-outlined">more_vert</span>
-            </button>
-          </div>
-
-          {/* Item 2 */}
-          <div className="flex items-center gap-4 p-5 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-all cursor-pointer">
-            <div className="w-12 h-12 rounded-full bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>build</span>
-            </div>
-            <div className="flex-grow min-w-0">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-1">
-                <h4 className="font-bold text-on-surface text-sm truncate">System Maintenance: Scheduled Outage Notification</h4>
-                <span className="inline-flex px-2 py-0.5 bg-[#f0fdf4] text-[#15803d] border border-[#bbf7d0] rounded text-[10px] font-bold uppercase tracking-wider w-fit">Delivered</span>
-              </div>
-              <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-on-surface-variant mt-1">
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">group</span> 12,400 Staff</span>
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">event</span> Oct 20, 2023 • 11:30 PM</span>
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">sms</span> SMS</span>
-              </div>
-            </div>
-            <button className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant transition-colors shrink-0">
-              <span className="material-symbols-outlined">more_vert</span>
-            </button>
-          </div>
-
-          {/* Item 3 */}
-          <div className="flex items-center gap-4 p-5 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-all cursor-pointer opacity-70">
-            <div className="w-12 h-12 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined">drafts</span>
-            </div>
-            <div className="flex-grow min-w-0">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-1">
-                <h4 className="font-bold text-on-surface text-sm truncate">Volunteer Training: Session #4 Resources</h4>
-                <span className="inline-flex px-2 py-0.5 bg-surface-container-highest text-on-surface-variant border border-outline-variant rounded text-[10px] font-bold uppercase tracking-wider w-fit">Draft</span>
-              </div>
-              <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-on-surface-variant mt-1">
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">group</span> 450 Volunteers</span>
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">edit</span> Last edit Oct 18, 2023</span>
-              </div>
-            </div>
-            <button className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant transition-colors shrink-0">
-              <span className="material-symbols-outlined">more_vert</span>
-            </button>
-          </div>
-
-          {/* Item 4 */}
-          <div className="flex items-center gap-4 p-5 bg-surface border border-outline-variant rounded-xl hover:shadow-sm transition-all cursor-pointer">
-            <div className="w-12 h-12 rounded-full bg-[#fef2f2] text-[#ef4444] flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>emergency</span>
-            </div>
-            <div className="flex-grow min-w-0">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-1">
-                <h4 className="font-bold text-on-surface text-sm truncate">URGENT: Polling Station #42 Closure Alert</h4>
-                <span className="inline-flex px-2 py-0.5 bg-[#f0fdf4] text-[#15803d] border border-[#bbf7d0] rounded text-[10px] font-bold uppercase tracking-wider w-fit">Delivered</span>
-              </div>
-              <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-on-surface-variant mt-1">
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">group</span> 5,200 District Voters</span>
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">event</span> Oct 12, 2023 • 08:15 AM</span>
-                <span className="flex items-center gap-1"><span className="material-symbols-outlined text-[14px]">all_out</span> All Channels</span>
-              </div>
-            </div>
-            <button className="w-8 h-8 rounded-full hover:bg-surface-container-high flex items-center justify-center text-on-surface-variant transition-colors shrink-0">
-              <span className="material-symbols-outlined">more_vert</span>
-            </button>
-          </div>
+            ))
+          ) : (
+            <div className="p-4 text-center text-on-surface-variant text-sm">No broadcasts found.</div>
+          )}
 
         </div>
 

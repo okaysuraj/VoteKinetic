@@ -1,11 +1,28 @@
-import { useEffect } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { tallyApi, adminApi } from '../../api/client';
 
 export const ChartsGraphsView = () => {
-    const [animate, setAnimate] = useState(false);
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const [animate, setAnimate] = useState(false);
+
+  const { data: tallyData, isLoading: tallyLoading } = useQuery({
+    queryKey: ['tally', id],
+    queryFn: () => tallyApi.computeTally(user!, id!),
+    enabled: !!user && !!id,
+    retry: false
+  });
+
+  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+    queryKey: ['analytics', id],
+    queryFn: () => adminApi.getTurnoutAnalytics(user!, id!),
+    enabled: !!user && !!id
+  });
 
   useEffect(() => {
-    // Trigger animations after mount
     setTimeout(() => setAnimate(true), 100);
   }, []);
 
@@ -78,45 +95,28 @@ export const ChartsGraphsView = () => {
             <h3 className="text-xl font-bold text-primary mb-6">Candidate Vote Count</h3>
             <div className="space-y-6">
               
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-bold text-on-surface">Candidate A</span>
-                  <span className="font-bold text-primary">42,890 (41%)</span>
-                </div>
-                <div className="h-4 bg-surface-container-high rounded-full overflow-hidden border border-outline-variant">
-                  <div className={`h-full bg-primary transition-all duration-1000 ease-out`} style={{ width: animate ? '41%' : '0%' }}></div>
-                </div>
-              </div>
-              
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-bold text-on-surface">Candidate B</span>
-                  <span className="font-bold text-secondary">38,122 (36%)</span>
-                </div>
-                <div className="h-4 bg-surface-container-high rounded-full overflow-hidden border border-outline-variant">
-                  <div className={`h-full bg-secondary transition-all duration-1000 ease-out delay-100`} style={{ width: animate ? '36%' : '0%' }}></div>
-                </div>
-              </div>
-              
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-bold text-on-surface">Candidate C</span>
-                  <span className="font-bold text-outline">15,004 (14%)</span>
-                </div>
-                <div className="h-4 bg-surface-container-high rounded-full overflow-hidden border border-outline-variant">
-                  <div className={`h-full bg-outline transition-all duration-1000 ease-out delay-200`} style={{ width: animate ? '14%' : '0%' }}></div>
-                </div>
-              </div>
-              
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-bold text-on-surface">Others</span>
-                  <span className="font-bold text-surface-variant-dark">9,443 (9%)</span>
-                </div>
-                <div className="h-4 bg-surface-container-high rounded-full overflow-hidden border border-outline-variant">
-                  <div className={`h-full bg-outline-variant transition-all duration-1000 ease-out delay-300`} style={{ width: animate ? '9%' : '0%' }}></div>
-                </div>
-              </div>
+              {tallyLoading ? (
+                <p>Loading candidate data...</p>
+              ) : tallyData && tallyData.tally ? (
+                Object.entries(tallyData.tally).map(([candidateId, votes]: [string, any], index) => {
+                  const percentage = tallyData.totalVotes > 0 ? (votes / tallyData.totalVotes) * 100 : 0;
+                  const colors = ['bg-primary', 'bg-secondary', 'bg-[#659dfe]', 'bg-outline'];
+                  const colorClass = colors[index % colors.length];
+                  return (
+                    <div className="space-y-2" key={candidateId}>
+                      <div className="flex justify-between text-sm">
+                        <span className="font-bold text-on-surface">ID: {candidateId.substring(0,8)}</span>
+                        <span className="font-bold text-primary">{votes} ({percentage.toFixed(1)}%)</span>
+                      </div>
+                      <div className="h-4 bg-surface-container-high rounded-full overflow-hidden border border-outline-variant">
+                        <div className={`h-full ${colorClass} transition-all duration-1000 ease-out`} style={{ width: animate ? `${percentage}%` : '0%' }}></div>
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <p>No tally data available.</p>
+              )}
               
             </div>
           </section>
@@ -129,7 +129,7 @@ export const ChartsGraphsView = () => {
               {/* CSS Conic Gradient Donut */}
               <div className={`w-full h-full rounded-full transition-transform duration-1000 ease-out ${animate ? 'scale-100 opacity-100' : 'scale-90 opacity-0'}`} style={{ background: 'conic-gradient(#001b44 0% 35%, #115cb9 35% 65%, #659dfe 65% 85%, #e2e2e5 85% 100%)' }}></div>
               <div className="absolute w-32 h-32 bg-white rounded-full flex flex-col items-center justify-center shadow-inner">
-                <span className="text-2xl font-bold text-primary">100k+</span>
+                <span className="text-2xl font-bold text-primary">{analyticsLoading ? '...' : (analytics?.totalVotes?.toLocaleString() || 0)}</span>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-outline">Total Cast</span>
               </div>
             </div>

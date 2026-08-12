@@ -184,7 +184,7 @@ export const ElectionDetailsPreStart = () => {
         </div>
 
         {/* Actions Section */}
-                <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
           {hasVoted ? (
             <button className="w-full sm:w-auto px-10 h-12 bg-green-600 text-white font-bold text-sm rounded-lg flex items-center justify-center gap-2 shadow-sm cursor-not-allowed">
               <span className="material-symbols-outlined text-[18px]">check_circle</span>
@@ -192,7 +192,7 @@ export const ElectionDetailsPreStart = () => {
             </button>
           ) : election.status === 'ACTIVE' && isEligible ? (
             <button 
-              onClick={() => navigate(`/voter/voting-token`)}
+              onClick={() => navigate(`/voter/elections/${election.id}/rules`)}
               className="w-full sm:w-auto px-10 h-12 bg-primary text-white font-bold text-sm rounded-lg flex items-center justify-center gap-2 shadow-sm hover:opacity-90"
             >
               Start Voting

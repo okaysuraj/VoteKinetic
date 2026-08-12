@@ -1,25 +1,53 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { notificationApi, NotificationItem } from '../../api/client';
+import { Link } from 'react-router-dom';
 
 export const NotificationsInbox = () => {
-    const [activeFilter, setActiveFilter] = useState('All');
+  const { user } = useAuth();
+  const [activeFilter, setActiveFilter] = useState('All');
   
-  // State for read status of notifications
-  const [notifications, setNotifications] = useState([
-    { id: 1, type: 'alert', title: '2024 General Election: Early Results', time: '1h ago', content: 'The preliminary results for the 2024 General Election are now available for viewing. Note: These results are not yet certified by the board.', unread: true, action: 'View Dashboard' },
-    { id: 2, type: 'campaign', title: 'Maintenance Notice', time: '5h ago', content: 'Scheduled maintenance will occur on Saturday from 2:00 AM to 4:00 AM EST. Access to the voting portal may be intermittent during this window.', unread: true },
-    { id: 3, type: 'verified', title: 'Ballot Successfully Cast', time: 'Yesterday', content: "Your ballot for the 'City Planning Committee' has been encrypted and recorded. Transaction ID: #VK-8842-X9.", unread: false },
-    { id: 4, type: 'event', title: 'Voter Registration Deadline', time: '2 days ago', content: 'This is a reminder that the deadline for new voter registration for the upcoming local elections is in 7 days.', unread: false },
-    { id: 5, type: 'key', title: 'Password Successfully Changed', time: '1 week ago', content: 'Your VOTEKINETIC account password was successfully updated. No further action is required.', unread: false },
-  ]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const markAsRead = (id: number) => {
-    setNotifications(notifications.map((n: any) => 
-      n.id === id ? { ...n, unread: false } : n
-    ));
+  useEffect(() => {
+    if (user) {
+      fetchNotifications();
+    }
+  }, [user]);
+
+  const fetchNotifications = async () => {
+    try {
+      const data = await notificationApi.list(user!);
+      setNotifications(data.notifications);
+    } catch (err) {
+      console.error('Failed to load notifications', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const markAllAsRead = () => {
-    setNotifications(notifications.map((n: any) => ({ ...n, unread: false })));
+  const markAsRead = async (id: string) => {
+    if (!user) return;
+    const notification = notifications.find(n => n.id === id);
+    if (notification && !notification.isRead) {
+      try {
+        await notificationApi.markRead(user, id);
+        setNotifications(notifications.map(n => n.id === id ? { ...n, isRead: true } : n));
+      } catch (err) {
+        console.error('Failed to mark as read', err);
+      }
+    }
+  };
+
+  const markAllAsRead = async () => {
+    if (!user) return;
+    try {
+      await notificationApi.markAllRead(user);
+      setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+    } catch (err) {
+      console.error('Failed to mark all as read', err);
+    }
   };
 
   return (
@@ -34,19 +62,19 @@ export const NotificationsInbox = () => {
           </div>
           <div className="flex items-center gap-6">
             <nav className="hidden md:flex gap-8 items-center">
-              <a href="#" className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors">Dashboard</a>
-              <a href="#" className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors">Elections</a>
-              <a href="#" className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors">Profile</a>
-              <a href="#" className="text-sm font-bold text-primary border-b-2 border-primary py-1 relative">
+              <Link to="/voter/dashboard" className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors">Dashboard</Link>
+              <Link to="/voter/elections" className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors">Elections</Link>
+              <Link to="/voter/profile" className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors">Profile</Link>
+              <Link to="/voter/notifications/inbox" className="text-sm font-bold text-primary border-b-2 border-primary py-1 relative">
                 Inbox
-                {notifications.some((n: any) => n.unread) && (
+                {notifications.some(n => !n.isRead) && (
                   <span className="absolute -top-1 -right-3 w-2 h-2 bg-secondary rounded-full"></span>
                 )}
-              </a>
+              </Link>
             </nav>
             <div className="w-8 h-8 rounded-full bg-[#f0f0f3] flex items-center justify-center relative cursor-pointer md:hidden">
               <span className="material-symbols-outlined text-on-surface-variant text-[20px]">notifications</span>
-              {notifications.some((n: any) => n.unread) && (
+              {notifications.some(n => !n.isRead) && (
                 <div className="absolute top-0 right-0 w-2.5 h-2.5 bg-secondary rounded-full border-2 border-white"></div>
               )}
             </div>
@@ -74,10 +102,10 @@ export const NotificationsInbox = () => {
 
         {/* Filter Chips */}
         <div className="flex gap-2 sm:gap-3 mb-8 overflow-x-auto no-scrollbar pb-2">
-          {['All', 'Unread', 'Alerts', 'System'].map(filter => (
+          {['All', 'Unread', 'security', 'info'].map(filter => (
             <button
               key={filter}
-              className={`px-4 md:px-5 py-2 md:py-2.5 rounded-full font-bold text-xs md:text-sm transition-all whitespace-nowrap active:scale-95 ${
+              className={`px-4 md:px-5 py-2 md:py-2.5 rounded-full font-bold text-xs md:text-sm transition-all whitespace-nowrap active:scale-95 capitalize ${
                 activeFilter === filter 
                   ? 'bg-primary text-white shadow-sm' 
                   : 'bg-white border border-outline-variant text-on-surface-variant hover:bg-[#f0f0f3]'
@@ -92,7 +120,9 @@ export const NotificationsInbox = () => {
         {/* Notifications List */}
         <div className="space-y-4">
           
-          {notifications.filter((n: any) => activeFilter === 'All' || (activeFilter === 'Unread' && n.unread)).length === 0 ? (
+          {loading ? (
+             <div className="py-20 text-center text-on-surface-variant font-bold">Loading...</div>
+          ) : notifications.filter(n => activeFilter === 'All' || (activeFilter === 'Unread' && !n.isRead) || activeFilter === n.type).length === 0 ? (
             /* Empty State */
             <div className="flex flex-col items-center justify-center py-20 text-center animate-[fade-in_0.3s_ease-out]">
               <span className="material-symbols-outlined text-6xl text-[#e2e2e5] mb-4">mail_outline</span>
@@ -102,42 +132,42 @@ export const NotificationsInbox = () => {
               </p>
             </div>
           ) : (
-            notifications.filter((n: any) => activeFilter === 'All' || (activeFilter === 'Unread' && n.unread)).map((notification: any) => (
+            notifications.filter(n => activeFilter === 'All' || (activeFilter === 'Unread' && !n.isRead) || activeFilter === n.type).map(notification => (
               
               <div 
                 key={notification.id}
-                className={`group relative bg-white border border-outline-variant p-4 md:p-5 rounded-xl hover:shadow-md transition-all cursor-pointer ${notification.unread ? 'border-l-4 border-l-secondary bg-[#fff7ed]' : 'hover:bg-[#f9f9fc]'}`}
+                className={`group relative bg-white border border-outline-variant p-4 md:p-5 rounded-xl hover:shadow-md transition-all cursor-pointer ${!notification.isRead ? 'border-l-4 border-l-secondary bg-[#fff7ed]' : 'hover:bg-[#f9f9fc]'}`}
                 onClick={() => markAsRead(notification.id)}
               >
                 <div className="flex gap-4 md:gap-5">
-                  <div className={`flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center ${notification.unread ? 'bg-[#dbeafe] text-[#1d4ed8]' : 'bg-[#f0f0f3] text-[#4b5563]'}`}>
-                    <span className="material-symbols-outlined text-[24px]">{notification.type}</span>
+                  <div className={`flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center ${!notification.isRead ? 'bg-[#dbeafe] text-[#1d4ed8]' : 'bg-[#f0f0f3] text-[#4b5563]'}`}>
+                    <span className="material-symbols-outlined text-[24px]">{notification.type === 'security' ? 'security' : 'notifications'}</span>
                   </div>
                   
                   <div className="flex-grow">
                     <div className="flex justify-between items-start mb-1 gap-2">
-                      <h3 className={`text-base md:text-lg text-[#1a1c1e] ${notification.unread ? 'font-bold' : 'font-semibold'}`}>
+                      <h3 className={`text-base md:text-lg text-[#1a1c1e] ${!notification.isRead ? 'font-bold' : 'font-semibold'}`}>
                         {notification.title}
                       </h3>
                       <span className="text-xs font-bold text-on-surface-variant uppercase tracking-widest whitespace-nowrap mt-1">
-                        {notification.time}
+                        {new Date(notification.createdAt).toLocaleDateString()}
                       </span>
                     </div>
                     
-                    <p className={`text-sm md:text-base leading-relaxed ${notification.unread ? 'text-[#1a1c1e] font-medium' : 'text-on-surface-variant font-normal'}`}>
+                    <p className={`text-sm md:text-base leading-relaxed ${!notification.isRead ? 'text-[#1a1c1e] font-medium' : 'text-on-surface-variant font-normal'}`}>
                       {notification.content}
                     </p>
                     
-                    {notification.action && (
+                    {notification.type === 'security' && (
                       <div className="mt-4">
-                        <button className="bg-white border border-outline-variant px-4 py-2 rounded-lg font-bold text-sm text-primary hover:bg-[#f9f9fc] transition-colors shadow-sm active:scale-95">
-                          {notification.action}
-                        </button>
+                        <Link to="/voter/security" className="inline-block bg-white border border-outline-variant px-4 py-2 rounded-lg font-bold text-sm text-error hover:bg-[#f9f9fc] transition-colors shadow-sm active:scale-95">
+                          Review Security
+                        </Link>
                       </div>
                     )}
                   </div>
                   
-                  {notification.unread && (
+                  {!notification.isRead && (
                     <div className="w-2.5 h-2.5 bg-secondary rounded-full mt-2 shrink-0 shadow-sm animate-pulse"></div>
                   )}
                 </div>

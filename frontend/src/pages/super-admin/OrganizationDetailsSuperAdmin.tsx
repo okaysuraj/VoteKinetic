@@ -1,8 +1,20 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { organizationApi } from '../../api/client';
 
 export const OrganizationDetailsSuperAdmin = () => {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  
+  const { data: org, isLoading } = useQuery({
+    queryKey: ['organization', id],
+    queryFn: () => organizationApi.get(user!, id!),
+    enabled: !!user && !!id,
+  });
+
   const [showModal, setShowModal] = useState(false);
   const [barHeights, setBarHeights] = useState(Array(10).fill(100));
 
@@ -80,10 +92,15 @@ export const OrganizationDetailsSuperAdmin = () => {
               </div>
               <div>
                 <div className="flex items-center gap-3 mb-1">
-                  <h1 className="text-2xl font-bold text-primary">State Electoral Board</h1>
-                  <span className="px-2 py-0.5 bg-[#dcfce7] text-[#166534] text-[10px] font-bold uppercase rounded border border-[#bbf7d0]">Active Tenant</span>
+                  <h1 className="text-2xl font-bold text-primary">{isLoading ? 'Loading...' : org?.name}</h1>
+                  {org?.status === 'ACTIVE' && (
+                    <span className="px-2 py-0.5 bg-[#dcfce7] text-[#166534] text-[10px] font-bold uppercase rounded border border-[#bbf7d0]">Active Tenant</span>
+                  )}
+                  {org?.status !== 'ACTIVE' && org && (
+                    <span className="px-2 py-0.5 bg-surface-container-high text-on-surface text-[10px] font-bold uppercase rounded border border-outline-variant">{org.status}</span>
+                  )}
                 </div>
-                <p className="text-sm text-on-surface-variant font-medium">Tenant ID: SEB-01 • Region: US-EAST-1</p>
+                <p className="text-sm text-on-surface-variant font-medium">Tenant ID: {id} • {org?.domain || 'No Domain'}</p>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
@@ -102,11 +119,11 @@ export const OrganizationDetailsSuperAdmin = () => {
             {/* KPI Cards */}
             <div className="bg-surface border border-outline-variant p-5 rounded-xl shadow-sm">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Total Users</p>
+              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Total Users</p>
                 <span className="material-symbols-outlined text-secondary text-[20px]">group</span>
               </div>
-              <p className="text-2xl font-bold text-primary">45,102</p>
-              <p className="text-xs text-on-surface-variant font-medium mt-1">98% verified</p>
+              <p className="text-2xl font-bold text-primary">{isLoading ? '...' : (org?._count?.users || 0)}</p>
+              <p className="text-xs text-on-surface-variant font-medium mt-1">Platform identities</p>
             </div>
             
             <div className="bg-surface border border-outline-variant p-5 rounded-xl shadow-sm">
@@ -114,8 +131,8 @@ export const OrganizationDetailsSuperAdmin = () => {
                 <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Active Elections</p>
                 <span className="material-symbols-outlined text-secondary text-[20px]">how_to_vote</span>
               </div>
-              <p className="text-2xl font-bold text-primary">3</p>
-              <p className="text-xs text-on-surface-variant font-medium mt-1">2 upcoming</p>
+              <p className="text-2xl font-bold text-primary">{isLoading ? '...' : (org?._count?.elections || 0)}</p>
+              <p className="text-xs text-on-surface-variant font-medium mt-1">Total count</p>
             </div>
             
             <div className="bg-surface border border-outline-variant p-5 rounded-xl shadow-sm">
@@ -241,7 +258,7 @@ export const OrganizationDetailsSuperAdmin = () => {
                       <span className="material-symbols-outlined text-primary">person</span>
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-bold text-on-surface mb-0.5">Sarah J. Miller</p>
+                      <p className="text-sm font-bold text-on-surface mb-0.5">{isLoading ? '...' : org?.name || 'Administrator'}</p>
                       <p className="text-xs text-on-surface-variant">Primary Security Liaison</p>
                     </div>
                     <button className="w-8 h-8 text-secondary hover:bg-secondary/10 rounded flex items-center justify-center transition-colors">

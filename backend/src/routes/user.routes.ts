@@ -51,43 +51,60 @@ router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// Get active sessions (Mocked for now since sessions are handled by Firebase mostly)
+// Get active sessions — real data from UserSession table
 router.get('/sessions', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    // In a real implementation we'd query Firebase Auth or a Custom Session table
-    res.json({
-      sessions: [
-        { id: 'sess-1', device: 'iPhone 15 Pro', os: 'iOS 17.5', location: 'San Francisco, CA', current: true, lastActive: new Date().toISOString() },
-        { id: 'sess-2', device: 'Chrome on Windows', os: 'Windows 11', location: 'San Francisco, CA', current: false, lastActive: new Date(Date.now() - 86400000).toISOString() }
-      ]
+    const user = await prisma.user.findUnique({ where: { firebaseUid: req.user!.uid } });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const sessions = await prisma.userSession.findMany({
+      where: { userId: user.id },
+      orderBy: { lastActive: 'desc' }
     });
+
+    res.json({ sessions });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch sessions' });
   }
 });
 
-// Revoke session
+// Revoke session — real deletion
 router.delete('/sessions/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
+    const user = await prisma.user.findUnique({ where: { firebaseUid: req.user!.uid } });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    // Ensure the session belongs to the current user
+    const session = await prisma.userSession.findFirst({
+      where: { id, userId: user.id }
+    });
+
+    if (!session) {
+      return res.status(404).json({ error: 'Session not found' });
+    }
+
+    await prisma.userSession.delete({ where: { id } });
+
     res.json({ success: true, message: `Session ${id} revoked` });
   } catch (error) {
     res.status(500).json({ error: 'Failed to revoke session' });
   }
 });
 
-// Get user activity logs
+// Get user activity logs — real data from AuditLog table
 router.get('/activity', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const user = await prisma.user.findUnique({ where: { firebaseUid: req.user!.uid } });
     if (!user) return res.status(404).json({ error: 'User not found' });
-    
-    res.json({
-      activity: [
-        { id: '1', action: 'BALLOT_SUBMITTED', details: 'Election: 2026 Board Election', ipAddress: '192.168.1.1', createdAt: new Date(Date.now() - 3600000).toISOString() },
-        { id: '2', action: 'LOGIN_SUCCESS', details: 'Device: Chrome on macOS', ipAddress: '192.168.1.1', createdAt: new Date(Date.now() - 86400000).toISOString() }
-      ]
+
+    const activity = await prisma.auditLog.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'desc' },
+      take: 50
     });
+
+    res.json({ activity });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch activity logs' });
   }

@@ -1,23 +1,68 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi } from '../../api/client';
 
 export const EditCandidate = () => {
   const navigate = useNavigate();
+  const { id, candidateId } = useParams<{ id: string, candidateId: string }>();
+  const { user } = useAuth();
+  
   const [showToast, setShowToast] = useState(false);
-  const [bio, setBio] = useState('Elena Vance is a dedicated public servant with over 15 years of experience in regional governance and infrastructure development. Her platform focuses on sustainable urban planning, transparent fiscal policy, and enhancing digital literacy in local school districts. Elena believes in a collaborative approach to solving complex societal issues, ensuring that every citizen\'s voice is represented in the decision-making process.');
+  const [bio, setBio] = useState('');
+  const [name, setName] = useState('');
+  const [loading, setLoading] = useState(true);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    const fetchCandidate = async () => {
+      try {
+        if (!user || !id || !candidateId) return;
+        const res = await electionApi.getById(user, id);
+        const cand = res.election.candidates.find(c => c.id === candidateId);
+        if (cand) {
+          setName(cand.name);
+          setBio(cand.bio || '');
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchCandidate();
+  }, [user, id, candidateId]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
-  };
-
-  const handleRemove = () => {
-    if (window.confirm('Are you absolutely sure you want to remove this candidate? This action will permanently delete Elena Vance from the ballot and cannot be undone.')) {
-      alert('Candidate removal process initiated. Audit trail logged.');
-      navigate(-1);
+    if (!user || !id || !candidateId) return;
+    try {
+      await electionApi.updateCandidate(user, id, candidateId, { name, bio });
+      setShowToast(true);
+      setTimeout(() => {
+        setShowToast(false);
+        navigate(-1);
+      }, 1500);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to update candidate');
     }
   };
+
+  const handleRemove = async () => {
+    if (window.confirm('Are you absolutely sure you want to remove this candidate? This action will permanently delete this candidate from the ballot and cannot be undone.')) {
+      if (!user || !id || !candidateId) return;
+      try {
+        await electionApi.deleteCandidate(user, id, candidateId);
+        alert('Candidate removal process initiated. Audit trail logged.');
+        navigate(-1);
+      } catch (err) {
+        console.error(err);
+        alert('Failed to remove candidate');
+      }
+    }
+  };
+
+  if (loading) return <div className="p-8">Loading...</div>;
 
   return (
     <div className="flex flex-col min-h-screen bg-background pb-20 md:pb-0">
@@ -68,7 +113,14 @@ export const EditCandidate = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="block font-bold text-on-surface text-sm" htmlFor="fullName">Full Name <span className="text-error">*</span></label>
-                <input className="w-full h-12 px-4 border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all" id="fullName" defaultValue="Elena Vance" required type="text" />
+                <input 
+                  className="w-full h-12 px-4 border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all" 
+                  id="fullName" 
+                  value={name} 
+                  onChange={(e) => setName(e.target.value)}
+                  required 
+                  type="text" 
+                />
                 <p className="text-[11px] text-on-surface-variant">Legal name as registered with the Election Commission.</p>
               </div>
 

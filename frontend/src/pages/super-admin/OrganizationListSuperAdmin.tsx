@@ -1,21 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { organizationApi } from '../../api/client';
 
 export const OrganizationListSuperAdmin = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [orgs, setOrgs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!user) return;
-    organizationApi.list(user)
-      .then(res => setOrgs(res.organizations || []))
-      .catch(err => console.error('Failed to load organizations', err))
-      .finally(() => setLoading(false));
-  }, [user]);
+  const { data: orgsData, isLoading: loading } = useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => organizationApi.list(user!),
+    enabled: !!user,
+  });
+
+  const orgs = orgsData?.organizations || [];
 
   if (loading) return <div className="p-8">Loading...</div>;
 

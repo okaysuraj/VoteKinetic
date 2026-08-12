@@ -358,12 +358,12 @@ function App() {
                 <OrgSettings />
               </ProtectedRoute>
             } />
-            <Route path="/admin/turnout" element={
+            <Route path="/admin/elections/:id/turnout" element={
               <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
                 <LiveTurnout />
               </ProtectedRoute>
             } />
-            <Route path="/admin/analytics" element={
+            <Route path="/admin/elections/:id/analytics" element={
               <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
                 <TurnoutAnalytics />
               </ProtectedRoute>
@@ -512,13 +512,13 @@ function App() {
                 <BallotScreen />
               </ProtectedRoute>
             } />
-            <Route path="/voter/biometric-setup" element={
+            <Route path="/voter/elections/:id/biometric-setup" element={
               <ProtectedRoute allowedRoles={['VOTER']}>
                 <BiometricSetup />
               </ProtectedRoute>
             } />
-            <Route path="/voter/biometric-unlock" element={<BiometricUnlock />} />
-                      <Route path="/admin/charts" element={
+            <Route path="/voter/elections/:id/biometric-unlock" element={<BiometricUnlock />} />
+                      <Route path="/admin/elections/:id/charts" element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
                 <ChartsGraphsView />
               </ProtectedRoute>
@@ -538,43 +538,43 @@ function App() {
                 <ElectionAdminDashboard />
               </ProtectedRoute>
             } />
-            <Route path="/voter/election-closed" element={
+            <Route path="/voter/election-closed/:id" element={
               <ProtectedRoute allowedRoles={['VOTER']}>
                 <ElectionClosed />
               </ProtectedRoute>
             } />
-                      <Route path="/voter/election-pre-start/:id" element={
+            <Route path="/voter/elections/:id" element={
               <ProtectedRoute allowedRoles={['VOTER']}>
                 <ElectionDetailsPreStart />
               </ProtectedRoute>
             } />
-            <Route path="/admin/results-overview" element={
+            <Route path="/admin/elections/:id/results" element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
                 <ElectionResultsOverview />
               </ProtectedRoute>
             } />
-                      <Route path="/voter/election-rules" element={
+            <Route path="/voter/elections/:id/rules" element={
               <ProtectedRoute allowedRoles={['VOTER']}>
                 <ElectionRulesInstructions />
               </ProtectedRoute>
             } />
-            <Route path="/admin/status-history" element={
+            <Route path="/admin/elections/:id/status-history" element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
                 <ElectionStatusHistory />
               </ProtectedRoute>
             } />
-                      <Route path="/voter/eligibility-status" element={
+            <Route path="/voter/elections/:id/eligibility" element={
               <ProtectedRoute allowedRoles={['VOTER']}>
                 <EligibilityStatus />
               </ProtectedRoute>
             } />
-                      <Route path="/voter/identity-verified" element={
+            <Route path="/voter/elections/:id/identity-verified" element={
               <ProtectedRoute allowedRoles={['VOTER']}>
                 <IdentityVerified />
               </ProtectedRoute>
             } />
-                      <Route path="/logout-confirm" element={<LogoutConfirmation />} />
-                      <Route path="/voter/my-elections" element={
+            <Route path="/logout-confirm" element={<LogoutConfirmation />} />
+            <Route path="/voter/my-elections" element={
               <ProtectedRoute allowedRoles={['VOTER']}>
                 <MyElectionsList />
               </ProtectedRoute>
@@ -604,7 +604,7 @@ function App() {
                 <OrganizationSettings />
               </ProtectedRoute>
             } />
-                      <Route path="/admin/result-export" element={
+                      <Route path="/admin/elections/:id/result-export" element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
                 <ResultExportScreen />
               </ProtectedRoute>

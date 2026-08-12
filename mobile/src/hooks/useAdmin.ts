@@ -1,94 +1,80 @@
-import { useEffect, useCallback } from 'react';
-import { useApi } from './useApi';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../context/AuthContext';
 import { adminApi, platformSettingsApi } from '../api/client';
 
 export function useAdminDashboard() {
-  const { data, loading, error, request } = useApi(adminApi.getDashboard);
-
-  const fetchDashboard = useCallback(() => {
-    request();
-  }, [request]);
-
-  useEffect(() => {
-    fetchDashboard();
-  }, [fetchDashboard]);
+  const { user } = useAuth();
+  const { data, isLoading: loading, error, refetch: refresh } = useQuery({
+    queryKey: ['admin-dashboard'],
+    queryFn: () => adminApi.getDashboard(user!),
+    enabled: !!user,
+  });
 
   return {
     metrics: data?.metrics,
     recentAlerts: data?.recentAlerts || [],
     loading,
-    error,
-    refresh: fetchDashboard
+    error: error ? String(error) : null,
+    refresh
   };
 }
 
 export function useAuditLogs(params?: { entityType?: string; limit?: number; offset?: number; userId?: string }) {
-  const { data, loading, error, request } = useApi(adminApi.getAuditLogs);
-
-  const fetchLogs = useCallback(() => {
-    request(params);
-  }, [request, params]);
-
-  useEffect(() => {
-    fetchLogs();
-  }, [fetchLogs]);
+  const { user } = useAuth();
+  const { data, isLoading: loading, error, refetch: refresh } = useQuery({
+    queryKey: ['audit-logs', params],
+    queryFn: () => adminApi.getAuditLogs(user!, params),
+    enabled: !!user,
+  });
 
   return {
     logs: data?.logs || [],
     total: data?.total || 0,
     loading,
-    error,
-    refresh: fetchLogs
+    error: error ? String(error) : null,
+    refresh
   };
 }
 
 export function useTurnoutAnalytics(electionId: string) {
-  const { data, loading, error, request } = useApi(adminApi.getTurnoutAnalytics);
-
-  const fetchAnalytics = useCallback(() => {
-    if (electionId) {
-      request(electionId);
-    }
-  }, [request, electionId]);
-
-  useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
+  const { user } = useAuth();
+  const { data, isLoading: loading, error, refetch: refresh } = useQuery({
+    queryKey: ['turnout-analytics', electionId],
+    queryFn: () => adminApi.getTurnoutAnalytics(user!, electionId),
+    enabled: !!user && !!electionId,
+  });
 
   return {
     analytics: data,
     loading,
-    error,
-    refresh: fetchAnalytics
+    error: error ? String(error) : null,
+    refresh
   };
 }
 
 export function usePlatformSettings() {
-  const { data, loading, error, request } = useApi(platformSettingsApi.get);
-  const updateSettingsApi = useApi(platformSettingsApi.update);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
 
-  const fetchSettings = useCallback(() => {
-    request();
-  }, [request]);
+  const { data, isLoading: loading, error, refetch: refresh } = useQuery({
+    queryKey: ['platform-settings'],
+    queryFn: () => platformSettingsApi.get(user!),
+    enabled: !!user,
+  });
 
-  useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
-
-  const updateSettings = async (updates: any) => {
-    const result = await updateSettingsApi.request(updates);
-    if (result) {
-      fetchSettings();
-    }
-    return result;
-  };
+  const mutation = useMutation({
+    mutationFn: (updates: any) => platformSettingsApi.update(user!, updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['platform-settings'] });
+    },
+  });
 
   return {
     settings: data?.settings,
     loading,
-    error,
-    refresh: fetchSettings,
-    updateSettings,
-    isUpdating: updateSettingsApi.loading
+    error: error ? String(error) : null,
+    refresh,
+    updateSettings: mutation.mutateAsync,
+    isUpdating: mutation.isPending
   };
 }

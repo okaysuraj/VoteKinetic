@@ -1,11 +1,31 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi, electionApi } from '../../api/client';
 
 export const ImportVotersUpload = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
   const [dragOver, setDragOver] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [elections, setElections] = useState<any[]>([]);
+  const [selectedElection, setSelectedElection] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchElections = async () => {
+      try {
+        if (!user) return;
+        const res = await electionApi.listAll(user);
+        setElections(res.elections || []);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    fetchElections();
+  }, [user]);
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -32,6 +52,23 @@ export const ImportVotersUpload = () => {
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
+  };
+
+  const handleImport = async () => {
+    if (!file || !selectedElection || !user) return;
+    
+    setLoading(true);
+    try {
+      const text = await file.text();
+      await adminApi.importVoters(user, selectedElection, text);
+      alert('Voters imported successfully.');
+      navigate(-1);
+    } catch (err: any) {
+      console.error(err);
+      alert(err.message || 'Failed to import voters');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -68,6 +105,23 @@ export const ImportVotersUpload = () => {
           
           {/* Main Upload Area */}
           <div className="lg:col-span-8 bg-surface border border-outline-variant rounded-xl p-6 md:p-10 shadow-sm flex flex-col">
+            <div className="mb-6">
+              <label className="block font-bold text-sm text-on-surface mb-2">Target Election <span className="text-error">*</span></label>
+              <div className="relative">
+                <select 
+                  className="w-full h-12 pl-4 pr-10 bg-surface border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary transition-all appearance-none outline-none font-medium text-sm"
+                  value={selectedElection}
+                  onChange={(e) => setSelectedElection(e.target.value)}
+                >
+                  <option value="" disabled>Select an election...</option>
+                  {elections.map(election => (
+                    <option key={election.id} value={election.id}>{election.title}</option>
+                  ))}
+                </select>
+                <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-outline-variant pointer-events-none">expand_more</span>
+              </div>
+            </div>
+
             <div 
               className={`border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center min-h-[360px] transition-all cursor-pointer group ${dragOver ? 'border-primary bg-primary/5' : file ? 'border-[#16a34a] bg-[#f0fdf4]' : 'border-outline-variant hover:border-secondary hover:bg-surface-container-low'}`}
               onDragOver={handleDragOver}
@@ -168,14 +222,11 @@ export const ImportVotersUpload = () => {
               {file ? 'File validated successfully' : 'No file selected'}
             </p>
             <button 
-              className={`px-8 py-3 font-bold rounded-lg transition-all shadow-sm flex items-center gap-2 ${file ? 'bg-secondary text-white hover:bg-secondary/90' : 'bg-surface-container-highest text-on-surface-variant opacity-50 cursor-not-allowed'}`} 
-              disabled={!file}
-              onClick={() => {
-                alert('Proceeding to field mapping screen. Action audited.');
-                navigate('/admin');
-              }}
+              className={`px-8 py-3 font-bold rounded-lg transition-all shadow-sm flex items-center gap-2 ${file && selectedElection ? 'bg-secondary text-white hover:bg-secondary/90' : 'bg-surface-container-highest text-on-surface-variant opacity-50 cursor-not-allowed'}`} 
+              disabled={!file || !selectedElection || loading}
+              onClick={handleImport}
             >
-              Continue to Mapping
+              {loading ? 'Importing...' : 'Continue to Mapping'}
               <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
             </button>
           </div>

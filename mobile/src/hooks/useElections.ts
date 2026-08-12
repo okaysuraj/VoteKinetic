@@ -1,73 +1,69 @@
-import { useEffect, useCallback } from 'react';
-import { useApi } from './useApi';
-import { electionApi, ElectionSummary, ElectionDetail } from '../api/client';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../context/AuthContext';
+import { electionApi } from '../api/client';
 
-/**
- * Hook for voters to list active elections.
- */
 export function useActiveElections() {
-  const { data, loading, error, request } = useApi(electionApi.listActive);
+  const { user } = useAuth();
+  const { data, isLoading: loading, error, refetch: refresh } = useQuery({
+    queryKey: ['elections', 'active'],
+    queryFn: () => electionApi.listActive(user!),
+    enabled: !!user,
+  });
 
-  const fetchElections = useCallback(() => {
-    request();
-  }, [request]);
-
-  useEffect(() => {
-    fetchElections();
-  }, [fetchElections]);
-
-  return { 
-    elections: data?.elections || [], 
-    loading, 
-    error, 
-    refresh: fetchElections 
+  return {
+    elections: data?.elections || [],
+    loading,
+    error: error ? String(error) : null,
+    refresh,
   };
 }
 
-/**
- * Hook for admins to list all elections.
- */
+export function useMyElections() {
+  const { user } = useAuth();
+  const { data, isLoading: loading, error, refetch: refresh } = useQuery({
+    queryKey: ['elections', 'my'],
+    queryFn: () => electionApi.listMyElections(user!),
+    enabled: !!user,
+  });
+
+  return {
+    elections: data?.elections || [],
+    loading,
+    error: error ? String(error) : null,
+    refresh,
+  };
+}
+
 export function useAllElections() {
-  const { data, loading, error, request } = useApi(electionApi.listAll);
+  const { user } = useAuth();
+  const { data, isLoading: loading, error, refetch: refresh } = useQuery({
+    queryKey: ['elections', 'all'],
+    queryFn: () => electionApi.listAll(user!),
+    enabled: !!user,
+  });
 
-  const fetchElections = useCallback(() => {
-    request();
-  }, [request]);
-
-  useEffect(() => {
-    fetchElections();
-  }, [fetchElections]);
-
-  return { 
-    elections: data?.elections || [], 
-    loading, 
-    error, 
-    refresh: fetchElections 
+  return {
+    elections: data?.elections || [],
+    loading,
+    error: error ? String(error) : null,
+    refresh,
   };
 }
 
-/**
- * Hook to get a single election's details.
- */
 export function useElection(electionId: string) {
-  const { data, loading, error, request } = useApi(electionApi.getById);
+  const { user } = useAuth();
+  const { data, isLoading: loading, error, refetch: refresh } = useQuery({
+    queryKey: ['election', electionId],
+    queryFn: () => electionApi.getById(user!, electionId),
+    enabled: !!user && !!electionId,
+  });
 
-  const fetchElection = useCallback(() => {
-    if (electionId) {
-      request(electionId);
-    }
-  }, [request, electionId]);
-
-  useEffect(() => {
-    fetchElection();
-  }, [fetchElection]);
-
-  return { 
-    election: data?.election, 
+  return {
+    election: data?.election,
     isEligible: data?.isEligible || false,
     hasVoted: data?.hasVoted || false,
-    loading, 
-    error, 
-    refresh: fetchElection 
+    loading,
+    error: error ? String(error) : null,
+    refresh,
   };
 }

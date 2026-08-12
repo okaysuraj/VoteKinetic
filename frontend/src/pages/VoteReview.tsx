@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useElection } from '../hooks/useElections';
+import { voteApi } from '../api/client';
 
 export const VoteReview: React.FC = () => {
   const navigate = useNavigate();
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const candidate = location.state?.candidate;
-  const election = location.state?.election;
+  const selectedCandidateId = location.state?.selectedCandidate || location.state?.candidate?.id;
+  const { election, loading, error: fetchError } = useElection(id || '');
   const { user } = useAuth();
   const [isCasting, setIsCasting] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('Generating cryptographic proof...');
@@ -15,11 +17,16 @@ export const VoteReview: React.FC = () => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // If no candidate was passed in state, go back
-  if (!candidate || !election) {
-    navigate(`/voter/ballot/${id}`);
-    return null;
-  }
+  useEffect(() => {
+    if (!loading && (!election || !selectedCandidateId)) {
+      navigate(`/voter/ballot/${id}`);
+    }
+  }, [loading, election, selectedCandidateId, navigate, id]);
+
+  const candidate = election?.candidates?.find((c: any) => c.id === selectedCandidateId) || location.state?.candidate;
+
+  if (loading) return <div className="p-10 text-center">Loading...</div>;
+  if (fetchError || !election || !candidate) return <div className="p-10 text-center text-error">Failed to load review details</div>;
 
   const handleCastVote = async () => {
     setIsCasting(true);
@@ -27,54 +34,25 @@ export const VoteReview: React.FC = () => {
     
     try {
       setLoadingMessage('Securing voting token...');
-      const userToken = await user?.getIdToken();
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+      if (!user) throw new Error('User not authenticated');
+      if (!id) throw new Error('Election ID missing');
       
-      // Step 1: Request token
-      const tokenRes = await fetch(`${API_URL}/vote/token`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userToken}`
-        },
-        body: JSON.stringify({ electionId: id })
-      });
-      
-      if (!tokenRes.ok) {
-        const errData = await tokenRes.json();
-        throw new Error(errData.error || 'Failed to get voting token');
-      }
-      
-      const { token } = await tokenRes.json();
+      const tokenRes = await voteApi.requestToken(user, id);
+      const token = tokenRes.token;
       
       setLoadingMessage('Transmitting to decentralized ledger...');
       
-      // Simulate encryption locally (in reality this would use the election's public key)
-      const encryptedPayload = btoa(JSON.stringify({ candidateId: candidate.id, timestamp: Date.now() }));
+      const payload = JSON.stringify({ selection: candidate.id });
+      const submitRes = await voteApi.submit(id, token, payload);
       
-      // Step 2: Submit vote
-      const submitRes = await fetch(`${API_URL}/vote/submit`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${userToken}` // Rate limiter might still want this, though backend uses tokenHash
-        },
-        body: JSON.stringify({ electionId: id, token, encryptedPayload })
-      });
-      
-      if (!submitRes.ok) {
-        const errData = await submitRes.json();
-        throw new Error(errData.error || 'Failed to submit vote');
-      }
-      
-      const { receipt } = await submitRes.json();
+      const receipt = submitRes.receipt;
       
       setLoadingTitle('Vote Cast Successfully');
       setLoadingMessage('Redirecting to confirmation...');
       setIsSuccess(true);
       
       setTimeout(() => {
-        navigate(`/voter/receipt/${id}`, { state: { receiptId: receipt, electionTitle: election.title } });
+        navigate(`/voter/vote-success/${id}`, { state: { receiptId: receipt, electionTitle: election.title } });
       }, 1000);
       
     } catch (err: any) {

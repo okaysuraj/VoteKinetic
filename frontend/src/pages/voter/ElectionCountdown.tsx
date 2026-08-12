@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useElection } from '../../hooks/useElections';
 
 export const ElectionCountdown = () => {
   const navigate = useNavigate();
-  const [timeLeft, setTimeLeft] = useState({ days: '03', hours: '14', minutes: '45' });
+  const { id } = useParams<{ id: string }>();
+  const { election, loading, error } = useElection(id || '');
+  const [timeLeft, setTimeLeft] = useState({ days: '00', hours: '00', minutes: '00' });
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
 
   useEffect(() => {
-    // Static end date: 3 days, 14 hours, 45 minutes from "now" for demonstration
-    const now = new Date().getTime();
-    const electionDate = now + (3 * 24 * 60 * 60 * 1000) + (14 * 60 * 60 * 1000) + (45 * 60 * 1000);
+    if (!election) return;
+    const electionDate = new Date(election.startDate).getTime();
     
     const interval = setInterval(() => {
       const currentTime = new Date().getTime();
@@ -32,7 +34,10 @@ export const ElectionCountdown = () => {
     }, 60000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [election]);
+
+  if (loading) return <div className="p-10 text-center">Loading...</div>;
+  if (error || !election) return <div className="p-10 text-center text-error">Failed to load election details</div>;
 
   return (
     <div className="flex flex-col min-h-screen bg-background pb-20 md:pb-0">
@@ -59,7 +64,7 @@ export const ElectionCountdown = () => {
             <span className="material-symbols-outlined text-[18px]">lock_clock</span>
             <span className="text-xs font-bold uppercase tracking-widest">Election Scheduled</span>
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold text-primary mb-4">2024 National General Assembly</h2>
+          <h2 className="text-3xl md:text-4xl font-bold text-primary mb-4">{election.title}</h2>
           <p className="text-sm md:text-base text-on-surface-variant max-w-md mx-auto leading-relaxed">
             The digital polling stations are being prepared for a secure, encrypted voting window.
           </p>

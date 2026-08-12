@@ -1,11 +1,43 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { reminderApi, electionApi } from '../../api/client';
 
 export const ReminderScheduling: React.FC = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
   const [deliveryChannels, setDeliveryChannels] = useState({
     email: true,
     sms: false,
     push: false
+  });
+  
+  const [electionId, setElectionId] = useState('');
+  const [message, setMessage] = useState('Dear {{voter_name}},\n\nThis is an official reminder from VOTEKINETIC.\n\nThe voting window for the {{election_title}} will close in exactly 24 hours at {{deadline_time}}. Records indicate your ballot has not yet been received.\n\nPlease log in to your secure portal to cast your vote.\n\nSincerely,\nState Election Commission');
+
+  const { data: electionsData } = useQuery({
+    queryKey: ['admin-elections'],
+    queryFn: () => electionApi.listAll(user!),
+    enabled: !!user,
+  });
+
+  const { data: remindersData, isLoading: remindersLoading } = useQuery({
+    queryKey: ['reminders'],
+    queryFn: () => reminderApi.list(user!),
+    enabled: !!user,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: any) => reminderApi.create(user!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['reminders'] });
+      alert('Reminder scheduled successfully');
+    },
+    onError: (err: any) => {
+      alert(err.message || 'Failed to schedule reminder');
+    }
   });
 
   const handleChannelToggle = (channel: 'email' | 'sms' | 'push') => {
@@ -13,6 +45,24 @@ export const ReminderScheduling: React.FC = () => {
       ...prev,
       [channel]: !prev[channel]
     }));
+  };
+
+  const handleCreate = () => {
+    if (!electionId) {
+      alert('Please select an election.');
+      return;
+    }
+    const types = Object.entries(deliveryChannels).filter(([_, v]) => v).map(([k]) => k).join(',');
+    if (!types) {
+      alert('Please select at least one delivery channel.');
+      return;
+    }
+    createMutation.mutate({
+      electionId,
+      scheduledAt: new Date(Date.now() + 86400000).toISOString(), // mock 24h in future
+      type: types,
+      message
+    });
   };
 
   return (
@@ -42,9 +92,13 @@ export const ReminderScheduling: React.FC = () => {
             <h1 className="font-headline-lg text-headline-lg">Reminder Scheduling</h1>
             <p className="font-body-md text-body-md text-on-surface-variant">Automated communication triggers for election milestones.</p>
           </div>
-          <button className="bg-primary text-on-primary h-12 px-6 rounded-lg font-label-md flex items-center gap-2 shadow-sm hover:opacity-90 transition-opacity">
-            <span className="material-symbols-outlined">add</span>
-            Create New Trigger
+          <button 
+            className="bg-primary text-on-primary h-12 px-6 rounded-lg font-label-md flex items-center gap-2 shadow-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+            onClick={handleCreate}
+            disabled={createMutation.isPending}
+          >
+            <span className="material-symbols-outlined">{createMutation.isPending ? 'hourglass_empty' : 'add'}</span>
+            {createMutation.isPending ? 'Creating...' : 'Create New Trigger'}
           </button>
         </div>
 
@@ -60,12 +114,16 @@ export const ReminderScheduling: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter">
                 <div className="flex flex-col gap-2">
-                  <label className="font-label-md text-on-surface">Election Milestone</label>
-                  <select className="h-12 border border-outline rounded-lg px-4 bg-surface-container-low focus:ring-2 focus:ring-secondary focus:outline-none transition-all">
-                    <option>24 Hours Before Polls Close</option>
-                    <option>1 Week Before Election Day</option>
-                    <option>Registration Deadline Reminder</option>
-                    <option>Post-Election Results Notification</option>
+                  <label className="font-label-md text-on-surface">Target Election</label>
+                  <select 
+                    className="h-12 border border-outline rounded-lg px-4 bg-surface-container-low focus:ring-2 focus:ring-secondary focus:outline-none transition-all"
+                    value={electionId}
+                    onChange={(e) => setElectionId(e.target.value)}
+                  >
+                    <option value="">Select Election</option>
+                    {electionsData?.elections?.map((el: any) => (
+                      <option key={el.id} value={el.id}>{el.title}</option>
+                    ))}
                   </select>
                 </div>
                 <div className="flex flex-col gap-2">
@@ -163,7 +221,8 @@ export const ReminderScheduling: React.FC = () => {
                     <textarea 
                       className="w-full p-4 bg-transparent border-none focus:ring-0 resize-none font-body-md outline-none" 
                       rows={8}
-                      defaultValue={`Dear {{voter_name}},\n\nThis is an official reminder from VOTEKINETIC.\n\nThe voting window for the {{election_title}} will close in exactly 24 hours at {{deadline_time}}. Records indicate your ballot has not yet been received.\n\nPlease log in to your secure portal to cast your vote.\n\nSincerely,\nState Election Commission`}
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
                     ></textarea>
                   </div>
                 </div>
@@ -228,34 +287,29 @@ export const ReminderScheduling: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="font-label-md">
-                    <tr className="border-b border-outline-variant hover:bg-surface-container-low transition-colors">
-                      <td className="p-3">Welcome Onboarding</td>
-                      <td className="p-3">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-green-100 text-green-800">COMPLETE</span>
-                      </td>
-                      <td className="p-3 text-right text-secondary font-bold">99.8%</td>
-                    </tr>
-                    <tr className="border-b border-outline-variant hover:bg-surface-container-low transition-colors">
-                      <td className="p-3">Pre-Reg Reminder</td>
-                      <td className="p-3">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-green-100 text-green-800">COMPLETE</span>
-                      </td>
-                      <td className="p-3 text-right text-secondary font-bold">98.2%</td>
-                    </tr>
-                    <tr className="border-b border-outline-variant hover:bg-surface-container-low transition-colors">
-                      <td className="p-3">District Updates</td>
-                      <td className="p-3">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-yellow-100 text-yellow-800">SCHEDULED</span>
-                      </td>
-                      <td className="p-3 text-right text-on-surface-variant">--</td>
-                    </tr>
-                    <tr className="hover:bg-surface-container-low transition-colors">
-                      <td className="p-3">Identity Verify Failed</td>
-                      <td className="p-3">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-error-container text-on-error-container">FAILED</span>
-                      </td>
-                      <td className="p-3 text-right text-error font-bold">14%</td>
-                    </tr>
+                    {remindersLoading ? (
+                      <tr>
+                        <td colSpan={3} className="p-3 text-center text-on-surface-variant text-sm">Loading reminders...</td>
+                      </tr>
+                    ) : remindersData?.reminders?.length > 0 ? (
+                      remindersData.reminders.map((r: any) => (
+                        <tr key={r.id} className="border-b border-outline-variant hover:bg-surface-container-low transition-colors">
+                          <td className="p-3 truncate max-w-[200px]" title={r.message}>{r.message || 'No content'}</td>
+                          <td className="p-3">
+                            {r.sent ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-green-100 text-green-800">SENT</span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-yellow-100 text-yellow-800">SCHEDULED</span>
+                            )}
+                          </td>
+                          <td className="p-3 text-right text-on-surface-variant">{new Date(r.scheduledAt).toLocaleDateString()}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={3} className="p-3 text-center text-on-surface-variant text-sm">No reminders found.</td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>

@@ -1,7 +1,8 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 export const IdentityVerified = () => {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
 
   return (
     <div className="bg-[#f9f9fc] text-[#1a1c1e] min-h-screen flex flex-col font-sans relative overflow-hidden">
@@ -78,11 +79,10 @@ export const IdentityVerified = () => {
               <span className="text-[10px] font-bold text-[#1e40af] tracking-widest uppercase">Session Secure: RSA-4096 / AES-256</span>
             </div>
             
-            {/* Action Group */}
             <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto z-10">
               <button 
                 className="bg-primary text-white font-bold text-sm px-10 h-14 rounded-lg hover:bg-primary/90 transition-colors flex items-center justify-center gap-3 shadow-sm active:scale-95"
-                onClick={() => navigate('/voter/ballot')}
+                onClick={() => navigate(`/voter/ballot/${id}`)}
               >
                 <span>Enter Voting Terminal</span>
                 <span className="material-symbols-outlined text-[20px]">arrow_forward</span>

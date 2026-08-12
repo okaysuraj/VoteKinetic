@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { electionApi } from '../../api/client';
 
 export const CandidateList: React.FC = () => {
   const { id } = useParams();
@@ -13,21 +14,11 @@ export const CandidateList: React.FC = () => {
   useEffect(() => {
     const fetchElection = async () => {
       try {
-        const token = await user?.getIdToken();
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-        
-        const res = await fetch(`${API_URL}/elections/${id}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        
-        if (!res.ok) {
-          throw new Error('Failed to fetch election details');
-        }
-        
-        const data = await res.json();
+        if (!user || !id) return;
+        const data = await electionApi.getById(user, id);
         setElection(data.election);
       } catch (err: any) {
-        setError(err.message);
+        setError(err.message || 'Failed to fetch election details');
       } finally {
         setLoading(false);
       }

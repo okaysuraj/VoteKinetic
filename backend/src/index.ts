@@ -1,7 +1,7 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
 import RedisStore from 'rate-limit-redis';
 import { redisClient } from './config/redis';
@@ -16,8 +16,8 @@ import organizationRoutes from './routes/organization.routes';
 import platformSettingsRoutes from './routes/platformSettings.routes';
 import notificationRoutes from './routes/notification.routes';
 import systemRoutes from './routes/system.routes';
-
-dotenv.config();
+import broadcastRoutes from './routes/broadcast.routes';
+import reminderRoutes from './routes/reminder.routes';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -53,6 +53,8 @@ app.use('/api/organizations', organizationRoutes);
 app.use('/api/platform-settings', platformSettingsRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/system', systemRoutes);
+app.use('/api/broadcasts', broadcastRoutes);
+app.use('/api/reminders', reminderRoutes);
 
 app.listen(port, () => {
   console.log(`🚀 Server is running on port ${port}`);

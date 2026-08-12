@@ -12,7 +12,7 @@ export const AdminDashboard: React.FC = () => {
 
   useEffect(() => {
     if (user) {
-      electionApi.listActive(user)
+      electionApi.listAll(user)
         .then(res => setElections(res.elections || []))
         .catch(err => setError(err.message || 'Failed to fetch elections'))
         .finally(() => setLoading(false));

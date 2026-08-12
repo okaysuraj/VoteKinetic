@@ -1,9 +1,27 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { organizationApi } from '../../api/client';
 
 export const CreateOrganizationSuperAdmin = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [seatCount, setSeatCount] = useState<number | string>(500);
+  
+  const createOrgMutation = useMutation({
+    mutationFn: (data: { name: string; domain?: string }) => organizationApi.create(user!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['organizations'] });
+      alert('Entity Created successfully!');
+      navigate('/super-admin/organizations');
+    },
+    onError: (err) => {
+      console.error('Failed to create organization', err);
+      alert('Failed to create organization');
+    }
+  });
 
   const handleSeatCountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSeatCount(e.target.value);
@@ -11,8 +29,12 @@ export const CreateOrganizationSuperAdmin = () => {
 
   const handleNext = (e: React.FormEvent) => {
     e.preventDefault();
-    alert('Entity Created successfully!');
-    navigate('/super-admin/organizations');
+    const formData = new FormData(e.target as HTMLFormElement);
+    const name = formData.get('legal-name') as string;
+    const email = formData.get('contact-email') as string;
+    const domain = email.split('@')[1];
+
+    createOrgMutation.mutate({ name, domain });
   };
 
   return (
@@ -185,11 +207,12 @@ export const CreateOrganizationSuperAdmin = () => {
               </button>
               <div className="flex w-full md:w-auto gap-4">
                 <button 
-                  className="w-full md:w-auto h-12 px-10 bg-primary text-white font-bold rounded-lg flex items-center justify-center gap-2 hover:bg-primary/90 shadow-sm active:scale-95 transition-all" 
+                  className="w-full md:w-auto h-12 px-10 bg-primary text-white font-bold rounded-lg flex items-center justify-center gap-2 hover:bg-primary/90 shadow-sm active:scale-95 transition-all disabled:opacity-50" 
                   type="submit"
+                  disabled={createOrgMutation.isPending}
                 >
-                  Proceed to Identity Setup
-                  <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+                  {createOrgMutation.isPending ? 'Creating...' : 'Proceed to Identity Setup'}
+                  {!createOrgMutation.isPending && <span className="material-symbols-outlined text-[20px]">arrow_forward</span>}
                 </button>
               </div>
             </div>

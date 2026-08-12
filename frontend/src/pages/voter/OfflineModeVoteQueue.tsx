@@ -5,29 +5,7 @@ export const OfflineModeVoteQueue = () => {
   const navigate = useNavigate();
   const [isChecking, setIsChecking] = useState(false);
 
-  const queuedVotes = [
-    {
-      id: '1',
-      title: '2024 General Municipal Election',
-      subtitle: 'District 14 - City Council Seat',
-      time: '14:22 PM',
-      icon: 'ballot'
-    },
-    {
-      id: '2',
-      title: 'Regional Transportation Prop B',
-      subtitle: 'State Infrastructure Bond',
-      time: '14:45 PM',
-      icon: 'how_to_vote'
-    },
-    {
-      id: '3',
-      title: 'Education Board Trustee Selection',
-      subtitle: 'Ward 3 Candidates',
-      time: '15:02 PM',
-      icon: 'description'
-    }
-  ];
+  const queuedVotes: any[] = [];
 
   const handleCheckConnection = () => {
     setIsChecking(true);

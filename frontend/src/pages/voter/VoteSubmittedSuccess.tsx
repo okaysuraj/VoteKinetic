@@ -1,9 +1,14 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 
 export const VoteSubmittedSuccess = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { id } = useParams<{ id: string }>();
   const [animate, setAnimate] = useState(false);
+  
+  const receiptId = location.state?.receiptId || 'VK-7729-BX-104';
+  const electionTitle = location.state?.electionTitle || 'Election';
 
   useEffect(() => {
     // Trigger animation shortly after mount
@@ -66,17 +71,20 @@ export const VoteSubmittedSuccess = () => {
             <div className="flex-grow space-y-2 text-center md:text-left">
               <h3 className="text-sm font-bold text-primary uppercase tracking-widest">Voter Receipt Generated</h3>
               <p className="text-base font-medium text-[#1a1c1e]">
-                Receipt ID: <code className="bg-[#f9f9fc] px-2.5 py-1 rounded-md text-primary font-mono text-sm border border-outline-variant ml-2 font-bold">VK-7729-BX-104</code>
+                Receipt ID: <code className="bg-[#f9f9fc] px-2.5 py-1 rounded-md text-primary font-mono text-sm border border-outline-variant ml-2 font-bold break-all">{receiptId}</code>
               </p>
               <p className="text-xs font-bold text-on-surface-variant uppercase tracking-widest mt-2">
-                Recorded: October 24, 2024 • 14:32:01 UTC
+                Recorded: {new Date().toLocaleDateString()} • {new Date().toLocaleTimeString()}
               </p>
             </div>
           </div>
 
           {/* Action Buttons */}
           <div className="flex flex-col md:flex-row gap-4 w-full pt-8">
-            <button className="flex-1 h-14 bg-primary text-white font-bold text-sm px-8 rounded-xl hover:bg-primary/90 transition-all active:scale-95 flex items-center justify-center gap-2 shadow-sm">
+            <button 
+              className="flex-1 h-14 bg-primary text-white font-bold text-sm px-8 rounded-xl hover:bg-primary/90 transition-all active:scale-95 flex items-center justify-center gap-2 shadow-sm"
+              onClick={() => navigate(`/voter/receipt/${id}`, { state: { receiptId, electionTitle } })}
+            >
               <span className="material-symbols-outlined text-[20px]">description</span>
               View Receipt
             </button>

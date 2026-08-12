@@ -1,12 +1,62 @@
-import { useEffect } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { tallyApi, electionApi } from '../../api/client';
 
 export const ElectionResultsOverview = () => {
-    const [animate, setAnimate] = useState(false);
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const [animate, setAnimate] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [election, setElection] = useState<any>(null);
+  const [tallyData, setTallyData] = useState<any>(null);
+  const [candidates, setCandidates] = useState<any[]>([]);
 
   useEffect(() => {
     setTimeout(() => setAnimate(true), 100);
   }, []);
+
+  useEffect(() => {
+    const fetchResults = async () => {
+      if (!user || !id) return;
+      try {
+        const [electionRes, tallyRes] = await Promise.all([
+          electionApi.getById(user, id),
+          tallyApi.computeTally(user, id)
+        ]);
+        
+        setElection(electionRes.election);
+        setTallyData(tallyRes);
+
+        // Map tally data to candidates
+        const candidatesWithTally = electionRes.election.candidates.map((c: any) => ({
+          ...c,
+          votes: tallyRes.tally[c.id] || 0,
+          percentage: tallyRes.validVotes > 0 
+            ? ((tallyRes.tally[c.id] || 0) / tallyRes.validVotes) * 100 
+            : 0
+        })).sort((a: any, b: any) => b.votes - a.votes);
+
+        setCandidates(candidatesWithTally);
+
+      } catch (error) {
+        console.error('Failed to load results', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchResults();
+  }, [user, id]);
+
+  if (loading) {
+    return <div className="p-8 text-center text-on-surface-variant">Loading results...</div>;
+  }
+
+  if (!election || !tallyData) {
+    return <div className="p-8 text-center text-error">Failed to load election results.</div>;
+  }
 
   return (
     <div className="flex bg-[#f9f9fc] text-[#1a1c1e] min-h-screen font-sans">
@@ -18,38 +68,25 @@ export const ElectionResultsOverview = () => {
           <h2 className="text-xl font-bold text-primary tracking-tight">Election Portal</h2>
         </div>
         <nav className="flex flex-col gap-1">
-          <button className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left">
+          <button onClick={() => navigate(`/admin/elections/${id}/live`)} className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left">
             <span className="material-symbols-outlined text-[20px]">analytics</span> Live Turnout
           </button>
           <button className="flex items-center gap-3 px-4 py-3 bg-[#dbeafe] text-[#1e40af] rounded-full transition-all duration-200 text-sm font-bold w-full text-left">
             <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>equalizer</span> Election Results
           </button>
-          <button className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left">
+          <button onClick={() => navigate(`/admin/elections/${id}/results-detailed`)} className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left">
             <span className="material-symbols-outlined text-[20px]">list_alt</span> Detailed Breakdown
-          </button>
-          <button className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left">
-            <span className="material-symbols-outlined text-[20px]">pie_chart</span> Charts & Graphs
           </button>
           
           <div className="my-4 border-t border-outline-variant mx-2"></div>
           
-          <button className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left">
-            <span className="material-symbols-outlined text-[20px]">verified</span> Verification Info
-          </button>
-          <button className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left">
-            <span className="material-symbols-outlined text-[20px]">security</span> Integrity Check
-          </button>
-          <button className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left">
-            <span className="material-symbols-outlined text-[20px]">fact_check</span> Tally Audit
-          </button>
-          <button className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left">
+          <button className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left" onClick={() => tallyApi.exportResults(user!, id)}>
             <span className="material-symbols-outlined text-[20px]">download</span> Export Results
           </button>
+          <button className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-full transition-all duration-200 text-sm font-bold w-full text-left" onClick={() => navigate('/admin/dashboard')}>
+            <span className="material-symbols-outlined text-[20px]">dashboard</span> Back to Dashboard
+          </button>
         </nav>
-        <div className="mt-auto p-4 bg-[#f9f9fc] rounded-xl border border-outline-variant">
-          <p className="text-[10px] font-bold text-on-surface-variant mb-1 uppercase tracking-widest">Authenticated as</p>
-          <p className="text-sm font-bold text-[#1a1c1e]">Admin_Node_04</p>
-        </div>
       </aside>
 
       {/* Main Content Area */}
@@ -61,19 +98,26 @@ export const ElectionResultsOverview = () => {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#dcfce7] text-[#166534] border border-[#bbf7d0] mb-4">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]"></span>
-                <span className="text-[10px] font-bold uppercase tracking-widest">Election Certified</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest">{election.status}</span>
               </div>
-              <h1 className="text-3xl md:text-4xl font-bold text-primary mb-2 tracking-tight">2024 Final Tally Overview</h1>
+              <h1 className="text-3xl md:text-4xl font-bold text-primary mb-2 tracking-tight">{election.title} Results</h1>
               <p className="text-sm font-medium text-on-surface-variant max-w-2xl">
-                Cryptographically verified results for the 2024 election. All votes have been tallied and certified via multi-node consensus.
+                Cryptographically verified results for {election.title}. All votes have been tallied and certified via multi-node consensus.
               </p>
             </div>
             <div className="flex gap-3">
-              <button className="h-10 px-4 border border-outline-variant bg-white text-on-surface-variant font-bold text-sm rounded-lg hover:bg-surface-container-lowest transition-colors flex items-center gap-2 shadow-sm">
-                <span className="material-symbols-outlined text-[18px]">share</span> Share
-              </button>
-              <button className="h-10 px-4 bg-primary text-white font-bold text-sm rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-sm">
-                <span className="material-symbols-outlined text-[18px]">print</span> Print Report
+              <button 
+                onClick={async () => {
+                  try {
+                    await tallyApi.exportResults(user!, id);
+                    alert('Export initiated successfully.');
+                  } catch (e) {
+                    alert('Failed to export results.');
+                  }
+                }}
+                className="h-10 px-4 bg-primary text-white font-bold text-sm rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-sm"
+              >
+                <span className="material-symbols-outlined text-[18px]">download</span> Export Results
               </button>
             </div>
           </div>
@@ -88,8 +132,7 @@ export const ElectionResultsOverview = () => {
               <h3 className="text-sm font-bold text-on-surface-variant uppercase tracking-widest">Total Turnout</h3>
             </div>
             <div className="flex items-baseline gap-2">
-              <p className="text-3xl font-bold text-primary">1,248,302</p>
-              <span className="text-sm font-bold text-[#16a34a]">+4.2%</span>
+              <p className="text-3xl font-bold text-primary">{tallyData.totalVotes.toLocaleString()}</p>
             </div>
           </div>
           
@@ -99,8 +142,10 @@ export const ElectionResultsOverview = () => {
               <h3 className="text-sm font-bold text-on-surface-variant uppercase tracking-widest">Valid Ballots</h3>
             </div>
             <div className="flex items-baseline gap-2">
-              <p className="text-3xl font-bold text-primary">1,245,991</p>
-              <span className="text-sm font-medium text-on-surface-variant">99.8% Accept Rate</span>
+              <p className="text-3xl font-bold text-primary">{tallyData.validVotes.toLocaleString()}</p>
+              <span className="text-sm font-medium text-on-surface-variant">
+                {tallyData.totalVotes > 0 ? ((tallyData.validVotes / tallyData.totalVotes) * 100).toFixed(1) : 0}% Accept Rate
+              </span>
             </div>
           </div>
           
@@ -111,8 +156,8 @@ export const ElectionResultsOverview = () => {
               <h3 className="text-sm font-bold text-[#1e40af] uppercase tracking-widest">Ledger Status</h3>
             </div>
             <div className="relative z-10">
-              <p className="text-3xl font-bold text-primary mb-1">Locked</p>
-              <span className="text-xs font-bold text-[#1e40af] uppercase tracking-widest">Immutable Chain Achieved</span>
+              <p className="text-3xl font-bold text-primary mb-1">{election.status === 'CLOSED' ? 'Locked' : 'Open'}</p>
+              <span className="text-xs font-bold text-[#1e40af] uppercase tracking-widest">{election.status === 'CLOSED' ? 'Immutable Chain Achieved' : 'Chain still accepting blocks'}</span>
             </div>
           </div>
           
@@ -123,44 +168,35 @@ export const ElectionResultsOverview = () => {
           <h3 className="text-xl font-bold text-[#1a1c1e] mb-6">Candidate Standings</h3>
           <div className="space-y-4">
             
-            {/* Candidate 1 (Winner) */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-6 rounded-xl border border-primary/30 bg-[#eff6ff] shadow-sm relative overflow-hidden">
-              <div className="absolute top-0 right-0 bg-primary text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-bl-lg z-10">
-                Elected
+            {candidates.map((candidate, index) => (
+              <div key={candidate.id} className={`flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-6 rounded-xl border ${index === 0 ? 'border-primary/30 bg-[#eff6ff]' : 'border-outline-variant bg-white'} shadow-sm relative overflow-hidden`}>
+                {index === 0 && (
+                  <div className="absolute top-0 right-0 bg-primary text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-bl-lg z-10">
+                    Leader
+                  </div>
+                )}
+                <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full sm:rounded-lg overflow-hidden bg-[#e2e2e5] flex-shrink-0 ${index === 0 ? 'border-2 border-primary' : 'grayscale opacity-80'}`}>
+                  {candidate.photoUrl ? (
+                    <img src={candidate.photoUrl} alt="Candidate" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-surface-container-high text-on-surface-variant">
+                      <span className="material-symbols-outlined text-[32px]">person</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex-grow">
+                  <h4 className="text-xl font-bold text-[#1a1c1e] mb-1">{candidate.name}</h4>
+                  <p className="text-sm font-medium text-on-surface-variant">{candidate.party || 'Independent'}</p>
+                </div>
+                <div className="text-left sm:text-right">
+                  <div className={`text-3xl font-bold ${index === 0 ? 'text-primary' : 'text-[#74777f]'} mb-1`}>{candidate.percentage.toFixed(1)}%</div>
+                  <p className="text-sm font-bold text-on-surface-variant">{candidate.votes.toLocaleString()} votes</p>
+                </div>
+                
+                {/* Visual Bar */}
+                <div className={`absolute bottom-0 left-0 h-1.5 transition-all duration-1000 ease-out z-0 ${index === 0 ? 'bg-primary' : 'bg-[#e2e2e5]'}`} style={{ width: animate ? `${candidate.percentage}%` : '0%' }}></div>
               </div>
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full sm:rounded-lg overflow-hidden bg-[#e2e2e5] flex-shrink-0 border-2 border-primary">
-                <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80" alt="Candidate" className="w-full h-full object-cover" />
-              </div>
-              <div className="flex-grow">
-                <h4 className="text-xl font-bold text-[#1a1c1e] mb-1">Elena Rostova</h4>
-                <p className="text-sm font-medium text-on-surface-variant">Constitutional Council Delegate</p>
-              </div>
-              <div className="text-left sm:text-right">
-                <div className="text-3xl font-bold text-primary mb-1">54.2%</div>
-                <p className="text-sm font-bold text-on-surface-variant">676,580 votes</p>
-              </div>
-              
-              {/* Visual Bar */}
-              <div className="absolute bottom-0 left-0 h-1.5 bg-primary transition-all duration-1000 ease-out z-0" style={{ width: animate ? '54.2%' : '0%' }}></div>
-            </div>
-
-            {/* Candidate 2 */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 p-6 rounded-xl border border-outline-variant bg-white shadow-sm hover:bg-[#f9f9fc] transition-colors relative overflow-hidden">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full sm:rounded-lg overflow-hidden bg-[#e2e2e5] flex-shrink-0 grayscale opacity-80">
-                <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80" alt="Candidate" className="w-full h-full object-cover" />
-              </div>
-              <div className="flex-grow">
-                <h4 className="text-xl font-bold text-[#1a1c1e] mb-1">Marcus Thorne</h4>
-                <p className="text-sm font-medium text-on-surface-variant">Constitutional Council Delegate</p>
-              </div>
-              <div className="text-left sm:text-right">
-                <div className="text-3xl font-bold text-[#74777f] mb-1">45.8%</div>
-                <p className="text-sm font-bold text-on-surface-variant">571,722 votes</p>
-              </div>
-              
-              {/* Visual Bar */}
-              <div className="absolute bottom-0 left-0 h-1.5 bg-[#e2e2e5] transition-all duration-1000 ease-out z-0" style={{ width: animate ? '45.8%' : '0%' }}></div>
-            </div>
+            ))}
             
           </div>
         </section>

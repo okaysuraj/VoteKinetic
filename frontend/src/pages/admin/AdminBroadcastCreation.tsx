@@ -1,17 +1,55 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { broadcastApi } from '../../api/client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 export const AdminBroadcastCreation = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
+  const [audience, setAudience] = useState('all');
+  const [priority, setPriority] = useState('standard');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [error, setError] = useState('');
+
+  const { data: historyData } = useQuery({
+    queryKey: ['broadcasts'],
+    queryFn: () => broadcastApi.list(user!),
+    enabled: !!user,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: any) => broadcastApi.create(user!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['broadcasts'] });
+      setShowSuccessModal(true);
+    },
+    onError: (err: any) => {
+      setError(err.message || 'Failed to dispatch broadcast');
+    }
+  });
 
   const handleSend = () => {
-    setShowSuccessModal(true);
+    if (!title.trim() || !message.trim()) {
+      setError('Title and message are required.');
+      return;
+    }
+    setError('');
+    createMutation.mutate({
+      title,
+      content: message,
+      audience,
+      type: priority,
+    });
   };
 
   const handleCloseModal = () => {
     setShowSuccessModal(false);
+    setTitle('');
     setMessage('');
     navigate('/admin');
   };
@@ -59,7 +97,12 @@ export const AdminBroadcastCreation = () => {
                   Target Audience
                 </label>
                 <div className="relative group">
-                  <select className="w-full h-12 px-4 bg-surface-container-lowest border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none font-medium appearance-none cursor-pointer" id="audience" defaultValue="all">
+                  <select 
+                    className="w-full h-12 px-4 bg-surface-container-lowest border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none font-medium appearance-none cursor-pointer" 
+                    id="audience" 
+                    value={audience}
+                    onChange={e => setAudience(e.target.value)}
+                  >
                     <option value="all">All Registered Voters</option>
                     <option value="d1">District 1 Only</option>
                     <option value="d2">District 2 Only</option>
@@ -74,7 +117,12 @@ export const AdminBroadcastCreation = () => {
                   Priority Level
                 </label>
                 <div className="relative group">
-                  <select className="w-full h-12 px-4 bg-surface-container-lowest border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none font-medium appearance-none cursor-pointer" id="priority" defaultValue="standard">
+                  <select 
+                    className="w-full h-12 px-4 bg-surface-container-lowest border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none font-medium appearance-none cursor-pointer" 
+                    id="priority" 
+                    value={priority}
+                    onChange={e => setPriority(e.target.value)}
+                  >
                     <option value="standard">Standard Update (Silent)</option>
                     <option value="high">High Priority (Push Notification)</option>
                     <option value="critical">Critical Alert (Bypass DND)</option>
@@ -94,6 +142,8 @@ export const AdminBroadcastCreation = () => {
                 type="text" 
                 placeholder="Broadcast Subject (e.g., Poll Location Change)" 
                 className="w-full h-12 px-4 bg-surface-container-lowest border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none font-bold text-lg"
+                value={title}
+                onChange={e => setTitle(e.target.value)}
               />
               
               <div className="border border-outline-variant rounded-lg overflow-hidden bg-surface-container-lowest focus-within:ring-1 focus-within:ring-primary focus-within:border-primary transition-all">
@@ -134,12 +184,14 @@ export const AdminBroadcastCreation = () => {
           </div>
           
           <div className="flex flex-col gap-4">
+            {error && <p className="text-error text-sm font-medium mb-2">{error}</p>}
             <button 
-              className="h-12 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95"
+              className="h-12 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-all shadow-sm flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
               onClick={handleSend}
+              disabled={createMutation.isPending}
             >
-              <span className="material-symbols-outlined text-[20px]">send</span>
-              Dispatch Broadcast
+              <span className="material-symbols-outlined text-[20px]">{createMutation.isPending ? 'hourglass_empty' : 'send'}</span>
+              {createMutation.isPending ? 'Dispatching...' : 'Dispatch Broadcast'}
             </button>
             <button className="h-12 border border-primary text-primary font-bold rounded-lg hover:bg-primary/5 transition-colors flex items-center justify-center gap-2">
               <span className="material-symbols-outlined text-[20px]">visibility</span>
@@ -167,28 +219,24 @@ export const AdminBroadcastCreation = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
-                  <tr className="hover:bg-surface-container-lowest transition-colors">
-                    <td className="p-4 font-medium">Voter ID Verification Extended</td>
-                    <td className="p-4 text-sm text-on-surface-variant">All Users</td>
-                    <td className="p-4">
-                      <span className="inline-flex items-center gap-1 px-2 py-1 bg-[#f0fdf4] text-[#15803d] rounded text-[10px] font-bold uppercase tracking-wider border border-[#bbf7d0]">
-                        <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span> 
-                        Delivered
-                      </span>
-                    </td>
-                    <td className="p-4 text-sm text-on-surface-variant text-right">Oct 24, 2023</td>
-                  </tr>
-                  <tr className="hover:bg-surface-container-lowest transition-colors">
-                    <td className="p-4 font-medium">District 4 Poll Location Change</td>
-                    <td className="p-4 text-sm text-on-surface-variant">District 4</td>
-                    <td className="p-4">
-                      <span className="inline-flex items-center gap-1 px-2 py-1 bg-[#f0fdf4] text-[#15803d] rounded text-[10px] font-bold uppercase tracking-wider border border-[#bbf7d0]">
-                        <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span> 
-                        Delivered
-                      </span>
-                    </td>
-                    <td className="p-4 text-sm text-on-surface-variant text-right">Oct 22, 2023</td>
-                  </tr>
+                  {historyData?.broadcasts?.slice(0, 3).map((b: any) => (
+                    <tr key={b.id} className="hover:bg-surface-container-lowest transition-colors">
+                      <td className="p-4 font-medium">{b.title}</td>
+                      <td className="p-4 text-sm text-on-surface-variant capitalize">{b.audience}</td>
+                      <td className="p-4">
+                        <span className="inline-flex items-center gap-1 px-2 py-1 bg-[#f0fdf4] text-[#15803d] rounded text-[10px] font-bold uppercase tracking-wider border border-[#bbf7d0]">
+                          <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span> 
+                          Delivered
+                        </span>
+                      </td>
+                      <td className="p-4 text-sm text-on-surface-variant text-right">{new Date(b.createdAt).toLocaleDateString()}</td>
+                    </tr>
+                  ))}
+                  {(!historyData?.broadcasts || historyData.broadcasts.length === 0) && (
+                    <tr>
+                      <td colSpan={4} className="p-4 text-center text-on-surface-variant text-sm">No recent broadcasts found.</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>

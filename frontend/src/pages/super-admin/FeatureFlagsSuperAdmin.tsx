@@ -1,27 +1,50 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { systemApi } from '../../api/client';
 
 export const FeatureFlagsSuperAdmin = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
-  const [flags, setFlags] = useState({
+  
+  const { data: flagsData, isLoading } = useQuery({
+    queryKey: ['feature-flags'],
+    queryFn: () => systemApi.getFeatureFlags(user!),
+    enabled: !!user,
+  });
+
+  const flags = flagsData?.flags || {
     blockchain: true,
     biometric: false,
     audit: false,
     beta: true,
     analytics: false
+  };
+
+  const updateFlagMutation = useMutation({
+    mutationFn: (data: { key: string; enabled: boolean }) => systemApi.updateFeatureFlag(user!, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['feature-flags'] });
+    },
+    onError: (err) => {
+      console.error('Failed to update feature flag', err);
+      alert('Failed to update feature flag');
+    }
   });
 
-  const handleToggle = (key: keyof typeof flags) => {
+  const handleToggle = (key: string) => {
     if (key === 'audit' && !flags.audit) {
       setShowModal(true);
     } else {
-      setFlags(prev => ({ ...prev, [key]: !prev[key] }));
+      updateFlagMutation.mutate({ key, enabled: !flags[key] });
     }
   };
 
   const confirmModal = () => {
-    setFlags(prev => ({ ...prev, audit: true }));
+    updateFlagMutation.mutate({ key: 'audit', enabled: true });
     setShowModal(false);
   };
 

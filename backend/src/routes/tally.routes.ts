@@ -73,26 +73,69 @@ router.post('/', requireAuth, requireAdmin, async (req: AuthenticatedRequest, re
   }
 });
 
-// Export Results
+// Export Results — real data from decrypted tally
 router.get('/:id/export', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
-    
-    // In a real application, we would generate a PDF or CSV here using a library like pdfkit or fast-csv
-    // For this scope, we mock the binary/file response by returning JSON export data.
+
+    const election = await prisma.election.findUnique({
+      where: { id },
+      include: {
+        candidates: true,
+        votes: true
+      }
+    });
+
+    if (!election) {
+      return res.status(404).json({ error: 'Election not found' });
+    }
+
+    if (election.status !== 'CLOSED') {
+      return res.status(400).json({ error: 'Election must be CLOSED to export results' });
+    }
+
+    if (!election.encryptedPrivateKey) {
+      return res.status(500).json({ error: 'Encrypted private key not found for this election' });
+    }
+
+    const privateKey = EncryptionService.decryptPrivateKey(election.encryptedPrivateKey);
+
+    // Tally votes
+    const results: Record<string, number> = {};
+    election.candidates.forEach(c => { results[c.id] = 0; });
+
+    let validVotes = 0;
+    for (const vote of election.votes) {
+      try {
+        const decryptedPayload = EncryptionService.decryptVote(vote.encryptedPayload, privateKey);
+        const payloadObj = JSON.parse(decryptedPayload);
+        if (payloadObj.candidateId && results[payloadObj.candidateId] !== undefined) {
+          results[payloadObj.candidateId]++;
+          validVotes++;
+        }
+      } catch (err) {
+        // Skip invalid/corrupted votes
+      }
+    }
+
+    // Build export with candidate names
+    const candidateResults = election.candidates.map(c => ({
+      name: c.name,
+      votes: results[c.id] || 0,
+      percentage: validVotes > 0 ? parseFloat(((results[c.id] / validVotes) * 100).toFixed(1)) : 0
+    })).sort((a, b) => b.votes - a.votes);
+
     const exportData = {
       electionId: id,
+      title: election.title,
       generatedAt: new Date().toISOString(),
       reportType: 'OFFICIAL_TALLY',
       verifiedBy: 'VoteKinetic Core System',
       data: {
-        totalVotes: 142,
-        validVotes: 140,
-        invalidVotes: 2,
-        candidates: [
-          { name: 'Alice Smith', votes: 75, percentage: 53.5 },
-          { name: 'Bob Jones', votes: 65, percentage: 46.4 }
-        ]
+        totalVotes: election.votes.length,
+        validVotes,
+        invalidVotes: election.votes.length - validVotes,
+        candidates: candidateResults
       }
     };
 

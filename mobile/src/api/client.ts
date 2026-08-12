@@ -56,6 +56,15 @@ export const userApi = {
   getProfile: (user: User) =>
     request('/user/profile', user),
 
+  getActivityLogs: (user: User) =>
+    request<{ activity: any[] }>('/user/activity', user),
+
+  getSessions: (user: User) =>
+    request<{ sessions: any[] }>('/user/sessions', user),
+
+  revokeSession: (user: User, sessionId: string) =>
+    request<{ success: boolean; message: string }>(`/user/sessions/${sessionId}`, user, { method: 'DELETE' }),
+
   updateProfile: (user: User, data: { displayName?: string; preferences?: any }) =>
     request('/user/profile', user, { method: 'PUT', body: JSON.stringify(data) }),
 };
@@ -86,6 +95,10 @@ export const electionApi = {
   listActive: (user: User) =>
     request<{ elections: ElectionSummary[] }>('/elections', user),
 
+  /** List my eligible elections */
+  listMyElections: (user: User) =>
+    request<{ elections: ElectionSummary[] }>('/elections/my', user),
+
   /** List ALL elections (admin) */
   listAll: (user: User) =>
     request<{ elections: any[] }>('/elections/all', user),
@@ -99,6 +112,10 @@ export const electionApi = {
   /** Create election (admin) */
   create: (user: User, data: any) =>
     request('/elections', user, { method: 'POST', body: JSON.stringify(data) }),
+
+  /** Clone/duplicate election (admin) */
+  clone: (user: User, electionId: string) =>
+    request(`/elections/${electionId}/clone`, user, { method: 'POST' }),
 
   /** Update election (admin) */
   update: (user: User, electionId: string, data: any) =>
@@ -123,6 +140,10 @@ export const electionApi = {
   /** Reorder Candidates (admin) */
   reorderCandidates: (user: User, electionId: string, orders: Array<{ id: string; order: number }>) =>
     request(`/elections/${electionId}/candidates/reorder`, user, { method: 'POST', body: JSON.stringify({ orders }) }),
+
+  /** Update election status (admin) */
+  updateStatus: (user: User, electionId: string, status: string) =>
+    request(`/elections/${electionId}/status`, user, { method: 'PATCH', body: JSON.stringify({ status }) }),
 };
 
 // ============================================================
@@ -214,6 +235,10 @@ export const adminApi = {
   /** Pause election */
   pauseElection: (user: User, electionId: string) =>
     request('/admin/pause', user, { method: 'POST', body: JSON.stringify({ electionId }) }),
+    
+  /** Get abuse reports */
+  getAbuseReports: (user: User) =>
+    request<{ reports: any[] }>('/admin/abuse-reports', user),
 
   /** Resolve abuse report */
   resolveAbuseReport: (user: User, reportId: string, resolution: string) =>
@@ -230,11 +255,16 @@ export const adminApi = {
       body: JSON.stringify({ electionId, email }),
     }),
 
-  blockVoter: (userId: string, reason: string) =>
-    request<{ message: string }>(`/admin/users/${userId}/block`, null, {
+  /** Block/deactivate a voter */
+  blockVoter: (user: User, userId: string, reason: string) =>
+    request<{ message: string }>(`/admin/users/${userId}/block`, user, {
       method: 'POST',
       body: JSON.stringify({ reason })
     }),
+
+  /** Add user (super admin) */
+  addUser: (user: User, data: { email: string; password: string; role: string; displayName?: string; metadata?: any }) =>
+    request('/admin/users', user, { method: 'POST', body: JSON.stringify(data) }),
 };
 
 // ============================================================
@@ -287,6 +317,10 @@ export const organizationApi = {
   /** Remove member */
   removeMember: (user: User, orgId: string, memberId: string) =>
     request(`/organizations/${orgId}/members/${memberId}`, user, { method: 'DELETE' }),
+
+  /** Alias for listMembers (mobile compat) */
+  getMembers: (user: User, orgId: string) =>
+    request<{ members: any[] }>(`/organizations/${orgId}/members`, user),
 };
 
 // ============================================================
@@ -336,6 +370,10 @@ export const notificationApi = {
   list: (user: User) =>
     request<{ notifications: NotificationItem[]; unreadCount: number }>('/notifications', user),
 
+  /** Get single notification */
+  getById: (user: User, notificationId: string) =>
+    request<{ notification: NotificationItem }>(`/notifications/${notificationId}`, user),
+
   /** Mark single notification as read */
   markRead: (user: User, notificationId: string) =>
     request(`/notifications/${notificationId}/read`, user, { method: 'PATCH' }),
@@ -346,11 +384,49 @@ export const notificationApi = {
 };
 
 // ============================================================
-// TALLY
+// SYSTEM
 // ============================================================
 
-export const tallyApi = {
-  /** Tally votes for a closed election */
-  tally: (user: User, electionId: string) =>
-    request('/tally', user, { method: 'POST', body: JSON.stringify({ electionId }) }),
+export const systemApi = {
+  getFeatureFlags: (user: User) =>
+    request<{ flags: Record<string, boolean>; flagDetails: any[] }>('/system/feature-flags', user),
+
+  updateFeatureFlag: (user: User, data: { key: string; enabled: boolean; description?: string }) =>
+    request<{ success: boolean; flag: any }>('/system/feature-flags', user, { method: 'PUT', body: JSON.stringify(data) }),
+
+  getBilling: (user: User) =>
+    request<{ isPlaceholder: boolean; currentCycle: any; plan: string; message: string }>('/system/billing', user),
+
+  getHealth: (user: User) =>
+    request<{ uptime: number; dbConnection: string; redisConnection: string; nodeVersion: string; memoryUsage: any }>('/system/health', user),
+};
+
+// ============================================================
+// BROADCASTS
+// ============================================================
+
+export const broadcastApi = {
+  list: (user: User) =>
+    request<{ broadcasts: any[] }>('/broadcasts', user),
+
+  getById: (user: User, id: string) =>
+    request<{ broadcast: any }>(`/broadcasts/${id}`, user),
+
+  create: (user: User, data: any) =>
+    request<{ success: boolean; broadcast: any }>('/broadcasts', user, { method: 'POST', body: JSON.stringify(data) }),
+};
+
+// ============================================================
+// REMINDERS
+// ============================================================
+
+export const reminderApi = {
+  list: (user: User, electionId?: string) =>
+    request<{ reminders: any[] }>(`/reminders${electionId ? `?electionId=${electionId}` : ''}`, user),
+
+  create: (user: User, data: any) =>
+    request<{ success: boolean; reminder: any }>('/reminders', user, { method: 'POST', body: JSON.stringify(data) }),
+
+  delete: (user: User, id: string) =>
+    request<{ success: boolean; message: string }>(`/reminders/${id}`, user, { method: 'DELETE' }),
 };

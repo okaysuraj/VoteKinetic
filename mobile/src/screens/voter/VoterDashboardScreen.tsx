@@ -1,33 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
-import { API_URL } from '../config/api';
+import { useQuery } from '@tanstack/react-query';
+import { electionApi } from '../../api/client';
 
 export const VoterDashboardScreen = () => {
   const { user, logout } = useAuth();
   const navigation = useNavigation<any>();
-  const [elections, setElections] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchElections();
-  }, []);
+  const { data: electionsData, isLoading: loading } = useQuery({
+    queryKey: ['active-elections'],
+    queryFn: () => electionApi.listActive(user!),
+    enabled: !!user,
+  });
 
-  const fetchElections = async () => {
-    try {
-      const token = await user?.getIdToken();
-      const res = await fetch(`${API_URL}/elections`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await res.json();
-      setElections(data.elections || []);
-    } catch (error) {
-      console.error('Failed to fetch elections:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const elections = electionsData?.elections || [];
+
+
 
   return (
     <View className="flex-1 bg-surface pb-20">
@@ -104,7 +94,7 @@ export const VoterDashboardScreen = () => {
             {loading ? (
               <ActivityIndicator color="#115cb9" />
             ) : elections.length > 0 ? (
-              elections.map((election) => (
+              elections.map((election: any) => (
                 <TouchableOpacity 
                   key={election.id} 
                   className="flex-row items-center justify-between p-4 bg-surface-container-lowest border border-outline-variant rounded-lg mb-2"

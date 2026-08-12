@@ -1,39 +1,72 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi } from '../../api/client';
 
 export const ArchiveDeleteElection = () => {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  
+  const [election, setElection] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [showDeletePanel, setShowDeletePanel] = useState(false);
   const [deleteInput, setDeleteInput] = useState('');
   const [showToast, setShowToast] = useState(false);
+  
+  useEffect(() => {
+    if (!user || !id) return;
+    
+    electionApi.getById(user, id)
+      .then(res => setElection(res.election))
+      .catch(err => {
+        console.error('Failed to load election details', err);
+        navigate('/admin/dashboard');
+      })
+      .finally(() => setLoading(false));
+  }, [user, id, navigate]);
 
-  const handleArchive = () => {
-    setShowToast(true);
-    setTimeout(() => {
-      navigate('/admin');
-    }, 2000);
+  const handleArchive = async () => {
+    if (!user || !id) return;
+    try {
+      await electionApi.updateStatus(user, id, 'ARCHIVED');
+      setShowToast(true);
+      setTimeout(() => navigate('/admin/dashboard'), 1500);
+    } catch (err: any) {
+      alert(`Failed to archive election: ${err.message}`);
+    }
   };
 
-  const handleDelete = () => {
-    setShowToast(true);
-    setTimeout(() => {
-      navigate('/admin');
-    }, 2000);
+  const handleDelete = async () => {
+    if (!user || !id) return;
+    if (deleteInput !== 'DELETE') {
+      return;
+    }
+    
+    try {
+      await electionApi.delete(user, id);
+      setShowToast(true);
+      setTimeout(() => navigate('/admin/dashboard'), 1500);
+    } catch (err: any) {
+      alert(`Failed to delete election: ${err.message}`);
+    }
   };
+
+  if (loading) {
+    return <div className="p-8 text-center">Loading election details...</div>;
+  }
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <header className="bg-surface border-b border-outline-variant sticky top-0 z-50">
-        <div className="max-w-[1440px] mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate(-1)}>
-            <span className="material-symbols-outlined text-primary">arrow_back</span>
-            <span className="font-headline-md text-primary font-bold tracking-tight hidden md:block">VOTEKINETIC Admin</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-bold text-on-surface-variant uppercase tracking-widest hidden md:block">Admin Portal</span>
-            <div className="w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center">
-              <span className="material-symbols-outlined text-sm">person</span>
-            </div>
+    <div className="bg-[#f9f9fc] text-[#1a1c1e] min-h-screen flex flex-col font-sans pb-16 md:pb-0">
+      
+      <header className="h-16 md:h-20 border-b border-outline-variant bg-white sticky top-0 z-40 px-4 md:px-8 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-3">
+          <button className="p-2 -ml-2 rounded-full hover:bg-[#f0f0f3] transition-colors" onClick={() => navigate(-1)}>
+            <span className="material-symbols-outlined text-on-surface-variant">arrow_back</span>
+          </button>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-primary leading-tight">Archive or Delete</h1>
+            <p className="text-xs font-medium text-on-surface-variant">{election?.title || 'Unknown Election'}</p>
           </div>
         </div>
       </header>

@@ -61,33 +61,33 @@ export const DetailedResultsBreakdown = () => {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-surface-container-lowest border-b border-outline-variant">
-                    <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest">Region</th>
+                    <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest">Candidate</th>
                     <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest text-right">Total Votes</th>
-                    <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest text-right">Registered</th>
-                    <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest">Turnout</th>
+                    <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest text-right"></th>
+                    <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest">Percentage</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
-                  {data?.demographics?.map((d: any, index: number) => (
+                  {data?.data?.candidates?.map((c: any, index: number) => (
                     <tr key={index} className="hover:bg-surface-container-lowest transition-colors">
                       <td className="p-4">
-                        <div className="font-bold text-on-surface text-base">{d.region}</div>
+                        <div className="font-bold text-on-surface text-base">{c.name}</div>
                       </td>
-                      <td className="p-4 text-right font-mono font-medium text-on-surface">{d.votes.toLocaleString()}</td>
-                      <td className="p-4 text-right font-mono text-on-surface-variant">{d.registered.toLocaleString()}</td>
+                      <td className="p-4 text-right font-mono font-medium text-on-surface">{c.votes.toLocaleString()}</td>
+                      <td className="p-4 text-right font-mono text-on-surface-variant">-</td>
                       <td className="p-4">
                         <div className="flex items-center gap-3 w-full max-w-[200px]">
                           <div className="flex-1 h-2 bg-surface-container-high rounded-full overflow-hidden">
-                            <div className="h-full bg-primary rounded-full" style={{ width: d.turnout }}></div>
+                            <div className="h-full bg-primary rounded-full" style={{ width: `${c.percentage}%` }}></div>
                           </div>
-                          <span className="text-sm font-bold text-primary w-12 text-right">{d.turnout}</span>
+                          <span className="text-sm font-bold text-primary w-12 text-right">{c.percentage}%</span>
                         </div>
                       </td>
                     </tr>
                   ))}
-                  {!data?.demographics?.length && (
+                  {!data?.data?.candidates?.length && (
                     <tr>
-                      <td colSpan={4} className="p-8 text-center text-on-surface-variant">No demographic data available.</td>
+                      <td colSpan={4} className="p-8 text-center text-on-surface-variant">No candidate data available.</td>
                     </tr>
                   )}
                 </tbody>

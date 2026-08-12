@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useQuery } from '@tanstack/react-query';
+import { electionApi } from '../../api/client';
 
 export const EditElection = () => {
   const { id } = useParams();
@@ -9,12 +10,8 @@ export const EditElection = () => {
   const { data, isLoading, error } = useQuery({
     queryKey: ['election', id],
     queryFn: async () => {
-      const token = await user?.getIdToken();
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/elections/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error('Failed to fetch election');
-      return res.json();
+      if (!user || !id) throw new Error('Missing user or id');
+      return await electionApi.getById(user, id);
     },
     enabled: !!user && !!id
   });

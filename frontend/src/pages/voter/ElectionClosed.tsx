@@ -1,21 +1,29 @@
+import { useParams, useNavigate } from 'react-router-dom';
+import { useElection } from '../../hooks/useElections';
 
 export const ElectionClosed = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { election, loading, error } = useElection(id || '');
   
+  if (loading) return <div className="p-10 text-center">Loading...</div>;
+  if (error || !election) return <div className="p-10 text-center text-error">Failed to load election details</div>;
+
   return (
     <div className="flex flex-col min-h-screen bg-[#f9f9fc] text-[#1a1c1e] font-sans pb-20 md:pb-0">
       
       {/* TopAppBar */}
       <header className="w-full top-0 sticky z-40 bg-surface border-b border-outline-variant">
         <div className="flex justify-between items-center px-4 md:px-10 py-4 max-w-[1200px] mx-auto">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/dashboard')}>
             <span className="material-symbols-outlined text-primary text-[28px]" style={{ fontVariationSettings: "'FILL' 0" }}>account_balance</span>
             <h1 className="text-xl md:text-2xl tracking-tight font-bold text-primary">VOTEKINETIC</h1>
           </div>
           <div className="flex items-center gap-6">
             <nav className="hidden md:flex gap-8 items-center">
-              <a href="#" className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors">Dashboard</a>
-              <a href="#" className="text-sm font-bold text-primary border-b-2 border-primary py-1">Elections</a>
-              <a href="#" className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors">Profile</a>
+              <span className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onClick={() => navigate('/dashboard')}>Dashboard</span>
+              <span className="text-sm font-bold text-primary border-b-2 border-primary py-1 cursor-pointer" onClick={() => navigate('/voter/elections')}>Elections</span>
+              <span className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors cursor-pointer" onClick={() => navigate('/voter/profile')}>Profile</span>
             </nav>
             <span className="material-symbols-outlined text-primary text-[24px]">security</span>
           </div>
@@ -34,7 +42,7 @@ export const ElectionClosed = () => {
             <div className="space-y-3">
               <h2 className="text-3xl md:text-4xl font-bold text-[#1a1c1e]">Polls Are Now Closed</h2>
               <p className="text-base font-medium text-on-surface-variant max-w-lg mx-auto leading-relaxed">
-                Voting for the 2024 General Municipal Election has officially concluded. The cryptographic tallying process has begun.
+                Voting for the {election.title} has officially concluded on {new Date(election.endDate).toLocaleString()}. The cryptographic tallying process has begun.
               </p>
             </div>
           </div>

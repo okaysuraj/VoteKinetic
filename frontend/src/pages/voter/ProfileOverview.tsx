@@ -1,11 +1,27 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { userApi } from '../../api/client';
 
 export const ProfileOverview = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [copied, setCopied] = useState(false);
+  const [session, setSession] = useState<any>(null);
+
+  useEffect(() => {
+    if (user) {
+      userApi.getSessions(user).then(res => {
+        if (res.sessions && res.sessions.length > 0) {
+          setSession(res.sessions[0]);
+        }
+      }).catch(console.error);
+    }
+  }, [user]);
 
   const handleCopy = () => {
+    if (!user) return;
+    navigator.clipboard.writeText(user.uid);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -31,15 +47,15 @@ export const ProfileOverview = () => {
         {/* Profile Header Section */}
         <section className="flex flex-col items-center text-center mb-8">
           <div className="relative mb-6 group cursor-pointer">
-            <div className="w-24 h-24 md:w-32 md:h-32 rounded-full bg-surface-container-high border-2 border-outline-variant flex items-center justify-center overflow-hidden group-hover:border-primary transition-colors">
-              <span className="material-symbols-outlined text-outline-variant text-[64px]" style={{ fontVariationSettings: "'FILL' 1" }}>shield</span>
+            <div className="w-24 h-24 md:w-32 md:h-32 rounded-full bg-surface-container-high border-2 border-outline-variant flex items-center justify-center overflow-hidden group-hover:border-primary transition-colors text-primary font-bold text-4xl uppercase">
+              {user?.displayName ? user.displayName.charAt(0) : (user?.email ? user.email.charAt(0) : 'V')}
             </div>
             <button className="absolute bottom-0 right-0 w-8 h-8 md:w-10 md:h-10 bg-primary text-white rounded-full shadow-lg hover:bg-primary/90 transition-all flex items-center justify-center">
               <span className="material-symbols-outlined text-sm md:text-base">edit</span>
             </button>
           </div>
-          <h2 className="text-3xl font-bold text-on-surface mb-1">Jane Doe</h2>
-          <p className="text-sm font-medium text-on-surface-variant">Institutional Administrator</p>
+          <h2 className="text-3xl font-bold text-on-surface mb-1">{user?.displayName || 'Voter Profile'}</h2>
+          <p className="text-sm font-medium text-on-surface-variant">Institutional User</p>
         </section>
 
         {/* Profile Information Bento Grid */}
@@ -53,12 +69,14 @@ export const ProfileOverview = () => {
             </div>
             <div>
               <label className="text-xs font-bold text-on-surface-variant mb-1 block">Full Name</label>
-              <p className="text-lg text-on-surface font-bold">Jane Doe</p>
+              <p className="text-lg text-on-surface font-bold">{user?.displayName || 'Unknown Name'}</p>
             </div>
             <div className="mt-2">
               <label className="text-xs font-bold text-on-surface-variant mb-1 block">Voter Registration ID</label>
               <div className="flex items-center gap-2">
-                <code className="font-mono bg-surface-container-lowest border border-outline-variant px-2 py-1 rounded text-primary text-sm font-bold">VK-8842-X</code>
+                <code className="font-mono bg-surface-container-lowest border border-outline-variant px-2 py-1 rounded text-primary text-sm font-bold truncate max-w-[200px]">
+                  {user?.uid || 'N/A'}
+                </code>
                 <span 
                   className={`material-symbols-outlined cursor-pointer transition-colors ${copied ? 'text-[#16a34a]' : 'text-secondary hover:text-primary'}`} 
                   onClick={handleCopy}
@@ -77,11 +95,11 @@ export const ProfileOverview = () => {
             </div>
             <div>
               <label className="text-xs font-bold text-on-surface-variant mb-1 block">Institutional Email</label>
-              <p className="text-lg text-on-surface font-bold">j.doe@agency.gov</p>
+              <p className="text-lg text-on-surface font-bold truncate">{user?.email || 'N/A'}</p>
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-[#15803d] bg-[#f0fdf4] w-fit px-3 py-1.5 rounded-full border border-[#bbf7d0]">
               <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
-              <span className="text-[10px] font-bold uppercase tracking-widest">Verified Agency Personnel</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest">Verified Voter</span>
             </div>
           </div>
 
@@ -93,7 +111,11 @@ export const ProfileOverview = () => {
               </div>
               <div>
                 <h4 className="text-sm font-bold mb-0.5">Encrypted Session Active</h4>
-                <p className="text-xs font-medium opacity-80">Last login: Today, 09:42 AM from 192.168.1.1</p>
+                {session && (
+                  <p className="text-xs font-medium opacity-80">
+                    Last login: {new Date(session.createdAt).toLocaleString()} from {session.ipAddress}
+                  </p>
+                )}
               </div>
             </div>
             <span className="material-symbols-outlined hidden md:block opacity-60">chevron_right</span>

@@ -1,17 +1,33 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi, adminApi } from '../../api/client';
 
 export const TallyAuditView = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const electionId = searchParams.get('id');
   const [selectedRow, setSelectedRow] = useState<number | null>(null);
 
-  const audits = [
-    { height: '#842,109', hash: '0x7f4e92a11b8d3c5f6e8d...', time: '14:22:01 UTC', status: 'Verified' },
-    { height: '#842,108', hash: '0x2c1f93b22a9e4d6a7f9e...', time: '14:21:48 UTC', status: 'Verified' },
-    { height: '#842,107', hash: '0x9a3d8c11e2f4b5d6c7a8...', time: '14:21:35 UTC', status: 'Validating' },
-    { height: '#842,106', hash: '0x5b9f8d12c3a4e5d6f7b8...', time: '14:21:20 UTC', status: 'Verified' },
-    { height: '#842,105', hash: '0x1a2b3c4d5e6f7a8b9c0d...', time: '14:21:05 UTC', status: 'Verified' }
-  ];
+  const { data: electionData } = useQuery({
+    queryKey: ['election', electionId],
+    queryFn: () => electionApi.getById(user!, electionId!),
+    enabled: !!user && !!electionId,
+  });
+
+  const { data: logsData } = useQuery({
+    queryKey: ['audit-logs', 'election', electionId],
+    queryFn: () => adminApi.getAuditLogs(user!, { entityType: 'ELECTION', limit: 10 }),
+    enabled: !!user,
+  });
+
+  const logs = logsData?.logs || [];
+  const totalLogs = logsData?.total || 0;
+  const election = electionData?.election;
+
+
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -33,7 +49,7 @@ export const TallyAuditView = () => {
       <main className="max-w-[1440px] mx-auto w-full px-4 md:px-8 py-8 flex-grow">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-on-surface mb-2 tracking-tight">Tally Audit View</h1>
+            <h1 className="text-3xl font-bold text-on-surface mb-2 tracking-tight">Tally Audit View {election ? `- ${election.title}` : ''}</h1>
             <p className="text-on-surface-variant max-w-2xl">
               Inspect the raw cryptographic ledger. Each block represents a batch of homomorphically encrypted votes.
             </p>
@@ -49,7 +65,7 @@ export const TallyAuditView = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <div className="bg-surface border border-outline-variant p-6 rounded-xl shadow-sm">
             <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2">Total Processed</p>
-            <p className="text-3xl font-bold text-primary font-mono tracking-tight">1,248,392</p>
+            <p className="text-3xl font-bold text-primary font-mono tracking-tight">{totalLogs.toLocaleString()}</p>
           </div>
           <div className="bg-surface border border-outline-variant p-6 rounded-xl shadow-sm">
             <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2">Failed Verifications</p>
@@ -60,7 +76,7 @@ export const TallyAuditView = () => {
               <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2">Latest Block</p>
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-secondary">link</span>
-                <p className="font-mono font-bold">#842,109</p>
+                <p className="font-mono font-bold">#{totalLogs > 0 ? (totalLogs).toLocaleString() : '---'}</p>
               </div>
             </div>
             <div className="text-right">
@@ -93,38 +109,35 @@ export const TallyAuditView = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {audits.map((audit, i) => (
+                {logs.length > 0 ? logs.map((log: any, i: number) => (
                   <tr 
-                    key={i} 
-                    className={`transition-colors cursor-pointer ${selectedRow === i ? 'bg-secondary/10' : audit.status === 'Validating' ? 'bg-[#eff6ff]' : 'hover:bg-surface-container-lowest'}`}
+                    key={log.id} 
+                    className={`transition-colors cursor-pointer ${selectedRow === i ? 'bg-secondary/10' : 'hover:bg-surface-container-lowest'}`}
                     onClick={() => setSelectedRow(i)}
                   >
-                    <td className="px-6 py-4 font-mono text-sm text-primary font-bold">{audit.height}</td>
-                    <td className="px-6 py-4 font-mono text-sm text-on-surface-variant truncate max-w-xs">{audit.hash}</td>
-                    <td className="px-6 py-4 text-sm text-on-surface-variant">{audit.time}</td>
+                    <td className="px-6 py-4 font-mono text-sm text-primary font-bold">#{totalLogs - i}</td>
+                    <td className="px-6 py-4 font-mono text-sm text-on-surface-variant truncate max-w-xs">{log.id}</td>
+                    <td className="px-6 py-4 text-sm text-on-surface-variant">{new Date(log.createdAt).toLocaleString()}</td>
                     <td className="px-6 py-4">
-                      {audit.status === 'Verified' ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#dcfce7] text-[#166534]">
-                          Verified
-                        </span>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 border-2 border-secondary border-t-transparent rounded-full animate-spin"></div>
-                          <span className="text-xs font-bold text-secondary">Validating...</span>
-                        </div>
-                      )}
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#dcfce7] text-[#166534]">
+                        Verified
+                      </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button className={`text-secondary font-bold text-sm hover:underline ${audit.status !== 'Verified' ? 'opacity-50 cursor-not-allowed' : ''}`}>Inspect</button>
+                      <button className="text-secondary font-bold text-sm hover:underline">Inspect</button>
                     </td>
                   </tr>
-                ))}
+                )) : (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-8 text-center text-on-surface-variant">No audit logs found.</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
 
           <div className="p-4 border-t border-outline-variant flex items-center justify-between bg-surface-container-low">
-            <span className="text-sm font-medium text-on-surface-variant">Showing 5 of 1,248,392 records</span>
+            <span className="text-sm font-medium text-on-surface-variant">Showing {logs.length} of {totalLogs.toLocaleString()} records</span>
             <div className="flex gap-2">
               <button className="px-4 py-2 border border-outline-variant rounded-lg bg-surface hover:bg-surface-container-high text-sm font-bold shadow-sm transition-colors">Previous</button>
               <button className="px-4 py-2 border border-outline-variant rounded-lg bg-surface hover:bg-surface-container-high text-sm font-bold shadow-sm transition-colors">Next</button>

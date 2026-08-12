@@ -3,10 +3,13 @@ import './global.css';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth, UserRole } from './src/context/AuthContext';
 import { LoginScreen } from './src/screens/auth/LoginScreen';
 import { VoterDashboardScreen } from './src/screens/voter/VoterDashboardScreen';
 import { ActivityIndicator, View, Text } from 'react-native';
+
+const queryClient = new QueryClient();
 
 import { SplashScreen } from './src/screens/auth/SplashScreen';
 import { WelcomeScreen } from './src/screens/auth/WelcomeScreen';
@@ -62,16 +65,11 @@ import { InstitutionalIntegritySystemScreen } from './src/screens/superadmin/Ins
 import { OrganizationDetailsSuperAdminScreen } from './src/screens/superadmin/OrganizationDetailsSuperAdminScreen';
 import { PlatformSystemHealthScreen } from './src/screens/superadmin/PlatformSystemHealthScreen';
 import { BiometricUnlockScreen } from './src/screens/settings/BiometricUnlockScreen';
-import { NotificationDetailsScreen } from './src/screens/shared/NotificationDetailsScreen';
-import { NotificationsInboxScreen } from './src/screens/shared/NotificationsInboxScreen';
 import { ProfileOverviewScreen } from './src/screens/settings/ProfileOverviewScreen';
 import { ResultExportScreen } from './src/screens/voter/ResultExportScreen';
 import { ResultVerificationInfoScreen } from './src/screens/voter/ResultVerificationInfoScreen';
-import { SecuritySessionManagementScreen } from './src/screens/settings/SecuritySessionManagementScreen';
 import { SyncStatusScreen } from './src/screens/shared/SyncStatusScreen';
 import { VoteLifecycleTraceAnonymousScreen } from './src/screens/voter/VoteLifecycleTraceAnonymousScreen';
-import { VoterActivityLogsScreen } from './src/screens/voter/VoterActivityLogsScreen';
-import { VoterProfileScreen } from './src/screens/voter/VoterProfileScreen';
 
 // ============================================================
 // TYPE-SAFE NAVIGATION PARAMS
@@ -94,6 +92,9 @@ export type RootStackParamList = {
   ElectionClosed: { electionId: string };
 
   // Voter / User Flows
+  VoterDashboard: undefined;
+  ElectionsList: undefined;
+  ElectionDetails: { electionId: string };
   BiometricUnlock: undefined;
   NotificationDetails: { notificationId: string };
   NotificationsInbox: undefined;
@@ -301,9 +302,11 @@ const AppNavigator = () => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppNavigator />
-      <StatusBar style="light" />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <AppNavigator />
+        <StatusBar style="light" />
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { userApi } from '../../api/client';
 
 export const SecuritySessionManagement = () => {
   const navigate = useNavigate();
@@ -9,6 +10,26 @@ export const SecuritySessionManagement = () => {
   
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const [biometricEnabled, setBiometricEnabled] = useState(true);
+  const [sessions, setSessions] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (user) {
+      userApi.getSessions(user).then(res => {
+        setSessions(res.sessions || []);
+      }).catch(console.error);
+    }
+  }, [user]);
+
+  const handleRevoke = async (id: string) => {
+    try {
+      if (user) {
+        await userApi.revokeSession(user, id);
+        setSessions(sessions.filter(s => s.id !== id));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -25,8 +46,8 @@ export const SecuritySessionManagement = () => {
             >
               Dashboard
             </button>
-            <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold">
-              {user?.email?.[0].toUpperCase() || 'U'}
+            <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold uppercase">
+              {user?.displayName ? user.displayName.charAt(0) : (user?.email ? user.email.charAt(0) : 'U')}
             </div>
           </div>
         </div>
@@ -40,35 +61,49 @@ export const SecuritySessionManagement = () => {
 
         <section className="space-y-4">
           <h2 className="font-label-md uppercase tracking-wider text-outline font-bold">Active Sessions</h2>
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center justify-between shadow-sm">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
-                <span className="material-symbols-outlined">desktop_windows</span>
+          {sessions.length > 0 ? (
+            sessions.slice(0, 1).map(session => (
+              <div key={session.id} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+                    <span className="material-symbols-outlined">{session.deviceInfo.toLowerCase().includes('mobile') ? 'smartphone' : 'desktop_windows'}</span>
+                  </div>
+                  <div>
+                    <p className="font-label-md font-bold text-on-surface">{session.deviceInfo || 'Unknown Device'}</p>
+                    <p className="text-sm text-on-surface-variant">Last active {new Date(session.lastActive).toLocaleString()} &bull; {session.ipAddress}</p>
+                  </div>
+                </div>
+                <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-bold rounded-full">Active Now</span>
               </div>
-              <div>
-                <p className="font-label-md font-bold text-on-surface">Web Browser (Current Device)</p>
-                <p className="text-sm text-on-surface-variant">Last active just now &bull; Secure Node</p>
-              </div>
-            </div>
-            <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-bold rounded-full">Active Now</span>
-          </div>
+            ))
+          ) : (
+            <div className="text-sm text-on-surface-variant">No active sessions found.</div>
+          )}
         </section>
 
         <section className="space-y-4">
           <h2 className="font-label-md uppercase tracking-wider text-outline font-bold">Device History</h2>
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm">
-            <div className="p-4 flex items-center justify-between hover:bg-surface-container-low transition-colors duration-200 cursor-pointer">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
-                  <span className="material-symbols-outlined">smartphone</span>
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm divide-y divide-outline-variant">
+            {sessions.length > 1 ? (
+              sessions.slice(1).map(session => (
+                <div key={session.id} className="p-4 flex items-center justify-between hover:bg-surface-container-low transition-colors duration-200">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+                      <span className="material-symbols-outlined">{session.deviceInfo.toLowerCase().includes('mobile') ? 'smartphone' : 'desktop_windows'}</span>
+                    </div>
+                    <div>
+                      <p className="font-label-md font-bold text-on-surface">{session.deviceInfo || 'Unknown Device'}</p>
+                      <p className="text-sm text-on-surface-variant">{session.ipAddress} &bull; {new Date(session.createdAt).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                  <button onClick={() => handleRevoke(session.id)} className="px-4 py-2 text-error hover:bg-error-container/20 rounded font-label-md transition-colors">
+                    Revoke
+                  </button>
                 </div>
-                <div>
-                  <p className="font-label-md font-bold text-on-surface">Mobile App</p>
-                  <p className="text-sm text-on-surface-variant">Unknown Location &bull; Oct 23, 2023</p>
-                </div>
-              </div>
-              <span className="material-symbols-outlined text-outline">chevron_right</span>
-            </div>
+              ))
+            ) : (
+              <div className="p-4 text-sm text-on-surface-variant">No other devices found.</div>
+            )}
           </div>
         </section>
 

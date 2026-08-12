@@ -1,8 +1,19 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useState, useEffect } from 'react';
+import { userApi } from '../../api/client';
 
 export const VoterProfile = () => {
   const { user } = useAuth();
+  const [logs, setLogs] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (user) {
+      userApi.getActivityLogs(user).then(res => {
+        setLogs(res.activity || []);
+      }).catch(console.error);
+    }
+  }, [user]);
 
   return (
     <div className="bg-surface text-on-surface flex flex-col min-h-screen">
@@ -85,7 +96,7 @@ export const VoterProfile = () => {
                     </div>
                     <div>
                       <label className="block font-label-sm text-label-sm text-on-surface-variant mb-1">Contact Email</label>
-                      <div className="font-body-md text-body-md text-on-surface">{user?.email || 'email@voters.gov'}</div>
+                      <div className="font-body-md text-body-md text-on-surface truncate">{user?.email || 'N/A'}</div>
                     </div>
                   </div>
                 </div>
@@ -110,7 +121,7 @@ export const VoterProfile = () => {
                     </div>
                     <div>
                       <label className="block font-label-sm text-label-sm text-on-surface-variant mb-1">Registration Date</label>
-                      <div className="font-body-md text-body-md text-on-surface">System Timestamp</div>
+                      <div className="font-body-md text-body-md text-on-surface">{new Date(user?.metadata.creationTime || Date.now()).toLocaleDateString()}</div>
                     </div>
                   </div>
                 </div>
@@ -136,28 +147,25 @@ export const VoterProfile = () => {
                       </tr>
                     </thead>
                     <tbody className="font-body-md text-body-md text-on-surface divide-y divide-surface-variant">
-                      <tr className="hover:bg-surface-container-lowest transition-colors">
-                        <td className="p-3 text-sm text-on-surface-variant">Just now</td>
-                        <td className="p-3 text-sm">Profile Data Accessed</td>
-                        <td className="p-3 text-sm font-mono text-on-surface-variant">Secure Node</td>
-                        <td className="p-3">
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-secondary">
-                            <span className="w-2 h-2 rounded-full bg-secondary"></span>
-                            Success
-                          </span>
-                        </td>
-                      </tr>
-                      <tr className="hover:bg-surface-container-lowest transition-colors">
-                        <td className="p-3 text-sm text-on-surface-variant">Earlier today</td>
-                        <td className="p-3 text-sm">Dashboard Accessed</td>
-                        <td className="p-3 text-sm font-mono text-on-surface-variant">Secure Node</td>
-                        <td className="p-3">
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-secondary">
-                            <span className="w-2 h-2 rounded-full bg-secondary"></span>
-                            Success
-                          </span>
-                        </td>
-                      </tr>
+                      {logs.length > 0 ? (
+                        logs.slice(0, 3).map((log, index) => (
+                          <tr key={log.id || index} className="hover:bg-surface-container-lowest transition-colors">
+                            <td className="p-3 text-sm text-on-surface-variant">{new Date(log.createdAt).toLocaleString()}</td>
+                            <td className="p-3 text-sm">{log.action}</td>
+                            <td className="p-3 text-sm font-mono text-on-surface-variant">{log.ipAddress || 'Secure Node'}</td>
+                            <td className="p-3">
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-secondary">
+                                <span className="w-2 h-2 rounded-full bg-secondary"></span>
+                                Success
+                              </span>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={4} className="p-4 text-center text-on-surface-variant text-sm">No recent activity</td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>

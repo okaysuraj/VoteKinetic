@@ -79,23 +79,23 @@ export const ElectionsList: React.FC = () => {
               <div className="bg-surface-container-lowest border border-outline-variant p-stack-md rounded-lg flex items-center justify-between">
                 <div>
                   <p className="font-label-sm text-label-sm text-on-surface-variant">Active Now</p>
-                  <p className="font-headline-md text-headline-md text-primary">02</p>
+                  <p className="font-headline-md text-headline-md text-primary">{elections.filter((e: any) => e.status === 'ACTIVE').length.toString().padStart(2, '0')}</p>
                 </div>
                 <span className="material-symbols-outlined text-secondary opacity-50 text-display-lg">radio_button_checked</span>
               </div>
               <div className="bg-surface-container-lowest border border-outline-variant p-stack-md rounded-lg flex items-center justify-between">
                 <div>
-                  <p className="font-label-sm text-label-sm text-on-surface-variant">Action Required</p>
-                  <p className="font-headline-md text-headline-md text-error">01</p>
+                  <p className="font-label-sm text-label-sm text-on-surface-variant">Upcoming</p>
+                  <p className="font-headline-md text-headline-md text-secondary">{elections.filter((e: any) => e.status === 'PENDING').length.toString().padStart(2, '0')}</p>
                 </div>
-                <span className="material-symbols-outlined text-error opacity-50 text-display-lg">priority_high</span>
+                <span className="material-symbols-outlined text-secondary opacity-50 text-display-lg">schedule</span>
               </div>
               <div className="bg-surface-container-lowest border border-outline-variant p-stack-md rounded-lg flex items-center justify-between">
                 <div>
-                  <p className="font-label-sm text-label-sm text-on-surface-variant">Verified Casts</p>
-                  <p className="font-headline-md text-headline-md text-on-surface">14</p>
+                  <p className="font-label-sm text-label-sm text-on-surface-variant">Completed</p>
+                  <p className="font-headline-md text-headline-md text-on-surface">{elections.filter((e: any) => e.status === 'COMPLETED').length.toString().padStart(2, '0')}</p>
                 </div>
-                <span className="material-symbols-outlined text-outline opacity-50 text-display-lg">verified</span>
+                <span className="material-symbols-outlined text-outline opacity-50 text-display-lg">history</span>
               </div>
             </div>
 
@@ -128,15 +128,15 @@ export const ElectionsList: React.FC = () => {
                 <p>{error}</p>
                 <button onClick={refresh} className="mt-4 bg-error text-white px-4 py-2 rounded">Retry</button>
               </div>
-            ) : elections.length === 0 ? (
+            ) : elections.filter((e: any) => e.status.toLowerCase() === (filter === 'past' ? 'completed' : filter === 'upcoming' ? 'pending' : 'active')).length === 0 ? (
               <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-12 text-center flex flex-col items-center">
                 <span className="material-symbols-outlined text-[64px] text-outline-variant mb-4 font-light">inbox</span>
-                <h3 className="font-headline-sm text-headline-sm text-on-surface mb-2">No active elections found</h3>
-                <p className="font-body-md text-body-md text-on-surface-variant max-w-md mx-auto">There are currently no active elections that require your vote.</p>
+                <h3 className="font-headline-sm text-headline-sm text-on-surface mb-2">No {filter} elections found</h3>
+                <p className="font-body-md text-body-md text-on-surface-variant max-w-md mx-auto">There are currently no {filter} elections that require your attention.</p>
               </div>
             ) : (
               <div className="space-y-stack-md">
-                {elections.map((election: any) => (
+                {elections.filter((e: any) => e.status.toLowerCase() === (filter === 'past' ? 'completed' : filter === 'upcoming' ? 'pending' : 'active')).map((election: any) => (
                   <div key={election.id} className="election-card bg-surface-container-lowest border border-outline-variant p-6 rounded-lg flex flex-col md:flex-row items-center gap-6 shadow-sm hover:border-secondary transition-colors duration-200 cursor-pointer">
                     <div className="w-24 h-24 bg-surface-container-high rounded-lg flex items-center justify-center flex-shrink-0">
                       <span className="material-symbols-outlined text-display-lg text-primary opacity-30">account_balance</span>
@@ -161,13 +161,19 @@ export const ElectionsList: React.FC = () => {
                     </div>
                     <div className="flex-shrink-0 w-full md:w-auto">
                       <button 
-                        className="w-full md:w-auto bg-secondary text-on-secondary px-8 py-3 rounded font-label-md text-label-md font-bold hover:opacity-90 active:scale-95 transition-all"
+                        className={`w-full md:w-auto px-8 py-3 rounded font-label-md text-label-md font-bold hover:opacity-90 active:scale-95 transition-all ${
+                          election.status === 'ACTIVE' ? 'bg-secondary text-on-secondary' : 
+                          election.status === 'PENDING' ? 'bg-surface-variant text-on-surface-variant cursor-not-allowed' :
+                          'bg-surface-variant text-primary border border-primary'
+                        }`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          navigate(`/voter/elections/${election.id}`);
+                          if (election.status !== 'PENDING') {
+                            navigate(`/voter/elections/${election.id}`);
+                          }
                         }}
                       >
-                        Cast Vote
+                        {election.status === 'ACTIVE' ? 'Cast Vote' : election.status === 'PENDING' ? 'Starts Soon' : 'View Details'}
                       </button>
                     </div>
                   </div>

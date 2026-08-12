@@ -1,21 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/client';
 
 export const LiveTurnout: React.FC = () => {
-  const [currentCount, setCurrentCount] = useState(1248392);
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  
+  const { data: analytics, isLoading } = useQuery({
+    queryKey: ['turnoutAnalytics', id],
+    queryFn: () => adminApi.getTurnoutAnalytics(user!, id!),
+    enabled: !!user && !!id,
+    refetchInterval: 5000 // refresh every 5 seconds for live feel
+  });
 
-  useEffect(() => {
-    const updateCounter = () => {
-      const increment = Math.floor(Math.random() * 5) + 1;
-      setCurrentCount(prev => prev + increment);
-      
-      // Randomly delay the next update for more "real" feel
-      setTimeout(updateCounter, 1000 + (Math.random() * 2000));
-    };
+  const currentCount = analytics?.totalVotes || 0;
+  const projectedGoal = 68.5; // Fixed mock goal for UI
+  const currentPercentage = analytics?.turnoutPercentage || 0;
 
-    const timer = setTimeout(updateCounter, 1000 + (Math.random() * 2000));
-    return () => clearTimeout(timer);
-  }, []);
+
 
   return (
     <div className="bg-background text-on-surface min-h-screen">
@@ -57,18 +61,21 @@ export const LiveTurnout: React.FC = () => {
             
             <div className="flex items-baseline gap-4 mb-stack-md">
               <span className="font-display-lg text-display-lg text-primary tabular-nums" id="counter">
-                {currentCount.toLocaleString()}
+                {isLoading ? "..." : currentCount.toLocaleString()}
               </span>
               <span className="font-label-md text-label-md text-secondary bg-secondary-container px-2 py-1 rounded">Total Ballots Cast</span>
             </div>
             
             <div className="space-y-stack-sm">
               <div className="flex justify-between font-label-md text-on-surface-variant">
-                <span>Projected Turnout Goal: 68.5%</span>
-                <span>Current: 52.4%</span>
+                <span>Projected Turnout Goal: {projectedGoal}%</span>
+                <span>Current: {currentPercentage}%</span>
               </div>
               <div className="w-full h-4 bg-surface-container rounded-full overflow-hidden">
-                <div className="h-full bg-secondary w-[52.4%] transition-all duration-1000 ease-out shimmer"></div>
+                <div 
+                  className="h-full bg-secondary transition-all duration-1000 ease-out shimmer"
+                  style={{ width: `${Math.min(currentPercentage, 100)}%` }}
+                ></div>
               </div>
             </div>
           </div>

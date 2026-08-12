@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { organizationApi, electionApi } from '../../api/client';
 
 export const CreateElection: React.FC = () => {
   const navigate = useNavigate();
@@ -24,18 +25,12 @@ export const CreateElection: React.FC = () => {
   useEffect(() => {
     const fetchOrgs = async () => {
       try {
-        const token = await user?.getIdToken();
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-        const res = await fetch(`${API_URL}/organizations`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        if (!user) return;
+        const res = await organizationApi.list(user);
         
-        if (res.ok) {
-          const data = await res.json();
-          setOrganizations(data.organizations || []);
-          if (data.organizations?.length > 0) {
-            setFormData(f => ({ ...f, organizationId: data.organizations[0].id }));
-          }
+        setOrganizations(res.organizations || []);
+        if (res.organizations?.length > 0) {
+          setFormData(f => ({ ...f, organizationId: res.organizations[0].id }));
         }
       } catch (err) {
         console.error("Failed to fetch orgs", err);
@@ -44,9 +39,7 @@ export const CreateElection: React.FC = () => {
       }
     };
     
-    if (user) {
-      fetchOrgs();
-    }
+    fetchOrgs();
   }, [user]);
 
   const handleAddCandidate = () => {
@@ -71,8 +64,7 @@ export const CreateElection: React.FC = () => {
     setError('');
 
     try {
-      const token = await user?.getIdToken();
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+      if (!user) throw new Error('Not authenticated');
       
       const payload = {
         ...formData,
@@ -81,23 +73,10 @@ export const CreateElection: React.FC = () => {
         candidates: candidates.filter(c => c.name.trim() !== '')
       };
 
-      const res = await fetch(`${API_URL}/elections`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(payload)
-      });
-      
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.error || 'Failed to create election');
-      }
-      
-      navigate('/admin');
+      await electionApi.create(user, payload);
+      navigate('/admin/dashboard');
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || 'Failed to create election');
       setIsSubmitting(false);
     }
   };

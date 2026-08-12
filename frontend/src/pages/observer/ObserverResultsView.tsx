@@ -1,9 +1,30 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi, tallyApi } from '../../api/client';
 
 export const ObserverResultsView = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const electionId = searchParams.get('id');
   const [showLabel, setShowLabel] = useState(false);
+
+  const { data: electionData } = useQuery({
+    queryKey: ['election', electionId],
+    queryFn: () => electionApi.getById(user!, electionId!),
+    enabled: !!user && !!electionId,
+  });
+
+  const { data: tallyData, isLoading: isTallyLoading } = useQuery({
+    queryKey: ['tally-export', electionId],
+    queryFn: () => tallyApi.exportResults(user!, electionId!),
+    enabled: !!user && !!electionId,
+  });
+
+  const election = electionData?.election;
+  const results = tallyData?.export?.data?.candidates || [];
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -51,10 +72,10 @@ export const ObserverResultsView = () => {
             <span className="material-symbols-outlined text-[120px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
           </div>
           <div className="z-10 text-center md:text-left">
-            <h2 className="text-2xl font-bold mb-2">Presidential General Election 2024</h2>
+            <h2 className="text-2xl font-bold mb-2">{election?.title || 'Loading Election...'}</h2>
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-sm font-medium">
-              <span className="flex items-center gap-1 opacity-90"><span className="material-symbols-outlined text-sm">calendar_today</span> Oct 24, 2024</span>
-              <span className="flex items-center gap-1 opacity-90"><span className="material-symbols-outlined text-sm">how_to_vote</span> 842,911 Turnout</span>
+              <span className="flex items-center gap-1 opacity-90"><span className="material-symbols-outlined text-sm">calendar_today</span> {election ? new Date(election.endDate).toLocaleDateString() : 'N/A'}</span>
+              <span className="flex items-center gap-1 opacity-90"><span className="material-symbols-outlined text-sm">how_to_vote</span> {election?._count?.votes?.toLocaleString() || 0} Turnout</span>
               <span className="flex items-center gap-1 text-secondary font-bold bg-white/20 px-3 py-1 rounded-full"><span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span> Ledger Secured</span>
             </div>
           </div>
@@ -64,71 +85,43 @@ export const ObserverResultsView = () => {
           <h3 className="font-bold text-on-surface uppercase tracking-wider mb-8">Official Tally</h3>
           
           <div className="space-y-8">
-            <div className="flex flex-col gap-4">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 overflow-hidden border border-outline-variant rounded-full shrink-0">
-                    <img className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAE4tD6303h9b6zN8CjW4x0vQvXfQ60_68_u9n_e7P75P-9yqB2c4yO6SgP-gD_b5r6-p0vL1t3gL1t4XnOq0Qp_B6AXuAE4tD6303h9b6zN8CjW4x0vQvXfQ60_68_u9n_e7P75P-9yqB2c4yO6SgP-gD_b5r6-p0vL1t3gL1t4XnOq0Qp" alt="Elena Rodriguez" />
+            {isTallyLoading ? (
+              <div className="p-8 text-center text-on-surface-variant">Reconciling ledger data...</div>
+            ) : results.length > 0 ? (
+              results.map((c: any, idx: number) => {
+                const colors = ['bg-primary', 'bg-secondary', 'bg-tertiary', 'bg-outline-variant'];
+                const bgClass = colors[idx % colors.length];
+                
+                return (
+                  <div key={idx} className="flex flex-col gap-4">
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 overflow-hidden border border-outline-variant rounded-full shrink-0 bg-surface-container flex items-center justify-center text-on-surface-variant font-bold text-xl">
+                          {c.name.charAt(0)}
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-primary text-lg">{c.name}</h4>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-3xl font-bold text-on-surface tracking-tight">{c.percentage}%</span>
+                        <p className="text-sm text-on-surface-variant font-medium">{c.votes.toLocaleString()} Votes</p>
+                      </div>
+                    </div>
+                    <div className="w-full bg-surface-container-low h-8 relative rounded-full overflow-hidden">
+                      <div className={`${bgClass} h-full transition-all duration-1000 ease-out`} style={{ width: `${c.percentage}%` }}></div>
+                      {idx === 0 && (
+                        <div className="absolute inset-0 flex items-center px-3 pointer-events-none">
+                          <span className={`text-white text-xs font-bold transition-opacity duration-1000 ${showLabel ? 'opacity-100' : 'opacity-0'}`}>LEAD</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-bold text-primary text-lg">Elena Rodriguez</h4>
-                    <p className="text-sm text-on-surface-variant">Progressive Coalition</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-3xl font-bold text-on-surface tracking-tight">48.2%</span>
-                  <p className="text-sm text-on-surface-variant font-medium">406,283 Votes</p>
-                </div>
-              </div>
-              <div className="w-full bg-surface-container-low h-8 relative rounded-full overflow-hidden">
-                <div className="bg-primary h-full transition-all duration-1000 ease-out" style={{ width: '48.2%' }}></div>
-                <div className="absolute inset-0 flex items-center px-3 pointer-events-none">
-                  <span className={`text-white text-xs font-bold transition-opacity duration-1000 ${showLabel ? 'opacity-100' : 'opacity-0'}`}>LEAD</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-4">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 overflow-hidden border border-outline-variant rounded-full shrink-0">
-                    <img className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAvnrrLNWb1kzVfNsu9WvsnFHgM6mvRK0xegCROZ4iEvNbxUKb5xRqHKD4GhghKKNP_f5_XD9OM-uL-HAyUjXv1QbB8vBPpIEMi1xsOJFF27vI77JsOLgkZIokVtaO2dISBDI8fjrI0oWMbIQNKQKuN9B_iu1z-7k2dGSvFMsrsXwItBCtRrtWMyDzt1oRRjAi_j3MWe3lZwCNXx0465ARZ326pQIBl6pG05rakv2Jkt1j6EZFRLw6gFg" alt="Marcus Thorne" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-primary text-lg">Marcus Thorne</h4>
-                    <p className="text-sm text-on-surface-variant">National Heritage Alliance</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-3xl font-bold text-on-surface tracking-tight">41.5%</span>
-                  <p className="text-sm text-on-surface-variant font-medium">349,808 Votes</p>
-                </div>
-              </div>
-              <div className="w-full bg-surface-container-low h-8 rounded-full overflow-hidden">
-                <div className="bg-secondary h-full transition-all duration-1000 ease-out" style={{ width: '41.5%' }}></div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-4">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 overflow-hidden border border-outline-variant rounded-full shrink-0">
-                    <img className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAU28Oq7kZ4ct64SLeCBiodUo4_XthqySaQyqGD98ZqqRx2r0e8ADpLZLDXKSW9iQbIWMBFbiHkvSua-fdnQJgy3TeY9fBhh64Mn9F7Vrs5xOD3b4fjY_k8KWlpbfH9LoV_2_AWjFNkbReuEDW90uqrjFC6M2EDK1LAjIQA8b2_jJowmFDq02C8If6MKrrnozhada968FkppxM72CWjWZpINVjcVmp9CFemExQzRZlCprJYQHnwaqrA3A" alt="Jordan Vane" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-primary text-lg">Jordan Vane</h4>
-                    <p className="text-sm text-on-surface-variant">Independent Liberty Party</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-3xl font-bold text-on-surface tracking-tight">10.3%</span>
-                  <p className="text-sm text-on-surface-variant font-medium">86,820 Votes</p>
-                </div>
-              </div>
-              <div className="w-full bg-surface-container-low h-8 rounded-full overflow-hidden">
-                <div className="bg-outline-variant h-full transition-all duration-1000 ease-out" style={{ width: '10.3%' }}></div>
-              </div>
-            </div>
+                );
+              })
+            ) : (
+              <div className="p-8 text-center text-on-surface-variant">No results available.</div>
+            )}
           </div>
         </section>
 

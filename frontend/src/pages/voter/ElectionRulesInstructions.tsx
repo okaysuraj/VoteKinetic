@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 
 export const ElectionRulesInstructions = () => {
+    const { id } = useParams<{ id: string }>();
+    const navigate = useNavigate();
     const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -155,12 +157,14 @@ export const ElectionRulesInstructions = () => {
           </div>
         </section>
 
-        {/* CTA Action */}
         <div className="flex flex-col gap-6 items-center justify-center border-t border-outline-variant pt-10">
           <p className="text-sm font-medium text-on-surface-variant text-center max-w-md leading-relaxed">
             By continuing, you acknowledge that you have read and understood all voting protocols and legal requirements.
           </p>
-          <button className="bg-primary text-white font-bold text-sm px-10 h-14 rounded-lg hover:bg-primary/90 transition-all active:scale-95 flex items-center justify-center gap-3 shadow-sm w-full sm:w-auto">
+          <button 
+            className="bg-primary text-white font-bold text-sm px-10 h-14 rounded-lg hover:bg-primary/90 transition-all active:scale-95 flex items-center justify-center gap-3 shadow-sm w-full sm:w-auto"
+            onClick={() => navigate(`/voter/elections/${id}/eligibility`)}
+          >
             I Understand and Agree
             <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
           </button>

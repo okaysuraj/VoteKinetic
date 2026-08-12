@@ -1,9 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/client';
 
 export const AuditLogsOverview = () => {
   const navigate = useNavigate();
-  const [showModal, setShowModal] = useState(false);
+  const { user } = useAuth();
+  const [showModal, setShowModal] = useState<any>(null);
+
+  const { data: logsData, isLoading } = useQuery({
+    queryKey: ['audit-logs'],
+    queryFn: () => adminApi.getAuditLogs(user!),
+    enabled: !!user,
+  });
+
+  const logs = logsData?.logs || [];
 
   return (
     <div className="flex flex-col min-h-screen bg-surface-container-lowest pb-20 md:pb-0 relative">
@@ -104,81 +116,31 @@ export const AuditLogsOverview = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
-                    
-                    {/* Error Log */}
-                    <tr className="hover:bg-surface-container-lowest transition-colors">
-                      <td className="p-4 text-xs font-mono text-on-surface-variant whitespace-nowrap">14:22:05 10/12/24</td>
-                      <td className="p-4">
-                        <span className="inline-flex items-center gap-1.5 bg-error/10 text-error px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest border border-error/20">
-                          <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>error</span> Auth
-                        </span>
-                      </td>
-                      <td className="p-4 text-sm font-bold text-on-surface">Admin Portal</td>
-                      <td className="p-4 text-sm text-on-surface-variant font-medium">Failed login attempt from unrecognized IP address (192.168.1.1).</td>
-                      <td className="p-4 text-right">
-                        <button className="text-secondary font-bold text-xs uppercase hover:underline" onClick={() => setShowModal(true)}>Verify</button>
-                      </td>
-                    </tr>
-                    
-                    {/* Warning Log */}
-                    <tr className="hover:bg-surface-container-lowest transition-colors">
-                      <td className="p-4 text-xs font-mono text-on-surface-variant whitespace-nowrap">14:15:33 10/12/24</td>
-                      <td className="p-4">
-                        <span className="inline-flex items-center gap-1.5 bg-[#fef9c3] text-[#a16207] px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest border border-[#fef08a]">
-                          <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>warning</span> Perf
-                        </span>
-                      </td>
-                      <td className="p-4 text-sm font-bold text-on-surface">Core Ledger</td>
-                      <td className="p-4 text-sm text-on-surface-variant font-medium">Sudden latency spike in vote encryption module. Performance monitored at 850ms.</td>
-                      <td className="p-4 text-right">
-                        <button className="text-secondary font-bold text-xs uppercase hover:underline" onClick={() => setShowModal(true)}>Verify</button>
-                      </td>
-                    </tr>
-                    
-                    {/* Info Log */}
-                    <tr className="hover:bg-surface-container-lowest transition-colors">
-                      <td className="p-4 text-xs font-mono text-on-surface-variant whitespace-nowrap">14:10:12 10/12/24</td>
-                      <td className="p-4">
-                        <span className="inline-flex items-center gap-1.5 bg-surface-container text-on-surface-variant px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest border border-outline-variant">
-                          <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>info</span> Info
-                        </span>
-                      </td>
-                      <td className="p-4 text-sm font-bold text-on-surface">Chain Sync</td>
-                      <td className="p-4 text-sm text-on-surface-variant font-medium">New block successfully committed to the election ledger (Hash: 0x9a2f...11b2).</td>
-                      <td className="p-4 text-right">
-                        <button className="text-secondary font-bold text-xs uppercase hover:underline" onClick={() => setShowModal(true)}>Verify</button>
-                      </td>
-                    </tr>
-                    
-                    {/* Info Log */}
-                    <tr className="hover:bg-surface-container-lowest transition-colors">
-                      <td className="p-4 text-xs font-mono text-on-surface-variant whitespace-nowrap">14:05:58 10/12/24</td>
-                      <td className="p-4">
-                        <span className="inline-flex items-center gap-1.5 bg-surface-container text-on-surface-variant px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest border border-outline-variant">
-                          <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>info</span> Info
-                        </span>
-                      </td>
-                      <td className="p-4 text-sm font-bold text-on-surface">Voter App</td>
-                      <td className="p-4 text-sm text-on-surface-variant font-medium">Identity verified for Session ID 992-B. Cryptographic token issued.</td>
-                      <td className="p-4 text-right">
-                        <button className="text-secondary font-bold text-xs uppercase hover:underline" onClick={() => setShowModal(true)}>Verify</button>
-                      </td>
-                    </tr>
-                    
-                    {/* Crypto Log */}
-                    <tr className="hover:bg-surface-container-lowest transition-colors">
-                      <td className="p-4 text-xs font-mono text-on-surface-variant whitespace-nowrap">13:58:22 10/12/24</td>
-                      <td className="p-4">
-                        <span className="inline-flex items-center gap-1.5 bg-surface-container text-on-surface-variant px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest border border-outline-variant">
-                          <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span> Crypto
-                        </span>
-                      </td>
-                      <td className="p-4 text-sm font-bold text-on-surface">Proof Gen</td>
-                      <td className="p-4 text-sm text-on-surface-variant font-medium">Zero-knowledge proof generated for eligible voter inclusion. Audit trail updated.</td>
-                      <td className="p-4 text-right">
-                        <button className="text-secondary font-bold text-xs uppercase hover:underline" onClick={() => setShowModal(true)}>Verify</button>
-                      </td>
-                    </tr>
+                    {isLoading ? (
+                      <tr>
+                        <td colSpan={5} className="p-4 text-center text-sm text-on-surface-variant">Loading logs...</td>
+                      </tr>
+                    ) : logs.length > 0 ? (
+                      logs.map((log: any) => (
+                        <tr key={log.id} className="hover:bg-surface-container-lowest transition-colors">
+                          <td className="p-4 text-xs font-mono text-on-surface-variant whitespace-nowrap">{new Date(log.createdAt).toLocaleString()}</td>
+                          <td className="p-4">
+                            <span className="inline-flex items-center gap-1.5 bg-surface-container text-on-surface-variant px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest border border-outline-variant">
+                              <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>{log.type === 'LOGIN' ? 'login' : log.type === 'DELETE' ? 'delete' : 'info'}</span> {log.type}
+                            </span>
+                          </td>
+                          <td className="p-4 text-sm font-bold text-on-surface">{log.resource || 'System'}</td>
+                          <td className="p-4 text-sm text-on-surface-variant font-medium">{log.details ? JSON.stringify(log.details) : 'No details provided'}</td>
+                          <td className="p-4 text-right">
+                            <button className="text-secondary font-bold text-xs uppercase hover:underline" onClick={() => setShowModal(log)}>Verify</button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="p-4 text-center text-sm text-on-surface-variant">No audit logs found.</td>
+                      </tr>
+                    )}
                     
                   </tbody>
                 </table>
@@ -186,7 +148,7 @@ export const AuditLogsOverview = () => {
               
               {/* Pagination */}
               <div className="p-4 flex items-center justify-between border-t border-outline-variant bg-surface-container-lowest">
-                <span className="text-xs font-bold text-on-surface-variant">Showing 5 of 142,520 entries</span>
+                <span className="text-xs font-bold text-on-surface-variant">Showing {logs.length} entries</span>
                 <div className="flex gap-2">
                   <button className="w-8 h-8 flex items-center justify-center border border-outline-variant rounded-lg text-on-surface-variant hover:bg-surface-container disabled:opacity-50 transition-colors" disabled>
                     <span className="material-symbols-outlined text-[20px]">chevron_left</span>
@@ -257,13 +219,7 @@ export const AuditLogsOverview = () => {
             <div className="p-6 space-y-6">
               <div className="bg-[#0f172a] text-[#f8fafc] p-4 rounded-lg border border-[#1e293b] font-mono text-xs overflow-x-auto shadow-inner">
                 <pre>
-{`{
-  "block_id": 49202,
-  "prev_hash": "e3b0c44298fc...",
-  "merkle_root": "7f83b1657ff1...",
-  "signature": "RSA-PSS:3072",
-  "integrity_status": "VALIDATED"
-}`}
+{JSON.stringify(showModal, null, 2)}
                 </pre>
               </div>
               

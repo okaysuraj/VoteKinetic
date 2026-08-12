@@ -1,17 +1,66 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { organizationApi } from '../../api/client';
 
 export const OrganizationSettings = () => {
+  const { orgId } = useParams<{ orgId: string }>();
+  const { user } = useAuth();
+
+  const [org, setOrg] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  const [name, setName] = useState('');
   const [isSavingIdentity, setIsSavingIdentity] = useState(false);
   const [isSavingSecurity, setIsSavingSecurity] = useState(false);
   const [isSavingRegion, setIsSavingRegion] = useState(false);
   const [mfaEnabled, setMfaEnabled] = useState(true);
 
+  useEffect(() => {
+    const fetchOrg = async () => {
+      if (!user || !orgId) return;
+      try {
+        const res = await organizationApi.getById(user, orgId);
+        setOrg(res.organization);
+        setName(res.organization.name);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchOrg();
+  }, [user, orgId]);
+
+  const handleSaveIdentity = async () => {
+    if (!user || !orgId) return;
+    setIsSavingIdentity(true);
+    try {
+      await organizationApi.update(user, orgId, { name });
+      alert('Identity settings saved successfully');
+    } catch (err) {
+      console.error(err);
+      alert('Failed to save identity settings');
+    } finally {
+      setIsSavingIdentity(false);
+    }
+  };
+
   const simulateSave = (setSaving: React.Dispatch<React.SetStateAction<boolean>>) => {
     setSaving(true);
     setTimeout(() => {
       setSaving(false);
+      alert('Settings saved successfully');
     }, 1500);
   };
+
+  if (loading) {
+    return <div className="p-8 text-on-surface-variant text-center">Loading settings...</div>;
+  }
+
+  if (!org) {
+    return <div className="p-8 text-error text-center">Organization not found.</div>;
+  }
 
   return (
     <div className="bg-[#f9f9fc] text-[#1a1c1e] min-h-screen flex flex-col font-sans md:flex-row pb-16 md:pb-0">
@@ -27,22 +76,18 @@ export const OrganizationSettings = () => {
         </div>
         
         <nav className="flex-1 px-4 space-y-1">
-          <a href="#" className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-lg transition-colors group">
+          <Link to={`/admin/organizations/${orgId}/overview`} className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-lg transition-colors group">
             <span className="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">home</span>
             <span className="text-sm font-bold group-hover:text-primary transition-colors">Overview</span>
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-lg transition-colors group">
-            <span className="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">corporate_fare</span>
-            <span className="text-sm font-bold group-hover:text-primary transition-colors">Organizations</span>
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-lg transition-colors group">
+          </Link>
+          <Link to={`/admin/organizations/${orgId}/members`} className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-[#f0f0f3] rounded-lg transition-colors group">
             <span className="material-symbols-outlined text-[20px] group-hover:text-primary transition-colors">people</span>
             <span className="text-sm font-bold group-hover:text-primary transition-colors">Members</span>
-          </a>
-          <a href="#" className="flex items-center gap-3 px-4 py-3 bg-[#dbeafe] text-[#1e40af] rounded-lg transition-colors">
-            <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>shield_person</span>
-            <span className="text-sm font-bold">Roles & Security</span>
-          </a>
+          </Link>
+          <Link to={`/admin/organizations/${orgId}/settings`} className="flex items-center gap-3 px-4 py-3 bg-[#dbeafe] text-[#1e40af] rounded-lg transition-colors group">
+            <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>settings</span>
+            <span className="text-sm font-bold">Settings</span>
+          </Link>
         </nav>
         
         <div className="p-4 border-t border-outline-variant">
@@ -78,7 +123,7 @@ export const OrganizationSettings = () => {
             <div className="flex items-center gap-2 mb-2">
               <span className="text-sm font-bold text-on-surface-variant uppercase tracking-widest">Organization</span>
               <span className="material-symbols-outlined text-on-surface-variant text-[16px]">chevron_right</span>
-              <span className="text-sm font-bold text-primary uppercase tracking-widest">District 04 Settings</span>
+              <span className="text-sm font-bold text-primary uppercase tracking-widest">{org.name} Settings</span>
             </div>
             <h1 className="text-3xl font-bold text-[#1a1c1e] mb-2 tracking-tight">Configuration & Policies</h1>
             <p className="text-sm font-medium text-on-surface-variant max-w-2xl leading-relaxed">
@@ -109,7 +154,8 @@ export const OrganizationSettings = () => {
                       <label className="block text-sm font-bold text-on-surface-variant mb-1.5">Official Organization Name</label>
                       <input 
                         type="text" 
-                        defaultValue="District 04 Central Election Board" 
+                        value={name}
+                        onChange={e => setName(e.target.value)}
                         className="w-full p-3 bg-white border border-outline-variant rounded-lg text-sm font-medium focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-shadow" 
                       />
                     </div>
@@ -136,7 +182,7 @@ export const OrganizationSettings = () => {
               <div className="px-6 py-4 bg-[#f9f9fc] border-t border-outline-variant flex justify-end">
                 <button 
                   className="bg-primary text-white font-bold text-sm px-6 h-12 rounded-lg hover:bg-primary/90 transition-all flex items-center justify-center gap-2 active:scale-95 min-w-[160px] shadow-sm"
-                  onClick={() => simulateSave(setIsSavingIdentity)}
+                  onClick={handleSaveIdentity}
                   disabled={isSavingIdentity}
                 >
                   {isSavingIdentity ? (

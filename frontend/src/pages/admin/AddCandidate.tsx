@@ -1,15 +1,30 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi } from '../../api/client';
 
 export const AddCandidate = () => {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
   const [showToast, setShowToast] = useState(false);
   const [bio, setBio] = useState('');
+  const [name, setName] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
+    if (!user || !id) return;
+    try {
+      await electionApi.addCandidate(user, id, { name, bio });
+      setShowToast(true);
+      setTimeout(() => {
+        setShowToast(false);
+        navigate(-1);
+      }, 1500);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to add candidate');
+    }
   };
 
   return (
@@ -61,7 +76,15 @@ export const AddCandidate = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="block font-bold text-on-surface text-sm" htmlFor="fullName">Full Name <span className="text-error">*</span></label>
-                <input className="w-full h-12 px-4 border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all" id="fullName" placeholder="e.g. Dr. Helena J. Montgomery" required type="text" />
+                <input 
+                  className="w-full h-12 px-4 border border-outline-variant rounded-lg bg-surface text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all" 
+                  id="fullName" 
+                  placeholder="e.g. Dr. Helena J. Montgomery" 
+                  required 
+                  type="text" 
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
                 <p className="text-[11px] text-on-surface-variant">Legal name as registered with the Election Commission.</p>
               </div>
 

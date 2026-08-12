@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { useQuery } from '@tanstack/react-query';
 import { organizationApi } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
@@ -12,26 +13,14 @@ export const OrganizationOverviewScreen = () => {
   const { user } = useAuth();
   const { orgId } = route.params || {};
 
-  const [org, setOrg] = useState<any>(null);
-  const [totalVotes, setTotalVotes] = useState<number>(0);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading: loading, error } = useQuery({
+    queryKey: ['organization-overview', orgId],
+    queryFn: () => organizationApi.getById(user!, orgId),
+    enabled: !!user && !!orgId,
+  });
 
-  useEffect(() => {
-    if (user && orgId) {
-      organizationApi.getById(user, orgId)
-        .then(res => {
-          setOrg(res.organization);
-          setTotalVotes(res.totalVotes || 0);
-        })
-        .catch(err => {
-          console.error(err);
-          Alert.alert('Error', 'Failed to load organization details.');
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, [user, orgId]);
+  const org = data?.organization;
+  const totalVotes = data?.totalVotes || 0;
 
   if (loading) {
     return (

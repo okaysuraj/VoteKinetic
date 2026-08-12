@@ -1,7 +1,42 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { notificationApi, NotificationItem } from '../../api/client';
 
 export const NotificationDetails = () => {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const [notification, setNotification] = useState<NotificationItem | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (user && id) {
+      fetchNotification();
+    }
+  }, [user, id]);
+
+  const fetchNotification = async () => {
+    try {
+      const data = await notificationApi.getById(user!, id!);
+      setNotification(data.notification);
+      if (!data.notification.isRead) {
+        await notificationApi.markRead(user!, id!);
+      }
+    } catch (err) {
+      console.error('Failed to load notification details', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="min-h-screen bg-background flex items-center justify-center font-label-md text-on-surface-variant">Loading details...</div>;
+  }
+
+  if (!notification) {
+    return <div className="min-h-screen bg-background flex items-center justify-center font-label-md text-error">Notification not found.</div>;
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -16,7 +51,7 @@ export const NotificationDetails = () => {
             <span className="font-headline-md text-primary font-bold tracking-tight">VOTEKINETIC</span>
           </div>
           <div className="flex items-center gap-4">
-            <button className="p-2 rounded-full hover:bg-surface-container transition-colors">
+            <button className="p-2 rounded-full hover:bg-surface-container transition-colors" onClick={() => navigate('/voter/profile')}>
               <span className="material-symbols-outlined text-on-surface-variant">account_circle</span>
             </button>
           </div>
@@ -27,16 +62,16 @@ export const NotificationDetails = () => {
         <article className="bg-surface border border-outline-variant rounded-xl p-6 md:p-10 shadow-sm relative">
           
           <div className="absolute right-6 top-6 opacity-5 hidden md:block pointer-events-none">
-            <span className="material-symbols-outlined text-[120px]">account_balance</span>
+            <span className="material-symbols-outlined text-[120px]">{notification.type === 'security' ? 'security' : 'notifications'}</span>
           </div>
 
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mb-6">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-primary-container text-on-primary-container rounded-full flex items-center justify-center">
-                <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>gavel</span>
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center ${notification.type === 'security' ? 'bg-error-container text-error' : 'bg-primary-container text-on-primary-container'}`}>
+                <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>{notification.type === 'security' ? 'security' : 'gavel'}</span>
               </div>
               <div>
-                <p className="font-bold text-sm text-on-surface">Electoral Commission</p>
+                <p className="font-bold text-sm text-on-surface">System Message</p>
                 <div className="flex items-center gap-1 text-secondary">
                   <span className="material-symbols-outlined text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
                   <span className="text-[10px] font-bold uppercase tracking-wider">Official Comm</span>
@@ -44,54 +79,38 @@ export const NotificationDetails = () => {
               </div>
             </div>
             <div className="text-left sm:text-right">
-              <time className="text-sm font-bold text-on-surface block">October 24, 2024</time>
-              <p className="text-xs text-on-surface-variant">09:42 AM (UTC -5)</p>
+              <time className="text-sm font-bold text-on-surface block">{new Date(notification.createdAt).toLocaleDateString()}</time>
+              <p className="text-xs text-on-surface-variant">{new Date(notification.createdAt).toLocaleTimeString()}</p>
             </div>
           </div>
 
           <div className="border-b border-outline-variant pb-6 mb-6">
             <h1 className="text-2xl md:text-3xl font-bold text-on-surface leading-tight">
-              Your Official Voter Guide for the 2024 Municipal Governance Election is Now Available
+              {notification.title}
             </h1>
           </div>
 
           <div className="space-y-6 text-on-surface-variant">
-            <p className="font-medium text-on-surface">Dear Registered Citizen,</p>
-            
-            <p className="leading-relaxed">
-              The VOTEKINETIC system has finalized the candidate roster and ballot measures for your specific jurisdiction in the upcoming Municipal Governance Election. As part of our commitment to institutional transparency and voter education, we have compiled a comprehensive guide to assist you in making an informed decision.
-            </p>
-            
-            <p className="leading-relaxed">
-              This document includes verified candidate statements, independent fiscal impact reports on all proposed measures, and a technical summary of the encryption protocols that will be used to protect your ballot once cast.
+            <p className="leading-relaxed whitespace-pre-wrap">
+              {notification.content}
             </p>
 
-            <div className="bg-surface-container-low border-l-4 border-primary p-6 my-8 rounded-r-lg">
-              <p className="text-sm font-bold text-primary mb-2 uppercase tracking-wider">Important Deadline</p>
-              <p className="text-on-surface italic font-medium">
-                "The window for electronic absentee registration closes in 4 days. Please ensure your digital identification credentials are up to date."
-              </p>
-            </div>
-
-            <p className="leading-relaxed">
-              You can access your personalized guide directly through the platform dashboard. This information is also available in accessible formats upon request through the help center.
-            </p>
+            {notification.type === 'security' && (
+              <div className="bg-error-container/20 border-l-4 border-error p-6 my-8 rounded-r-lg">
+                <p className="text-sm font-bold text-error mb-2 uppercase tracking-wider">Security Notice</p>
+                <p className="text-on-surface italic font-medium">
+                  "If this was not you, please secure your account immediately."
+                </p>
+                <button className="mt-4 h-10 px-6 bg-error text-white font-bold rounded-lg hover:opacity-90 transition-all shadow-sm" onClick={() => navigate('/voter/security')}>
+                  Review Security Settings
+                </button>
+              </div>
+            )}
             
             <p className="pt-6 border-t border-outline-variant mt-6 text-on-surface">
               Institutional Oversight Board,<br/>
               <strong className="text-primary">VOTEKINETIC Administration</strong>
             </p>
-          </div>
-
-          <div className="pt-8 mt-8 flex flex-col sm:flex-row gap-4">
-            <button className="h-12 px-8 bg-primary text-white font-bold rounded-lg hover:opacity-90 transition-all flex items-center justify-center gap-2 shadow-sm">
-              <span className="material-symbols-outlined text-[20px]">description</span>
-              View Voter Guide
-            </button>
-            <button className="h-12 px-8 border border-primary text-primary font-bold rounded-lg hover:bg-surface-container-low transition-all flex items-center justify-center gap-2" onClick={() => navigate('/voter/elections')}>
-              <span className="material-symbols-outlined text-[20px]">how_to_vote</span>
-              Go to Elections
-            </button>
           </div>
         </article>
 
@@ -114,20 +133,6 @@ export const NotificationDetails = () => {
           </div>
         </div>
       </main>
-
-      <div className="hidden md:flex fixed right-8 top-1/2 -translate-y-1/2 flex-col gap-4 z-30">
-        <div className="p-2 bg-surface border border-outline-variant rounded-full shadow-lg flex flex-col gap-2">
-          <button className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-primary transition-all" title="Share">
-            <span className="material-symbols-outlined">share</span>
-          </button>
-          <button className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-primary transition-all" title="Print">
-            <span className="material-symbols-outlined">print</span>
-          </button>
-          <button className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-[#fee2e2] hover:text-[#ef4444] transition-all" title="Delete">
-            <span className="material-symbols-outlined">delete</span>
-          </button>
-        </div>
-      </div>
     </div>
   );
 };

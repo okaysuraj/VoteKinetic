@@ -1,9 +1,19 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/client';
 
 export const GlobalMetrics = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
+
+  const { data: metrics, isLoading } = useQuery({
+    queryKey: ['global-metrics'],
+    queryFn: () => adminApi.getMetrics(user!),
+    enabled: !!user,
+  });
 
   const bars = [40, 65, 30, 85, 45, 75, 55, 90, 60, 48, 80, 58, 75, 82, 95, 100];
 
@@ -79,25 +89,25 @@ export const GlobalMetrics = () => {
             <div className="bg-surface border border-outline-variant p-5 rounded-xl shadow-sm flex flex-col hover:border-primary transition-colors cursor-pointer group">
               <span className="material-symbols-outlined text-secondary mb-2 group-hover:scale-110 transition-transform text-3xl">how_to_vote</span>
               <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">Total Ballots Cast</p>
-              <p className="text-3xl font-bold text-primary">12.4M</p>
+              <p className="text-3xl font-bold text-primary">{isLoading ? '...' : (metrics?.totalVotes || 0).toLocaleString()}</p>
               <p className="text-xs text-[#16a34a] font-bold mt-1 flex items-center gap-1">
-                <span className="material-symbols-outlined text-[14px]">trending_up</span> +18% (YoY)
+                <span className="material-symbols-outlined text-[14px]">trending_up</span> Historical total
               </p>
             </div>
             
             <div className="bg-surface border border-outline-variant p-5 rounded-xl shadow-sm flex flex-col hover:border-primary transition-colors cursor-pointer group">
               <span className="material-symbols-outlined text-secondary mb-2 group-hover:scale-110 transition-transform text-3xl">verified_user</span>
-              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">Verified Voters</p>
-              <p className="text-3xl font-bold text-primary">4.2M</p>
+              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">Verified Users</p>
+              <p className="text-3xl font-bold text-primary">{isLoading ? '...' : (metrics?.totalUsers || 0).toLocaleString()}</p>
               <p className="text-xs text-[#16a34a] font-bold mt-1 flex items-center gap-1">
-                <span className="material-symbols-outlined text-[14px]">trending_up</span> +5% (MoM)
+                <span className="material-symbols-outlined text-[14px]">trending_up</span> Global identities
               </p>
             </div>
             
             <div className="bg-surface border border-outline-variant p-5 rounded-xl shadow-sm flex flex-col hover:border-primary transition-colors cursor-pointer group">
               <span className="material-symbols-outlined text-secondary mb-2 group-hover:scale-110 transition-transform text-3xl">query_stats</span>
               <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">Avg Turnout</p>
-              <p className="text-3xl font-bold text-primary">68.2%</p>
+              <p className="text-3xl font-bold text-primary">{isLoading ? '...' : (metrics?.globalTurnout || 0).toFixed(1)}%</p>
               <p className="text-xs text-on-surface-variant font-bold mt-1 flex items-center gap-1">
                 Across all orgs
               </p>
@@ -105,8 +115,8 @@ export const GlobalMetrics = () => {
             
             <div className="bg-surface border border-outline-variant p-5 rounded-xl shadow-sm flex flex-col hover:border-primary transition-colors cursor-pointer group">
               <span className="material-symbols-outlined text-secondary mb-2 group-hover:scale-110 transition-transform text-3xl">gavel</span>
-              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">Completed Elections</p>
-              <p className="text-3xl font-bold text-primary">8,902</p>
+              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mt-1">Total Elections</p>
+              <p className="text-3xl font-bold text-primary">{isLoading ? '...' : (metrics?.totalElections || 0).toLocaleString()}</p>
               <p className="text-xs text-on-surface-variant font-bold mt-1 flex items-center gap-1">
                 Historical total
               </p>
@@ -164,7 +174,7 @@ export const GlobalMetrics = () => {
                   <div className="absolute inset-[-16px] w-48 h-48 rounded-full border-[16px] border-secondary border-l-transparent border-b-transparent border-r-transparent rotate-45"></div>
                   <div className="absolute inset-[-16px] w-48 h-48 rounded-full border-[16px] border-outline-variant border-t-transparent border-b-transparent border-r-transparent rotate-[-15deg]"></div>
                   <div className="text-center">
-                    <span className="text-4xl font-bold text-primary">842</span>
+                    <span className="text-4xl font-bold text-primary">{metrics?.totalOrganizations || 0}</span>
                     <p className="text-[10px] font-bold text-on-surface-variant mt-1 uppercase tracking-widest">TOTAL ORGS</p>
                   </div>
                 </div>

@@ -93,43 +93,108 @@ router.post('/add-voter', requireAuth, requireAdmin, async (req: AuthenticatedRe
 });
 
 // Manage Users
-router.get('/users', requireAuth, requireRole(['SUPER_ADMIN']), async (req, res) => {
+router.get('/users', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const users = await prisma.user.findMany({ include: { roles: true } });
+    const users = await prisma.user.findMany({ include: { roles: { include: { role: true } } } });
     res.json(users);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch users' });
   }
 });
 
-// Get Abuse Reports (Mocked ML detection)
+// Get Abuse Reports — real data from AbuseReport table
 router.get('/abuse-reports', requireAuth, requireRole(['SUPER_ADMIN']), async (req, res) => {
   try {
-    // In a real app this would query a dedicated ML-flagged abuse table or external service
-    res.json({
-      reports: [
-        { id: 'rep-1', type: 'RAPID_VOTING', severity: 'HIGH', userEmail: 'suspicious@example.com', timestamp: new Date().toISOString(), status: 'PENDING_REVIEW' },
-        { id: 'rep-2', type: 'IP_MISMATCH', severity: 'MEDIUM', userEmail: 'traveler@example.com', timestamp: new Date(Date.now() - 3600000).toISOString(), status: 'RESOLVED' }
-      ]
+    const reports = await prisma.abuseReport.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      include: {
+        user: { select: { email: true, displayName: true } },
+        election: { select: { id: true, title: true } }
+      }
     });
+    res.json({ reports });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch abuse reports' });
   }
 });
 
+// Resolve/dismiss abuse report
+router.patch('/abuse-reports/:id', requireAuth, requireRole(['SUPER_ADMIN']), async (req: AuthenticatedRequest, res) => {
+  try {
+    const { id } = req.params;
+    const { status, resolution } = req.body;
+
+    const report = await prisma.abuseReport.update({
+      where: { id },
+      data: {
+        status: status || 'RESOLVED',
+        resolution,
+        resolvedAt: new Date(),
+        resolvedBy: req.user?.uid
+      }
+    });
+
+    await AuditService.log('ABUSE_REPORT_RESOLVED', 'ABUSE_REPORT', id, req.user?.uid, { status, resolution });
+    res.json({ report });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to resolve abuse report' });
+  }
+});
+
+// Create user — uses Firebase Admin to create real Firebase account
 router.post('/users', requireAuth, requireRole(['SUPER_ADMIN']), async (req, res) => {
   try {
-    const { email, displayName, role } = req.body;
+    const { email, displayName, password, role: roleName } = req.body;
+
+    // Create real Firebase user
+    const { admin: firebaseAdmin } = require('../config/firebase');
+    const firebaseUser = await firebaseAdmin.auth().createUser({
+      email,
+      password: password || `TempPass_${Date.now()}!`,
+      displayName
+    });
+
+    // Create Prisma user with real Firebase UID
     const user = await prisma.user.create({
       data: {
-        firebaseUid: `mock-uid-${Date.now()}`,
+        firebaseUid: firebaseUser.uid,
         email,
         displayName
       }
     });
+
+    // Assign role if specified
+    if (roleName) {
+      const role = await prisma.role.findUnique({ where: { name: roleName } });
+      if (role) {
+        await prisma.userRole.create({
+          data: { userId: user.id, roleId: role.id }
+        });
+      }
+    }
+
     res.status(201).json(user);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || 'Failed to create user' });
+  }
+});
+
+// Block/deactivate a user
+router.post('/users/:id/block', requireAuth, requireRole(['SUPER_ADMIN', 'ORG_ADMIN']), async (req: AuthenticatedRequest, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: { isActive: false }
+    });
+
+    await AuditService.log('USER_BLOCKED', 'USER', id, req.user?.uid, { reason });
+    res.json({ message: 'User blocked successfully', user });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to create user' });
+    res.status(500).json({ error: 'Failed to block user' });
   }
 });
 
@@ -264,6 +329,9 @@ router.get('/analytics/turnout/:electionId', requireAuth, requireAdmin, async (r
         _count: { select: { votes: true, eligibility: true } },
         eligibility: {
           select: { hasVoted: true }
+        },
+        votes: {
+          select: { submittedAt: true }
         }
       }
     });
@@ -276,6 +344,24 @@ router.get('/analytics/turnout/:electionId', requireAuth, requireAdmin, async (r
     const totalVotes = election._count.votes;
     const turnoutPercentage = totalEligible > 0 ? ((totalVotes / totalEligible) * 100).toFixed(1) : '0';
 
+    // Group votes by hour for time-series data
+    const hourlyTurnout: Record<string, number> = {};
+    election.votes.forEach((vote: any) => {
+      // Group by date + hour string (e.g. "2024-11-05T08:00:00Z")
+      const d = new Date(vote.submittedAt);
+      d.setMinutes(0, 0, 0); // truncate to hour
+      const hourKey = d.toISOString();
+      if (!hourlyTurnout[hourKey]) {
+        hourlyTurnout[hourKey] = 0;
+      }
+      hourlyTurnout[hourKey]++;
+    });
+
+    // Format for frontend
+    const timeSeries = Object.entries(hourlyTurnout)
+      .map(([time, count]) => ({ time, count }))
+      .sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+
     res.json({
       electionId,
       title: election.title,
@@ -283,6 +369,7 @@ router.get('/analytics/turnout/:electionId', requireAuth, requireAdmin, async (r
       totalVotes,
       turnoutPercentage: parseFloat(turnoutPercentage),
       status: election.status,
+      timeSeries
     });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch turnout analytics' });

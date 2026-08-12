@@ -1,18 +1,33 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi } from '../../api/client';
 
 export const CandidateOrderingRules = () => {
   const navigate = useNavigate();
-  const [selectedRule, setSelectedRule] = useState('random');
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
 
-  const [candidates, setCandidates] = useState([
-    { id: '#00421', name: 'Dr. Sarah Jenkins', party: 'Independent Coalition', incumbent: true },
-    { id: '#00438', name: 'Robert M. Chen', party: 'Progressive Alliance', incumbent: false },
-    { id: '#00455', name: 'Elena Rodriguez', party: 'Heritage Union', incumbent: false },
-    { id: '#00461', name: 'James Thorne', party: 'Liberty Party', incumbent: false }
-  ]);
-
+  const [selectedRule, setSelectedRule] = useState('manual');
+  const [candidates, setCandidates] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [draggedItem, setDraggedItem] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!user || !id) return;
+    
+    electionApi.getById(user, id)
+      .then(res => {
+        const sortedCandidates = [...res.election.candidates].sort((a: any, b: any) => a.order - b.order);
+        setCandidates(sortedCandidates);
+      })
+      .catch(err => {
+        console.error('Failed to load candidates for ordering', err);
+        navigate(-1);
+      })
+      .finally(() => setLoading(false));
+  }, [user, id, navigate]);
 
   const handleDragStart = (index: number) => {
     setDraggedItem(index);
@@ -38,6 +53,36 @@ export const CandidateOrderingRules = () => {
   const handleDragEnd = () => {
     setDraggedItem(null);
   };
+
+  const handleSave = async () => {
+    if (!user || !id) return;
+    setIsSaving(true);
+    try {
+      if (selectedRule === 'manual') {
+        const orders = candidates.map((c, i) => ({ id: c.id, order: i }));
+        await electionApi.reorderCandidates(user, id, orders);
+      } else if (selectedRule === 'alphabetical') {
+        const sorted = [...candidates].sort((a, b) => a.name.localeCompare(b.name));
+        const orders = sorted.map((c, i) => ({ id: c.id, order: i }));
+        await electionApi.reorderCandidates(user, id, orders);
+      } else {
+        // Just dummy random for now, we don't have true random flag in schema
+        const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+        const orders = shuffled.map((c, i) => ({ id: c.id, order: i }));
+        await electionApi.reorderCandidates(user, id, orders);
+      }
+      alert('Ordering rules securely saved.');
+      navigate(-1);
+    } catch (err: any) {
+      alert(`Failed to save ordering: ${err.message}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="p-8 text-center text-on-surface-variant">Loading candidates...</div>;
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background pb-20 md:pb-0">
@@ -81,21 +126,24 @@ export const CandidateOrderingRules = () => {
               <div className="flex items-start gap-3">
                 <span className={`material-symbols-outlined text-[28px] ${selectedRule === 'random' ? 'text-secondary' : 'text-on-surface-variant'}`} style={{ fontVariationSettings: selectedRule === 'random' ? "'FILL' 1" : "'FILL' 0" }}>shuffle</span>
                 <div>
-                  <h3 className="font-bold text-on-surface mb-1">True Random (Per Voter)</h3>
-                  <p className="text-xs text-on-surface-variant leading-relaxed">Cryptographically shuffles the order for every individual digital ballot generated.</p>
+                  <h3 className="font-bold text-on-surface mb-1">True Random</h3>
+                  <p className="text-xs text-on-surface-variant leading-relaxed">Shuffles the order right now and saves it statically.</p>
                 </div>
               </div>
             </div>
 
             <div 
               className={`p-4 rounded-xl cursor-pointer transition-all border ${selectedRule === 'alphabetical' ? 'bg-secondary/5 border-secondary shadow-sm' : 'bg-surface border-outline-variant hover:bg-surface-container-low'}`}
-              onClick={() => setSelectedRule('alphabetical')}
+              onClick={() => {
+                setSelectedRule('alphabetical');
+                setCandidates([...candidates].sort((a, b) => a.name.localeCompare(b.name)));
+              }}
             >
               <div className="flex items-start gap-3">
                 <span className={`material-symbols-outlined text-[28px] ${selectedRule === 'alphabetical' ? 'text-secondary' : 'text-on-surface-variant'}`} style={{ fontVariationSettings: selectedRule === 'alphabetical' ? "'FILL' 1" : "'FILL' 0" }}>sort_by_alpha</span>
                 <div>
                   <h3 className="font-bold text-on-surface mb-1">Alphabetical Fixed</h3>
-                  <p className="text-xs text-on-surface-variant leading-relaxed">Orders candidates A-Z by legal surname globally across all devices.</p>
+                  <p className="text-xs text-on-surface-variant leading-relaxed">Orders candidates A-Z globally across all devices.</p>
                 </div>
               </div>
             </div>
@@ -117,11 +165,13 @@ export const CandidateOrderingRules = () => {
           <div className="lg:col-span-8 flex flex-col gap-4">
             <div className="flex justify-between items-end mb-2">
               <h2 className="font-bold text-sm text-on-surface-variant uppercase tracking-wider">Preview & Manual Sorting</h2>
-              {selectedRule === 'random' && <span className="text-xs font-bold text-secondary bg-secondary/10 px-2 py-1 rounded">PREVIEW (SHUFFLED)</span>}
+              {selectedRule === 'random' && <span className="text-xs font-bold text-secondary bg-secondary/10 px-2 py-1 rounded">PREVIEW (SHUFFLED ON SAVE)</span>}
             </div>
 
             <div className={`flex flex-col gap-2 rounded-xl p-4 bg-surface-container-low border border-outline-variant ${selectedRule !== 'manual' ? 'opacity-75' : ''}`}>
-              {candidates.map((candidate, i) => (
+              {candidates.length === 0 ? (
+                <div className="text-sm text-on-surface-variant italic p-4 text-center">No candidates available.</div>
+              ) : candidates.map((candidate, i) => (
                 <div 
                   key={candidate.id}
                   draggable={selectedRule === 'manual'}
@@ -135,13 +185,10 @@ export const CandidateOrderingRules = () => {
                     <span className={`material-symbols-outlined transition-colors ${selectedRule === 'manual' ? 'text-on-surface-variant group-hover:text-primary' : 'text-outline opacity-30'}`}>drag_handle</span>
                     <div>
                       <p className="font-bold text-on-surface">{candidate.name}</p>
-                      <p className="text-xs text-on-surface-variant uppercase tracking-wider mt-1">ID: {candidate.id} • {candidate.party}</p>
+                      <p className="text-xs text-on-surface-variant uppercase tracking-wider mt-1">ID: {candidate.id.substring(0, 8)}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    {candidate.incumbent && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary uppercase tracking-wider border border-primary/20">Incumbent</span>
-                    )}
                     <span className="material-symbols-outlined text-sm text-on-surface-variant">info</span>
                   </div>
                 </div>
@@ -149,15 +196,14 @@ export const CandidateOrderingRules = () => {
             </div>
 
             <div className="flex items-center justify-end gap-4 mt-6 border-t border-outline-variant pt-6">
-              <button className="h-12 px-6 border border-primary text-primary font-bold rounded-lg hover:bg-surface-container-high transition-colors" type="button" onClick={() => setSelectedRule('random')}>
-                Reset to Default
-              </button>
-              <button className="h-12 px-8 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-colors shadow-sm flex items-center justify-center gap-2" type="button" onClick={() => {
-                alert('Ordering rules securely saved. Audit entry generated.');
-                navigate(-1);
-              }}>
-                <span className="material-symbols-outlined text-[20px]">lock</span>
-                Save Ordering Rules
+              <button 
+                className="h-12 px-8 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-colors shadow-sm flex items-center justify-center gap-2" 
+                type="button" 
+                onClick={handleSave}
+                disabled={isSaving}
+              >
+                <span className="material-symbols-outlined text-[20px]">{isSaving ? 'progress_activity' : 'lock'}</span>
+                {isSaving ? 'Saving...' : 'Save Ordering Rules'}
               </button>
             </div>
             

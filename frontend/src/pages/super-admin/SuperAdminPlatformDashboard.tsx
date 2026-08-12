@@ -1,7 +1,20 @@
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/client';
 
 export const SuperAdminPlatformDashboard = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const { data: dashboardData, isLoading } = useQuery({
+    queryKey: ['superadmin-dashboard'],
+    queryFn: () => adminApi.getDashboard(user!),
+    enabled: !!user,
+  });
+
+  const metrics = dashboardData?.metrics;
+  const recentAlerts = dashboardData?.recentAlerts || [];
 
   return (
     <div className="flex flex-col min-h-screen bg-surface-container-lowest pb-20 md:pb-0">
@@ -21,7 +34,7 @@ export const SuperAdminPlatformDashboard = () => {
               <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center">
                 <span className="material-symbols-outlined text-sm">shield_person</span>
               </div>
-              <span className="text-sm font-bold text-on-surface hidden md:block">SysAdmin_01</span>
+              <span className="text-sm font-bold text-on-surface hidden md:block">{user?.displayName || user?.email || 'Super Admin'}</span>
             </div>
           </div>
         </div>
@@ -37,11 +50,13 @@ export const SuperAdminPlatformDashboard = () => {
             <p className="text-sm text-on-surface-variant uppercase tracking-widest font-bold">Global Multi-Tenant Instance</p>
           </div>
           <div className="flex items-center gap-3 bg-surface border border-outline-variant px-4 py-2 rounded-lg self-start md:self-auto">
-            <div className="relative flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16a34a] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-[#22c55e]"></span>
+            <div className={`relative flex h-3 w-3 ${metrics?.systemHealth === 'CRITICAL' ? 'text-error' : ''}`}>
+              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${metrics?.systemHealth === 'CRITICAL' ? 'bg-error' : 'bg-[#16a34a]'}`}></span>
+              <span className={`relative inline-flex rounded-full h-3 w-3 ${metrics?.systemHealth === 'CRITICAL' ? 'bg-error' : 'bg-[#22c55e]'}`}></span>
             </div>
-            <span className="text-xs font-bold text-on-surface tracking-widest uppercase">System Optimal</span>
+            <span className={`text-xs font-bold tracking-widest uppercase ${metrics?.systemHealth === 'CRITICAL' ? 'text-error' : 'text-on-surface'}`}>
+              {isLoading ? 'LOADING...' : (metrics?.systemHealth === 'CRITICAL' ? 'SYSTEM DEGRADED' : 'System Optimal')}
+            </span>
           </div>
         </div>
 
@@ -51,16 +66,16 @@ export const SuperAdminPlatformDashboard = () => {
           <div className="bg-surface border border-outline-variant p-5 flex flex-col gap-1 cursor-pointer hover:border-primary transition-colors group">
             <span className="material-symbols-outlined text-secondary mb-2 group-hover:scale-110 transition-transform">corporate_fare</span>
             <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Active Tenants</p>
-            <p className="text-2xl font-bold text-primary">842</p>
+            <p className="text-2xl font-bold text-primary">{isLoading ? '...' : (metrics?.totalOrganizations || 0).toLocaleString()}</p>
             <p className="text-[10px] text-secondary font-bold mt-2 flex items-center gap-1">
-              <span className="material-symbols-outlined text-[12px]">arrow_upward</span> +12 this week
+              <span className="material-symbols-outlined text-[12px]">arrow_upward</span> Operating normally
             </p>
           </div>
           
           <div className="bg-surface border border-outline-variant p-5 flex flex-col gap-1 cursor-pointer hover:border-primary transition-colors group">
             <span className="material-symbols-outlined text-secondary mb-2 group-hover:scale-110 transition-transform">how_to_vote</span>
-            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Live Elections</p>
-            <p className="text-2xl font-bold text-primary">3,104</p>
+            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Total Elections</p>
+            <p className="text-2xl font-bold text-primary">{isLoading ? '...' : (metrics?.totalElections || 0).toLocaleString()}</p>
             <p className="text-[10px] text-secondary font-bold mt-2 flex items-center gap-1">
               <span className="material-symbols-outlined text-[12px]">arrow_upward</span> High Activity Period
             </p>
@@ -68,17 +83,19 @@ export const SuperAdminPlatformDashboard = () => {
           
           <div className="bg-surface border border-outline-variant p-5 flex flex-col gap-1 cursor-pointer hover:border-primary transition-colors group">
             <span className="material-symbols-outlined text-secondary mb-2 group-hover:scale-110 transition-transform">group</span>
-            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Global Voters</p>
-            <p className="text-2xl font-bold text-primary">4.2M</p>
+            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Global Users</p>
+            <p className="text-2xl font-bold text-primary">{isLoading ? '...' : (metrics?.totalUsers || 0).toLocaleString()}</p>
             <p className="text-[10px] text-on-surface-variant font-bold mt-2">Registered identities</p>
           </div>
           
           <div className="bg-surface border border-error border-l-4 p-5 flex flex-col gap-1 cursor-pointer bg-error-container/5 hover:bg-error-container/10 transition-colors group">
             <span className="material-symbols-outlined text-error mb-2 group-hover:scale-110 transition-transform">warning</span>
             <p className="text-[10px] font-bold text-error uppercase tracking-widest">Security Flags</p>
-            <p className="text-2xl font-bold text-error">7</p>
+            <p className="text-2xl font-bold text-error">{isLoading ? '...' : recentAlerts.length}</p>
             <p className="text-[10px] text-error font-bold mt-2 flex items-center gap-1">
-              <span className="material-symbols-outlined text-[12px]">priority_high</span> Action Required
+              {recentAlerts.length > 0 ? (
+                <><span className="material-symbols-outlined text-[12px]">priority_high</span> Action Required</>
+              ) : 'All clear'}
             </p>
           </div>
           
@@ -138,41 +155,22 @@ export const SuperAdminPlatformDashboard = () => {
                 <span className="material-symbols-outlined text-error">report</span>
                 <h3 className="text-sm font-bold text-primary tracking-widest uppercase">Abuse Detection</h3>
               </div>
-              <span className="bg-error text-white text-[10px] font-bold px-2 py-0.5 rounded-full">3 CRITICAL</span>
+              <span className="bg-error text-white text-[10px] font-bold px-2 py-0.5 rounded-full">{recentAlerts.length} OPEN</span>
             </div>
             
             <div className="flex-grow overflow-y-auto">
               
-              <div className="p-4 border-b border-outline-variant hover:bg-surface-container-lowest transition-colors cursor-pointer">
-                <div className="flex justify-between items-start mb-1">
-                  <span className="text-xs font-bold text-error uppercase">Brute Force Attempt</span>
-                  <span className="text-[10px] text-on-surface-variant">2m ago</span>
+              {recentAlerts.length > 0 ? recentAlerts.map((alert: any) => (
+                <div key={alert.id} className="p-4 border-b border-outline-variant hover:bg-surface-container-lowest transition-colors cursor-pointer">
+                  <div className="flex justify-between items-start mb-1">
+                    <span className="text-xs font-bold text-error uppercase">{alert.type}</span>
+                    <span className="text-[10px] text-on-surface-variant">{new Date(alert.createdAt).toLocaleDateString()}</span>
+                  </div>
+                  <p className="text-sm text-on-surface leading-tight">Severity: {alert.severity}. Reported by: {alert.userEmail || 'System'}</p>
                 </div>
-                <p className="text-sm text-on-surface leading-tight">IP 192.168.1.104 flagged for 45+ login attempts on Org #421.</p>
-                <div className="mt-3 flex gap-2">
-                  <button className="text-[10px] font-bold border border-error text-error px-2 py-1 uppercase tracking-tighter hover:bg-error/10">Block IP</button>
-                  <button className="text-[10px] font-bold border border-outline-variant text-on-surface-variant px-2 py-1 uppercase tracking-tighter hover:bg-surface-container">View Org</button>
-                </div>
-              </div>
-              
-              <div className="p-4 border-b border-outline-variant hover:bg-surface-container-lowest transition-colors cursor-pointer">
-                <div className="flex justify-between items-start mb-1">
-                  <span className="text-xs font-bold text-secondary uppercase">Pattern Deviation</span>
-                  <span className="text-[10px] text-on-surface-variant">14m ago</span>
-                </div>
-                <p className="text-sm text-on-surface leading-tight">High-frequency ballot submission detected from non-standard API client in Region 7.</p>
-                <div className="mt-3 flex gap-2">
-                  <button className="text-[10px] font-bold border border-secondary text-secondary px-2 py-1 uppercase tracking-tighter hover:bg-secondary/10">Audit Log</button>
-                </div>
-              </div>
-              
-              <div className="p-4 hover:bg-surface-container-lowest transition-colors cursor-pointer">
-                <div className="flex justify-between items-start mb-1">
-                  <span className="text-xs font-bold text-on-surface-variant uppercase">Proxy Detected</span>
-                  <span className="text-[10px] text-on-surface-variant">45m ago</span>
-                </div>
-                <p className="text-sm text-on-surface leading-tight">8 active sessions identified behind a known commercial VPN node.</p>
-              </div>
+              )) : (
+                <div className="p-4 text-center text-sm text-on-surface-variant">No pending security flags.</div>
+              )}
               
             </div>
             
@@ -197,7 +195,7 @@ export const SuperAdminPlatformDashboard = () => {
             </div>
             <div>
               <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-tighter">Active Tenants</p>
-              <p className="text-2xl font-bold text-primary leading-none mt-1">712 / 842</p>
+              <p className="text-2xl font-bold text-primary leading-none mt-1">{metrics?.activeOrganizations || metrics?.totalOrganizations || 0}</p>
             </div>
           </div>
           

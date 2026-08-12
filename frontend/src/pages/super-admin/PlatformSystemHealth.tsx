@@ -1,8 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { systemApi } from '../../api/client';
 
 export const PlatformSystemHealth = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  
+  const { data: healthData, isLoading } = useQuery({
+    queryKey: ['system-health'],
+    queryFn: () => systemApi.getHealth(user!),
+    enabled: !!user,
+  });
+
   const [logs, setLogs] = useState<string[]>([
     "INFO: Node NA-EAST-1 completed block validation.",
     "TRACE: API Request to /v1/ballot/verify success in 14ms.",
@@ -93,9 +104,12 @@ export const PlatformSystemHealth = () => {
               <p className="text-sm text-on-surface-variant font-medium">Real-time status of global infrastructure and consensus nodes.</p>
             </div>
             <div className="flex gap-3 self-start md:self-auto">
-              <span className="px-4 py-2 rounded-lg bg-[#dcfce7] border border-[#bbf7d0] text-[#166534] text-xs font-bold flex items-center gap-2 shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-[#16a34a] animate-pulse"></span>
-                ALL SYSTEMS OPERATIONAL
+              <span className={`px-4 py-2 rounded-lg border text-xs font-bold flex items-center gap-2 shadow-sm ${
+                isLoading ? 'bg-surface-container border-outline text-on-surface-variant' :
+                healthData?.dbConnection === 'CONNECTED' ? 'bg-[#dcfce7] border-[#bbf7d0] text-[#166534]' : 'bg-error-container border-error text-on-error-container'
+              }`}>
+                {!isLoading && <span className={`w-2 h-2 rounded-full ${healthData?.dbConnection === 'CONNECTED' ? 'bg-[#16a34a] animate-pulse' : 'bg-error'}`}></span>}
+                {isLoading ? 'CHECKING...' : (healthData?.dbConnection === 'CONNECTED' ? 'ALL SYSTEMS OPERATIONAL' : 'SYSTEM DEGRADED')}
               </span>
             </div>
           </div>
@@ -159,16 +173,20 @@ export const PlatformSystemHealth = () => {
               
               <div className="space-y-4">
                 <div className="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg border border-outline-variant">
-                  <span className="text-sm font-bold text-on-surface">Primary Cluster</span>
-                  <span className="material-symbols-outlined text-[#16a34a] text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                  <span className="text-sm font-bold text-on-surface">PostgreSQL Database</span>
+                  {healthData?.dbConnection === 'CONNECTED' ? (
+                    <span className="material-symbols-outlined text-[#16a34a] text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                  ) : (
+                    <span className="material-symbols-outlined text-error text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>error</span>
+                  )}
                 </div>
                 <div className="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg border border-outline-variant">
-                  <span className="text-sm font-bold text-on-surface">Secondary Mirror</span>
-                  <span className="material-symbols-outlined text-[#16a34a] text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                  <span className="text-sm font-bold text-on-surface">Node JS Version</span>
+                  <span className="text-sm font-bold text-on-surface">{healthData?.nodeVersion || '...'}</span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-surface-container-lowest rounded-lg border border-outline-variant">
-                  <span className="text-sm font-bold text-on-surface">Archive Vault</span>
-                  <span className="material-symbols-outlined text-[#16a34a] text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                  <span className="text-sm font-bold text-on-surface">Uptime</span>
+                  <span className="text-sm font-bold text-on-surface">{healthData?.uptime ? `${Math.floor(healthData.uptime / 3600)}h ${Math.floor((healthData.uptime % 3600) / 60)}m` : '...'}</span>
                 </div>
               </div>
             </div>
@@ -190,12 +208,12 @@ export const PlatformSystemHealth = () => {
               <div className="bg-surface border border-outline-variant rounded-xl p-6 shadow-sm hover:border-primary transition-colors cursor-pointer group">
                 <div className="flex justify-between items-start mb-4">
                   <div>
-                    <div className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1 group-hover:text-primary transition-colors">Traffic Load</div>
-                    <div className="text-3xl font-bold text-primary">18.4k</div>
+                    <div className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1 group-hover:text-primary transition-colors">Memory Usage</div>
+                    <div className="text-3xl font-bold text-primary">{healthData?.memoryUsage ? `${Math.round(healthData.memoryUsage.heapUsed / 1024 / 1024)}MB` : '...'}</div>
                   </div>
-                  <span className="material-symbols-outlined text-secondary text-3xl group-hover:scale-110 transition-transform">trending_up</span>
+                  <span className="material-symbols-outlined text-secondary text-3xl group-hover:scale-110 transition-transform">memory</span>
                 </div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Requests Per Minute</div>
+                <div className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Heap Used</div>
               </div>
               
               <div className="bg-surface border border-outline-variant rounded-xl p-6 shadow-sm hover:border-primary transition-colors cursor-pointer group">

@@ -1,9 +1,23 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi } from '../../api/client';
 
 export const ElectionAdminDashboard = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [reportState, setReportState] = useState<'idle' | 'generating' | 'ready'>('idle');
+  const [elections, setElections] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (user) {
+      electionApi.listAll(user)
+        .then(res => setElections(res.elections || []))
+        .catch(console.error)
+        .finally(() => setLoading(false));
+    }
+  }, [user]);
 
   const handleGenerateReport = () => {
     setReportState('generating');
@@ -31,9 +45,9 @@ export const ElectionAdminDashboard = () => {
               <div className="absolute top-2 right-2 w-2 h-2 bg-[#ba1a1a] rounded-full border-2 border-white"></div>
             </div>
             <div className="flex items-center gap-2 cursor-pointer hover:bg-[#f0f0f3] p-1.5 rounded-full transition-colors pl-3 border border-[#e2e2e5]">
-              <span className="text-sm font-bold text-[#001a40] hidden sm:block">A. Administrator</span>
+              <span className="text-sm font-bold text-[#001a40] hidden sm:block">{user?.displayName || 'Administrator'}</span>
               <div className="w-8 h-8 rounded-full bg-[#115cb9] flex items-center justify-center text-white">
-                <span className="text-xs font-bold uppercase tracking-widest">AA</span>
+                <span className="text-xs font-bold uppercase tracking-widest">{user?.displayName?.substring(0, 2) || 'AD'}</span>
               </div>
             </div>
           </div>
@@ -48,7 +62,7 @@ export const ElectionAdminDashboard = () => {
           
           <button 
             className="group bg-white border border-[#e2e2e5] p-6 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-[#115cb9] hover:shadow-md transition-all active:scale-95"
-            onClick={() => navigate('/admin/elections/create')}
+            onClick={() => navigate('/admin/elections/new')}
           >
             <div className="w-12 h-12 rounded-full bg-[#dbeafe] flex items-center justify-center text-[#1e40af] group-hover:scale-110 transition-transform">
               <span className="material-symbols-outlined text-[24px]">add_circle</span>
@@ -56,14 +70,14 @@ export const ElectionAdminDashboard = () => {
             <span className="text-sm font-bold text-[#001a40]">New Election</span>
           </button>
           
-          <button className="group bg-white border border-[#e2e2e5] p-6 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-[#115cb9] hover:shadow-md transition-all active:scale-95">
+          <button onClick={() => navigate('/admin/voters/import')} className="group bg-white border border-[#e2e2e5] p-6 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-[#115cb9] hover:shadow-md transition-all active:scale-95">
             <div className="w-12 h-12 rounded-full bg-[#f3f4f6] flex items-center justify-center text-[#4b5563] group-hover:scale-110 transition-transform">
               <span className="material-symbols-outlined text-[24px]">group_add</span>
             </div>
             <span className="text-sm font-bold text-[#001a40]">Voter Import</span>
           </button>
           
-          <button className="group bg-white border border-[#e2e2e5] p-6 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-[#115cb9] hover:shadow-md transition-all active:scale-95">
+          <button onClick={() => navigate('/admin/settings')} className="group bg-white border border-[#e2e2e5] p-6 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-[#115cb9] hover:shadow-md transition-all active:scale-95">
             <div className="w-12 h-12 rounded-full bg-[#f3f4f6] flex items-center justify-center text-[#4b5563] group-hover:scale-110 transition-transform">
               <span className="material-symbols-outlined text-[24px]">settings</span>
             </div>
@@ -106,81 +120,47 @@ export const ElectionAdminDashboard = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e2e2e5]">
-                
-                {/* Live */}
-                <tr className="hover:bg-[#f0f0f3] transition-colors group">
-                  <td className="px-6 py-5">
-                    <p className="text-sm font-bold text-[#1a1c1e] group-hover:text-[#115cb9] transition-colors">2024 Municipal Board</p>
-                    <p className="text-xs font-medium text-[#74777f] mt-1">Ends: Oct 12, 18:00</p>
-                  </td>
-                  <td className="px-6 py-5">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-bold bg-[#EBF2FA] text-[#115cb9] border border-[#115cb9] tracking-widest uppercase">Live</span>
-                  </td>
-                  <td className="px-6 py-5">
-                    <div className="w-full bg-[#e2e2e5] h-2 rounded-full max-w-[120px]">
-                      <div className="bg-[#115cb9] h-full rounded-full" style={{ width: '74%' }}></div>
-                    </div>
-                    <span className="text-xs font-bold text-[#74777f] mt-1.5 block">74.2%</span>
-                  </td>
-                  <td className="px-6 py-5 text-right">
-                    <button className="text-[#115cb9] font-bold text-sm hover:underline underline-offset-4">Monitor</button>
-                  </td>
-                </tr>
-                
-                {/* Tallying */}
-                <tr className="hover:bg-[#f0f0f3] transition-colors group">
-                  <td className="px-6 py-5">
-                    <p className="text-sm font-bold text-[#1a1c1e] group-hover:text-[#115cb9] transition-colors">Regional Council Vote</p>
-                    <p className="text-xs font-medium text-[#74777f] mt-1">Ended: 2 hours ago</p>
-                  </td>
-                  <td className="px-6 py-5">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-bold bg-[#f3f4f6] text-[#4b5563] border border-[#d1d5db] tracking-widest uppercase">Tallying</span>
-                  </td>
-                  <td className="px-6 py-5">
-                    <div className="w-full bg-[#e2e2e5] h-2 rounded-full max-w-[120px]">
-                      <div className="bg-[#10b981] h-full rounded-full" style={{ width: '100%' }}></div>
-                    </div>
-                    <span className="text-xs font-bold text-[#74777f] mt-1.5 block">98.1% Final</span>
-                  </td>
-                  <td className="px-6 py-5 text-right">
-                    <button className="text-[#115cb9] font-bold text-sm hover:underline underline-offset-4">Verify</button>
-                  </td>
-                </tr>
-                
-                {/* Scheduled */}
-                <tr className="hover:bg-[#f0f0f3] transition-colors group">
-                  <td className="px-6 py-5">
-                    <p className="text-sm font-bold text-[#1a1c1e] group-hover:text-[#115cb9] transition-colors">Public Works Referendum</p>
-                    <p className="text-xs font-medium text-[#74777f] mt-1">Starts: Nov 01, 09:00</p>
-                  </td>
-                  <td className="px-6 py-5">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-bold bg-[#fef3c7] text-[#b45309] border border-[#fcd34d] tracking-widest uppercase">Scheduled</span>
-                  </td>
-                  <td className="px-6 py-5">
-                    <span className="text-xs font-bold text-[#74777f]">—</span>
-                  </td>
-                  <td className="px-6 py-5 text-right">
-                    <button className="text-[#115cb9] font-bold text-sm hover:underline underline-offset-4">Edit</button>
-                  </td>
-                </tr>
-                
-                {/* Draft */}
-                <tr className="hover:bg-[#f0f0f3] transition-colors group">
-                  <td className="px-6 py-5">
-                    <p className="text-sm font-bold text-[#1a1c1e] group-hover:text-[#115cb9] transition-colors">Staff Internal Election</p>
-                    <p className="text-xs font-medium text-[#74777f] mt-1">Last edit: Today, 10:45</p>
-                  </td>
-                  <td className="px-6 py-5">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded text-[10px] font-bold bg-white text-[#74777f] border border-[#e2e2e5] tracking-widest uppercase">Draft</span>
-                  </td>
-                  <td className="px-6 py-5">
-                    <span className="text-xs font-bold text-[#74777f]">—</span>
-                  </td>
-                  <td className="px-6 py-5 text-right">
-                    <button className="text-[#115cb9] font-bold text-sm hover:underline underline-offset-4">Continue</button>
-                  </td>
-                </tr>
-                
+                {loading ? (
+                  <tr>
+                    <td colSpan={4} className="px-6 py-8 text-center text-[#74777f]">Loading elections...</td>
+                  </tr>
+                ) : elections.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-6 py-8 text-center text-[#74777f]">No elections found.</td>
+                  </tr>
+                ) : (
+                  elections.map((election) => (
+                    <tr key={election.id} className="hover:bg-[#f0f0f3] transition-colors group">
+                      <td className="px-6 py-5">
+                        <p className="text-sm font-bold text-[#1a1c1e] group-hover:text-[#115cb9] transition-colors">{election.title}</p>
+                        <p className="text-xs font-medium text-[#74777f] mt-1">Ends: {new Date(election.endDate).toLocaleDateString()}</p>
+                      </td>
+                      <td className="px-6 py-5">
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded text-[10px] font-bold tracking-widest uppercase ${
+                          election.status === 'LIVE' ? 'bg-[#EBF2FA] text-[#115cb9] border border-[#115cb9]' :
+                          election.status === 'CLOSED' ? 'bg-[#f3f4f6] text-[#4b5563] border border-[#d1d5db]' :
+                          election.status === 'PENDING' ? 'bg-[#fef3c7] text-[#b45309] border border-[#fcd34d]' :
+                          'bg-white text-[#74777f] border border-[#e2e2e5]'
+                        }`}>{election.status || 'DRAFT'}</span>
+                      </td>
+                      <td className="px-6 py-5">
+                        <div className="w-full bg-[#e2e2e5] h-2 rounded-full max-w-[120px]">
+                          <div className="bg-[#115cb9] h-full rounded-full" style={{ width: '0%' }}></div>
+                        </div>
+                        <span className="text-xs font-bold text-[#74777f] mt-1.5 block">{election._count?.votes || 0} Votes</span>
+                      </td>
+                      <td className="px-6 py-5 text-right">
+                        {election.status === 'LIVE' ? (
+                          <button onClick={() => navigate(`/admin/elections/${election.id}/live`)} className="text-[#115cb9] font-bold text-sm hover:underline underline-offset-4">Monitor</button>
+                        ) : election.status === 'CLOSED' ? (
+                          <button onClick={() => navigate(`/admin/elections/${election.id}/results-detailed`)} className="text-[#115cb9] font-bold text-sm hover:underline underline-offset-4">Verify</button>
+                        ) : (
+                          <button onClick={() => navigate(`/admin/elections/edit/${election.id}`)} className="text-[#115cb9] font-bold text-sm hover:underline underline-offset-4">Edit</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

@@ -3,35 +3,15 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { adminApi } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
+import { useAuditLogs } from '../../hooks/useAdmin';
 
 export const AdminActionLogsScreen = () => {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
 
-  const [logs, setLogs] = useState<any[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const { logs, total, loading, refresh: fetchLogs } = useAuditLogs({ limit: 25 });
   const [expandedLog, setExpandedLog] = useState<string | null>(null);
-
-  const fetchLogs = async () => {
-    if (!user) return;
-    setLoading(true);
-    try {
-      const res = await adminApi.getAuditLogs(user, { limit: 25 });
-      setLogs(res.logs);
-      setTotal(res.total);
-    } catch (error) {
-      console.error('Failed to fetch admin logs', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchLogs();
-  }, [user]);
 
   const toggleLog = (id: string) => {
     setExpandedLog(expandedLog === id ? null : id);
@@ -69,7 +49,7 @@ export const AdminActionLogsScreen = () => {
           </View>
           <TouchableOpacity 
             className="p-3 bg-surface-container rounded-xl border border-outline-variant"
-            onPress={fetchLogs}
+            onPress={() => fetchLogs()}
           >
             <Ionicons name="refresh" size={20} color="#aec6ff" />
           </TouchableOpacity>

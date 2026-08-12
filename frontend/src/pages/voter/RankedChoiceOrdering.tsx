@@ -48,12 +48,13 @@ export const RankedChoiceOrdering = () => {
     if (!user || !electionId) return;
     setSubmitting(true);
     try {
-      const payload = {
+      const tokenRes = await voteApi.requestToken(user, electionId);
+      const payload = JSON.stringify({
         candidateOrder: candidates.map((c: any) => c.id)
-      };
+      });
       
-      const res = await voteApi.castVote(user, electionId, payload);
-      navigate('/voter/vote-receipt', { state: { receiptInfo: { electionId, voteHash: res.receipt.voteHash, blockHash: res.receipt.blockHash, timestamp: res.receipt.timestamp } } });
+      const submitRes = await voteApi.submit(electionId, tokenRes.token, payload);
+      navigate(`/voter/vote-success/${electionId}`, { state: { receiptId: submitRes.receipt } });
     } catch (err: any) {
       console.error(err);
       alert(err.message || 'Failed to submit vote');

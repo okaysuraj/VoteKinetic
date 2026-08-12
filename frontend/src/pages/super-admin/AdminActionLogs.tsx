@@ -1,9 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/client';
 
 export const AdminActionLogs = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [expandedRows, setExpandedRows] = useState<number[]>([]);
+
+  const { data: logsData, isLoading } = useQuery({
+    queryKey: ['audit-logs', 'action-logs'],
+    queryFn: () => adminApi.getAuditLogs(user!),
+    enabled: !!user,
+  });
+
+  const logs = logsData?.logs || [];
 
   const toggleRow = (index: number) => {
     setExpandedRows(prev => 
@@ -85,192 +97,54 @@ export const AdminActionLogs = () => {
           </div>
 
           <div className="space-y-4">
-            
-            {/* Log Entry 1 - Error */}
-            <div className="bg-surface border border-outline-variant rounded-xl overflow-hidden shadow-sm transition-all hover:border-primary/30">
-              <div 
-                className="p-4 md:p-6 flex flex-wrap md:flex-nowrap items-center gap-4 cursor-pointer hover:bg-surface-container-lowest transition-colors"
-                onClick={() => toggleRow(1)}
-              >
-                <div className="w-10 h-10 rounded-full bg-error/10 flex items-center justify-center text-error shrink-0">
-                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>block</span>
-                </div>
-                <div className="flex-grow min-w-[200px]">
-                  <h3 className="font-bold text-sm text-on-surface mb-0.5">Voter Blocked</h3>
-                  <p className="text-xs font-medium text-on-surface-variant">Entity: Voter ID 892-A-991</p>
-                </div>
-                <div className="w-full md:w-48 flex flex-col md:items-end">
-                  <span className="font-bold text-sm text-on-surface mb-0.5">Admin User: John Doe</span>
-                  <span className="text-xs font-medium text-on-surface-variant">jdoe.admin@election.gov</span>
-                </div>
-                <div className="w-full md:w-48 flex flex-col md:items-end">
-                  <span className="font-bold text-sm text-on-surface mb-0.5">Oct 24, 2023 • 14:22:05</span>
-                  <span className="text-xs font-medium text-on-surface-variant">IP: 192.168.1.45</span>
-                </div>
-                <span className={`material-symbols-outlined text-on-surface-variant transition-transform duration-300 ml-auto md:ml-4 ${expandedRows.includes(1) ? 'rotate-180' : ''}`}>expand_more</span>
-              </div>
-              
-              {expandedRows.includes(1) && (
-                <div className="px-6 py-4 bg-surface-container-lowest border-t border-outline-variant animate-in slide-in-from-top-2 duration-200">
-                  <h4 className="font-bold text-sm text-primary mb-4 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[18px]">history</span> Data Change Diff
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="bg-surface p-4 rounded-lg border border-outline-variant shadow-inner">
-                      <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-2">Previous State</span>
-                      <pre className="text-xs font-mono text-[#166534] whitespace-pre-wrap">{`{
-  "status": "ACTIVE",
-  "reason_code": null,
-  "can_vote": true
-}`}</pre>
+            {isLoading ? (
+              <div className="p-4 text-center text-on-surface-variant font-medium">Loading action logs...</div>
+            ) : logs.length > 0 ? (
+              logs.map((log: any, index: number) => (
+                <div key={log.id} className="bg-surface border border-outline-variant rounded-xl overflow-hidden shadow-sm transition-all hover:border-primary/30">
+                  <div 
+                    className="p-4 md:p-6 flex flex-wrap md:flex-nowrap items-center gap-4 cursor-pointer hover:bg-surface-container-lowest transition-colors"
+                    onClick={() => toggleRow(index)}
+                  >
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${log.type === 'DELETE' ? 'bg-error/10 text-error' : 'bg-primary/10 text-primary'}`}>
+                      <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                        {log.type === 'DELETE' ? 'delete' : log.type === 'CREATE' ? 'add' : 'edit'}
+                      </span>
                     </div>
-                    <div className="bg-surface p-4 rounded-lg border border-[#fca5a5] shadow-inner">
-                      <span className="text-[10px] font-bold text-error uppercase tracking-widest block mb-2">Current State</span>
-                      <pre className="text-xs font-mono text-error whitespace-pre-wrap">{`{
-  "status": "BLOCKED",
-  "reason_code": "SUSPICIOUS_ACTIVITY",
-  "can_vote": false
-}`}</pre>
+                    <div className="flex-grow min-w-[200px]">
+                      <h3 className="font-bold text-sm text-on-surface mb-0.5">{log.type} {log.resource}</h3>
+                      <p className="text-xs font-medium text-on-surface-variant">ID: {log.id}</p>
                     </div>
+                    <div className="w-full md:w-48 flex flex-col md:items-end">
+                      <span className="font-bold text-sm text-on-surface mb-0.5">Admin: {log.userId}</span>
+                      <span className="text-xs font-medium text-on-surface-variant">System User</span>
+                    </div>
+                    <div className="w-full md:w-48 flex flex-col md:items-end">
+                      <span className="font-bold text-sm text-on-surface mb-0.5">{new Date(log.createdAt).toLocaleString()}</span>
+                      <span className="text-xs font-medium text-on-surface-variant">IP: Logged</span>
+                    </div>
+                    <span className={`material-symbols-outlined text-on-surface-variant transition-transform duration-300 ml-auto md:ml-4 ${expandedRows.includes(index) ? 'rotate-180' : ''}`}>expand_more</span>
                   </div>
-                </div>
-              )}
-            </div>
-            
-            {/* Log Entry 2 - Settings */}
-            <div className="bg-surface border border-outline-variant rounded-xl overflow-hidden shadow-sm transition-all hover:border-primary/30">
-              <div 
-                className="p-4 md:p-6 flex flex-wrap md:flex-nowrap items-center gap-4 cursor-pointer hover:bg-surface-container-lowest transition-colors"
-                onClick={() => toggleRow(2)}
-              >
-                <div className="w-10 h-10 rounded-full bg-[#fef9c3] flex items-center justify-center text-[#a16207] shrink-0">
-                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>settings</span>
-                </div>
-                <div className="flex-grow min-w-[200px]">
-                  <h3 className="font-bold text-sm text-on-surface mb-0.5">Election Configuration Updated</h3>
-                  <p className="text-xs font-medium text-on-surface-variant">Module: Authentication Parameters</p>
-                </div>
-                <div className="w-full md:w-48 flex flex-col md:items-end">
-                  <span className="font-bold text-sm text-on-surface mb-0.5">Admin User: System Root</span>
-                  <span className="text-xs font-medium text-on-surface-variant">sys.admin@internal</span>
-                </div>
-                <div className="w-full md:w-48 flex flex-col md:items-end">
-                  <span className="font-bold text-sm text-on-surface mb-0.5">Oct 23, 2023 • 11:05:44</span>
-                  <span className="text-xs font-medium text-on-surface-variant">IP: 10.0.4.122</span>
-                </div>
-                <span className={`material-symbols-outlined text-on-surface-variant transition-transform duration-300 ml-auto md:ml-4 ${expandedRows.includes(2) ? 'rotate-180' : ''}`}>expand_more</span>
-              </div>
-              
-              {expandedRows.includes(2) && (
-                <div className="px-6 py-4 bg-surface-container-lowest border-t border-outline-variant animate-in slide-in-from-top-2 duration-200">
-                  <h4 className="font-bold text-sm text-primary mb-4 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[18px]">history</span> Data Change Diff
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="bg-surface p-4 rounded-lg border border-outline-variant shadow-inner">
-                      <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest block mb-2">Previous State</span>
-                      <pre className="text-xs font-mono text-error whitespace-pre-wrap">{`{
-  "verification_threshold": 0.85,
-  "manual_override": false
-}`}</pre>
+                  
+                  {expandedRows.includes(index) && (
+                    <div className="px-6 py-4 bg-surface-container-lowest border-t border-outline-variant animate-in slide-in-from-top-2 duration-200">
+                      <h4 className="font-bold text-sm text-primary mb-4 flex items-center gap-2">
+                        <span className="material-symbols-outlined text-[18px]">history</span> Data Change Context
+                      </h4>
+                      <div className="bg-surface p-4 rounded-lg border border-outline-variant shadow-inner">
+                        <pre className="text-xs font-mono text-on-surface whitespace-pre-wrap">{log.details ? JSON.stringify(log.details, null, 2) : 'No details available'}</pre>
+                      </div>
                     </div>
-                    <div className="bg-surface p-4 rounded-lg border border-secondary/30 shadow-inner">
-                      <span className="text-[10px] font-bold text-secondary uppercase tracking-widest block mb-2">Current State</span>
-                      <pre className="text-xs font-mono text-on-surface whitespace-pre-wrap">{`{
-  "verification_threshold": 0.90,
-  "manual_override": true
-}`}</pre>
-                    </div>
-                  </div>
+                  )}
                 </div>
-              )}
-            </div>
-
-            {/* Log Entry 3 - Automation */}
-            <div className="bg-surface border border-outline-variant rounded-xl overflow-hidden shadow-sm transition-all hover:border-primary/30">
-              <div 
-                className="p-4 md:p-6 flex flex-wrap md:flex-nowrap items-center gap-4 cursor-pointer hover:bg-surface-container-lowest transition-colors"
-                onClick={() => toggleRow(3)}
-              >
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                  <span className="material-symbols-outlined text-[20px]">sort</span>
-                </div>
-                <div className="flex-grow min-w-[200px]">
-                  <h3 className="font-bold text-sm text-on-surface mb-0.5">Ballot Order Randomized</h3>
-                  <p className="text-xs font-medium text-on-surface-variant">District 4 Presidential Primaries</p>
-                </div>
-                <div className="w-full md:w-48 flex flex-col md:items-end">
-                  <span className="font-bold text-sm text-on-surface mb-0.5">Admin User: System (Automated)</span>
-                  <span className="text-xs font-medium text-on-surface-variant">cron.job@internal.sys</span>
-                </div>
-                <div className="w-full md:w-48 flex flex-col md:items-end">
-                  <span className="font-bold text-sm text-on-surface mb-0.5">Oct 23, 2023 • 00:00:05</span>
-                  <span className="text-xs font-medium text-on-surface-variant">Session: SEC-AUD-8831</span>
-                </div>
-                <span className={`material-symbols-outlined text-on-surface-variant transition-transform duration-300 ml-auto md:ml-4 ${expandedRows.includes(3) ? 'rotate-180' : ''}`}>expand_more</span>
-              </div>
-              
-              {expandedRows.includes(3) && (
-                <div className="px-6 py-4 bg-surface-container-lowest border-t border-outline-variant animate-in slide-in-from-top-2 duration-200">
-                  <h4 className="font-bold text-sm text-primary mb-4 flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[18px]">history</span> Action Context
-                  </h4>
-                  <div className="p-4 bg-surface rounded-lg border border-outline-variant flex items-center gap-6 shadow-sm">
-                    <div className="text-center px-4 border-r border-outline-variant">
-                      <span className="block text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Entropy Score</span>
-                      <span className="text-2xl font-bold text-primary">0.998</span>
-                    </div>
-                    <div className="flex-grow">
-                      <p className="text-sm font-medium text-on-surface-variant leading-relaxed">
-                        Automated shuffling protocol executed using Cryptographically Secure Pseudo-Random Number Generator (CSPRNG). Seed hash verified against district timestamp.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Log Entry 4 - Info */}
-            <div className="bg-surface border border-outline-variant rounded-xl overflow-hidden shadow-sm transition-all hover:border-primary/30">
-              <div 
-                className="p-4 md:p-6 flex flex-wrap md:flex-nowrap items-center gap-4 cursor-pointer hover:bg-surface-container-lowest transition-colors"
-                onClick={() => toggleRow(4)}
-              >
-                <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
-                  <span className="material-symbols-outlined text-[20px]">login</span>
-                </div>
-                <div className="flex-grow min-w-[200px]">
-                  <h3 className="font-bold text-sm text-on-surface mb-0.5">Login Successful</h3>
-                  <p className="text-xs font-medium text-on-surface-variant">MFA Authenticated via Hardware Token</p>
-                </div>
-                <div className="w-full md:w-48 flex flex-col md:items-end">
-                  <span className="font-bold text-sm text-on-surface mb-0.5">Admin User: Sarah Miller</span>
-                  <span className="text-xs font-medium text-on-surface-variant">smiller.admin@election.gov</span>
-                </div>
-                <div className="w-full md:w-48 flex flex-col md:items-end">
-                  <span className="font-bold text-sm text-on-surface mb-0.5">Oct 23, 2023 • 08:55:12</span>
-                  <span className="text-xs font-medium text-on-surface-variant">IP: 192.168.1.45</span>
-                </div>
-                <span className={`material-symbols-outlined text-on-surface-variant transition-transform duration-300 ml-auto md:ml-4 ${expandedRows.includes(4) ? 'rotate-180' : ''}`}>expand_more</span>
-              </div>
-              
-              {expandedRows.includes(4) && (
-                <div className="px-6 py-4 bg-surface-container-lowest border-t border-outline-variant animate-in slide-in-from-top-2 duration-200">
-                  <div className="bg-surface p-4 rounded-lg border border-outline-variant flex gap-4 items-center shadow-sm">
-                    <span className="material-symbols-outlined text-primary text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>security</span>
-                    <div>
-                      <p className="text-sm font-bold text-on-surface mb-1">Security Audit Passed</p>
-                      <p className="text-sm font-medium text-on-surface-variant">User logged in from authorized static IP. Hardware key #E0045-88-90 verified successfully.</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
+              ))
+            ) : (
+              <div className="p-4 text-center text-on-surface-variant font-medium">No action logs found.</div>
+            )}
           </div>
 
           <div className="mt-8 flex items-center justify-between border-t border-outline-variant pt-6">
-            <span className="text-xs font-bold text-on-surface-variant">Showing 1 to 25 of 1,842 entries</span>
+            <span className="text-xs font-bold text-on-surface-variant">Showing {logs.length} entries</span>
             <div className="flex gap-2">
               <button className="w-10 h-10 flex items-center justify-center rounded-lg border border-outline-variant hover:bg-surface-container text-on-surface-variant disabled:opacity-50 transition-colors" disabled>
                 <span className="material-symbols-outlined">chevron_left</span>

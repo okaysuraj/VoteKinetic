@@ -1,51 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import React from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
+import { tallyApi } from '../../api/client';
 
 export const TurnoutAnalytics: React.FC = () => {
-  const [searchParams] = useSearchParams();
-  const electionId = searchParams.get('electionId');
+  const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   
-  const [tallyData, setTallyData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data: tallyData, isLoading: loading, error: queryError } = useQuery({
+    queryKey: ['tally', id],
+    queryFn: () => tallyApi.computeTally(user!, id!),
+    enabled: !!user && !!id,
+    retry: false
+  });
 
-  useEffect(() => {
-    const fetchTally = async () => {
-      if (!electionId) {
-        setError('No election ID provided');
-        setLoading(false);
-        return;
-      }
-      try {
-        const token = await user?.getIdToken();
-        const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/tally`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({ electionId })
-        });
-        
-        const data = await res.json();
-        if (res.ok) {
-          setTallyData(data);
-        } else {
-          setError(data.error || 'Failed to fetch tally');
-        }
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    if (user) {
-      fetchTally();
-    }
-  }, [electionId, user]);
+  const error = queryError ? (queryError as any).message || 'Failed to fetch tally' : '';
 
   return (
     <div className="bg-background text-on-surface min-h-screen flex flex-col">

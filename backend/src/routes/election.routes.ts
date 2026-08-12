@@ -9,6 +9,49 @@ import { redisClient } from '../config/redis';
 const router = Router();
 const requireAdmin = requireRole(['SUPER_ADMIN', 'ORG_ADMIN']);
 
+// Get elections user is eligible for
+router.get('/my', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { firebaseUid: req.user!.uid } });
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    const eligibilities = await prisma.eligibility.findMany({
+      where: { email: user.email },
+      include: {
+        election: {
+          select: {
+            id: true, title: true, description: true, startDate: true, endDate: true, status: true, type: true
+          }
+        }
+      }
+    });
+
+    const elections = eligibilities.map(e => e.election);
+    res.json({ elections });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to fetch my elections' });
+  }
+});
+
+// Update election status
+router.patch('/:id/status', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    
+    if (!status) return res.status(400).json({ error: 'status is required' });
+
+    const election = await prisma.election.update({
+      where: { id },
+      data: { status }
+    });
+
+    res.json({ election });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update status' });
+  }
+});
+
 // List active elections (Voter scoped)
 router.get('/', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {

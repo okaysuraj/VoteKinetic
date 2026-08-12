@@ -1,9 +1,10 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useState } from 'react';
 
 export const BiometricUnlock = () => {
   const navigate = useNavigate();
-    const [status, setStatus] = useState<'idle' | 'scanning' | 'verified'>('idle');
+  const { id } = useParams<{ id: string }>();
+  const [status, setStatus] = useState<'idle' | 'scanning' | 'verified'>('idle');
 
   const handleScan = () => {
     setStatus('scanning');
@@ -14,7 +15,7 @@ export const BiometricUnlock = () => {
       
       // Final effect
       setTimeout(() => {
-        navigate('/voter/dashboard');
+        navigate(`/voter/elections/${id}/identity-verified`);
       }, 800);
     }, 1800);
   };

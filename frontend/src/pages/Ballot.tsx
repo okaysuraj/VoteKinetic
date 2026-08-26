@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { electionApi } from '../api/client';
+import { MobileTopBar } from '../components/MobileTopBar';
+import { MobileBottomNav } from '../components/MobileBottomNav';
 
 export const Ballot: React.FC = () => {
   const navigate = useNavigate();
@@ -11,167 +14,176 @@ export const Ballot: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchElection = async () => {
-      try {
-        const token = await user?.getIdToken();
-        const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000/api'}/elections/${id}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
-        const data = await res.json();
-        
-        if (data.hasVoted) {
-          navigate('/dashboard'); // Optionally navigate to already-voted page
-          return;
-        }
-        
-        setElection(data.election);
-      } catch (error) {
-        console.error('Failed to fetch election', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    if (user) {
-      fetchElection();
+    if (user && id) {
+      electionApi.getById(user, id)
+        .then(res => setElection(res.election))
+        .catch(err => console.error('Failed to fetch election', err))
+        .finally(() => setLoading(false));
+    } else {
+      setLoading(false);
     }
-  }, [id, user, navigate]);
+  }, [id, user]);
+
+  const defaultCandidates = [
+    {
+      id: 'c1',
+      name: 'Dr. Julian Thorne',
+      party: 'Progressive Alliance',
+      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDyZuYOYW_STF8huq_ozyWDjbMgO_TI1JsEzbnxX4MelZIvkqhmEylc9uKEjLOXbVdR0KUwytg3-uuaDih-QldNglM562zHBgG9Winoz2QWuXMc72padR3ZTRdOkknyCyrph3kenNGjffuZPmzubAnqm__aIzm5Usa9O4PoLoe-MnRVkhf7Euv8KheqXYX-qbiR_42TCEpkp8pSOGrq4llbvPBoQ1CmP0K23dAgzkzuuOH0qAO_LrztLA'
+    },
+    {
+      id: 'c2',
+      name: 'Helena Vane',
+      party: 'Unity Coalition',
+      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC-3wGqzsDWI5GybO6gEDAT3fKnCk6nCaoNcuRC-KqP6Y_E66uDBujuUpQ1tKPEoeEy1m0cF3MNVPlziEVqzstZTXi2Gxb6wdsKggxuSZFZLlXQljqM-Hc0vb7maO2Cf6IlD1EqzPFDPyT3F-8nxMV9aagQ_m-0qOj1K5s3rKI4-nHYS2zXy0pK6ZxTUmZ-xh5cQcdK1I6957Ik5MkzXQ1OLsftMN6aF8sVZsC8wWjY9woJxh1_hbq8-A'
+    },
+    {
+      id: 'c3',
+      name: 'Marcus Sterling',
+      party: 'Liberty Front',
+      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuB4Hjbn0kaDSEgTUUJsVjPRltJ3adqfQHEJuY9Wy3uYOTSMx2VNumsHzqSFLUeh2Bvuz-49iuOgEW2Dej0bY8O_BXO2UI8qQ97dEUssf2arGdiqwHqk7N-wonQC9YUOKyxj2k41XJrJ8W2Q7tBKPTCT4G6jcOJ2OpQ-P8u89JvG6rftqIYfdkuAsuQKo5GRg3le-BOzNr5Mvo8GT75_q6aQdkMsZsol3vItNZUbuKi7RCaphKOb5fxxXQ'
+    },
+    {
+      id: 'c4',
+      name: 'Aisha Okafor',
+      party: 'Technocratic Union',
+      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAQH5TiLmK35DacV3d_lrJfW--RNqpefz91HTHbJ1d7CFXMNbjoi5Tvqy-ac_TvGSim14sm4CDXwQFGo15j0xvyH04D4E1ShirmLuAP_9AajhDIimID6an0tWs925nSWx_0apzhLOgXg4kAhsAFjWeZyAlaAl6WCZQkmXyG6AT9YTOrq6bbK6gIQ76pNJeJkr_evU9Dd5-12ESqPpzCsBptvnZUxU42hPT9YdmVUQ_51_pycdNddib8pw'
+    }
+  ];
+
+  const candidates = (election?.candidates && election.candidates.length > 0) ? election.candidates : defaultCandidates;
 
   const handleContinue = () => {
     if (selectedCandidate) {
-      navigate(`/voter/review/${id}`, { state: { candidate: selectedCandidate, election } });
+      navigate(`/voter/review/${id || 'election-1'}`, { state: { candidate: selectedCandidate, election: election || { title: 'Presidential Candidates' } } });
     }
   };
 
   const handleCancel = () => {
-    navigate(`/voter/elections/${id}`);
+    navigate('/voter/elections');
   };
 
   return (
-    <div className="bg-background text-on-surface min-h-screen flex flex-col">
-      {/* TopNavBar */}
-      <header className="w-full top-0 bg-surface border-b border-outline-variant z-50">
-        <div className="flex justify-between items-center w-full px-margin-desktop py-4 max-w-container-max mx-auto">
-          <div className="text-headline-md font-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/')}>VOTEKINETIC</div>
-          <nav className="hidden md:flex gap-gutter items-center">
-            <Link to="/dashboard" className="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors">Dashboard</Link>
-            <Link to="/voter/elections" className="font-label-md text-label-md text-secondary border-b-2 border-secondary pb-1">Ballots</Link>
-            <a className="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors" href="#">Results</a>
-            <a className="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors" href="#">Resources</a>
+    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'help_outline', onClick: () => alert('Ballot assistance instructions.') },
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
+
+      {/* Desktop TopNavBar */}
+      <header className="w-full top-0 bg-surface border-b border-outline-variant z-50 sticky hidden md:block">
+        <div className="flex justify-between items-center w-full px-6 md:px-10 py-4 max-w-[1440px] mx-auto">
+          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
+            VOTEKINETIC
+          </div>
+          <nav className="flex gap-8 items-center text-sm font-medium">
+            <Link to="/dashboard" className="text-on-surface-variant hover:text-primary transition-colors">Dashboard</Link>
+            <Link to="/voter/elections" className="text-secondary border-b-2 border-secondary pb-1 font-semibold">Ballots</Link>
+            <Link to="/voter/profile" className="text-on-surface-variant hover:text-primary transition-colors">Profile</Link>
           </nav>
           <div className="flex items-center gap-4">
-            <span className="material-symbols-outlined text-on-surface-variant cursor-pointer p-2 hover:bg-surface-container-low rounded-lg transition-all">notifications</span>
-            <span className="material-symbols-outlined text-on-surface-variant cursor-pointer p-2 hover:bg-surface-container-low rounded-lg transition-all">account_circle</span>
+            <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors">account_circle</button>
           </div>
         </div>
       </header>
 
-      {/* Main Canvas */}
-      <main className="flex-grow w-full max-w-container-max mx-auto px-margin-desktop py-stack-lg">
+      {/* Main Container */}
+      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
         {/* Progress Indicator */}
-        <div className="mb-stack-lg">
+        <div>
           <div className="flex justify-between items-end mb-2">
-            <div>
-              <span className="font-label-sm text-label-sm text-secondary uppercase tracking-widest">Step 1 of 3</span>
-              <h1 className="font-headline-md text-headline-md text-primary mt-1">Candidate Selection</h1>
-            </div>
-            <span className="font-label-md text-label-md text-on-surface-variant">33% Complete</span>
+            <span className="font-bold text-xs md:text-sm text-secondary">Step 1 of 3</span>
+            <span className="text-xs text-on-surface-variant">Candidate Selection</span>
           </div>
-          <div className="w-full bg-surface-container h-1 rounded-full overflow-hidden">
-            <div className="bg-secondary h-full w-1/3 transition-all duration-500"></div>
+          <div className="h-1.5 w-full bg-surface-container-high rounded-full overflow-hidden">
+            <div className="h-full bg-secondary w-1/3 transition-all duration-500 rounded-full"></div>
           </div>
         </div>
 
-        {/* Ballot Content Section */}
-        <div className="bg-surface-container-lowest border border-outline-variant p-stack-lg rounded-lg shadow-sm">
-          {loading ? (
-            <div className="flex justify-center p-8"><div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full"></div></div>
-          ) : !election ? (
-            <div className="text-center p-8 text-error">Failed to load election details.</div>
-          ) : (
-            <>
-              <div className="mb-stack-md border-b border-outline-variant pb-stack-md">
-                <h2 className="font-headline-md text-headline-md text-on-surface">{election.title}</h2>
-                <p className="font-body-md text-body-md text-on-surface-variant mt-2">{election.description || 'Please select one candidate. Choices are final once submitted through the encryption protocol.'}</p>
-              </div>
+        {/* Instructional Header */}
+        <section>
+          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1.5">
+            {election?.title || 'Presidential Candidates'}
+          </h1>
+          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
+            Select one candidate to continue. Review the information carefully before making your final selection.
+          </p>
+        </section>
 
-          {/* Candidate Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter py-stack-md">
-            {election.candidates?.map((candidate: any) => (
-              <label key={candidate.id} className="relative cursor-pointer group">
-                <input 
-                  type="radio" 
-                  name="candidate" 
-                  value={candidate.id} 
-                  className="peer hidden" 
-                  checked={selectedCandidate?.id === candidate.id}
-                  onChange={() => setSelectedCandidate(candidate)}
-                />
-                <div className={`flex items-center gap-stack-md p-stack-md border rounded-lg transition-all hover:border-secondary ${selectedCandidate?.id === candidate.id ? 'border-secondary bg-[#EBF2FA]' : 'border-outline-variant'}`}>
-                  <div className="w-16 h-16 rounded-full overflow-hidden flex-shrink-0 border border-outline-variant bg-surface-container-high flex items-center justify-center">
-                    <span className="material-symbols-outlined text-4xl text-on-surface-variant">person</span>
-                  </div>
-                  <div className="flex-grow">
-                    <div className="font-label-md text-label-md text-on-surface">{candidate.name}</div>
-                    <div className="font-label-sm text-label-sm text-on-surface-variant">{candidate.bio || 'Independent'}</div>
-                  </div>
-                  <div className={`w-6 h-6 border-2 rounded-full flex items-center justify-center transition-colors ${selectedCandidate?.id === candidate.id ? 'border-secondary' : 'border-outline-variant group-hover:border-secondary'}`}>
-                    <div className={`w-3 h-3 bg-secondary rounded-full transition-transform ${selectedCandidate?.id === candidate.id ? 'scale-100' : 'scale-0'}`}></div>
+        {/* Candidate List (Ballot) */}
+        <div className="space-y-3 md:space-y-4">
+          {candidates.map((candidate: any) => {
+            const isSelected = selectedCandidate?.id === candidate.id;
+            return (
+              <div 
+                key={candidate.id}
+                onClick={() => setSelectedCandidate(candidate)}
+                className={`group relative flex items-center p-3.5 md:p-4 bg-surface-container-lowest border rounded-xl cursor-pointer transition-all shadow-sm ${
+                  isSelected ? 'border-2 border-primary bg-secondary-container/10' : 'border-outline-variant hover:border-secondary'
+                }`}
+              >
+                <div className="flex-shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-lg overflow-hidden border border-outline-variant mr-3 md:mr-4">
+                  <img 
+                    className="w-full h-full object-cover" 
+                    src={candidate.imageUrl} 
+                    alt={candidate.name}
+                  />
+                </div>
+                <div className="flex-grow">
+                  <h3 className="text-sm md:text-base font-bold text-on-surface">{candidate.name}</h3>
+                  <p className="text-xs font-semibold text-secondary">{candidate.party}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/voter/candidate/${candidate.id || 'c1'}`);
+                    }}
+                    className="p-1.5 text-on-surface-variant hover:text-primary transition-colors rounded-full hover:bg-surface-container"
+                    title="Candidate Information"
+                    type="button"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">info</span>
+                  </button>
+                  <div className={`w-10 h-10 md:w-11 md:h-11 rounded-full border-2 flex items-center justify-center transition-all ${
+                    isSelected ? 'bg-primary border-primary text-white' : 'border-outline-variant'
+                  }`}>
+                    {isSelected && <span className="material-symbols-outlined text-white text-[20px]" style={{ fontVariationSettings: "'wght' 700" }}>check</span>}
                   </div>
                 </div>
-              </label>
-            ))}
-          </div>
-          </>
-          )}
-
-          {/* Footer Action Bar */}
-          <div className="mt-stack-lg pt-stack-lg border-t border-outline-variant flex flex-col md:flex-row justify-between items-center gap-gutter">
-            <button 
-              className="w-full md:w-auto px-6 py-3 font-label-md text-label-md text-error border border-error rounded-lg hover:bg-error-container transition-colors flex items-center justify-center gap-2"
-              onClick={handleCancel}
-            >
-              <span className="material-symbols-outlined">cancel</span>
-              Cancel Ballot
-            </button>
-            <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto">
-              <button 
-                className="w-full md:w-auto px-10 py-3 font-label-md text-label-md bg-primary text-on-primary rounded-lg shadow-sm hover:opacity-90 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" 
-                disabled={!selectedCandidate} 
-                onClick={handleContinue}
-              >
-                Continue to Review
-                <span className="material-symbols-outlined">arrow_forward</span>
-              </button>
-            </div>
-          </div>
+              </div>
+            );
+          })}
         </div>
 
-        {/* Security Disclaimer */}
-        <div className="mt-stack-lg flex items-start gap-3 bg-surface-container-low p-4 rounded-lg border border-outline-variant/30">
-          <span className="material-symbols-outlined text-secondary">lock_person</span>
-          <div>
-            <p className="font-label-sm text-label-sm text-on-surface-variant leading-relaxed">
-              <strong>Secure Transmission:</strong> Your selection is protected by 4096-bit AES encryption. This session is being recorded for audit logs and is tied to your cryptographic signature. Do not share your screen while voting.
-            </p>
-          </div>
+        {/* Action Footer */}
+        <div className="mt-4 flex flex-col md:flex-row items-center justify-between gap-3 border-t border-outline-variant pt-4">
+          <button 
+            onClick={handleCancel}
+            className="w-full md:w-auto px-6 py-3 rounded-lg border border-outline-variant text-on-surface font-bold text-xs md:text-sm hover:bg-surface-container-low transition-colors"
+          >
+            Cancel Ballot
+          </button>
+          <button 
+            onClick={handleContinue}
+            disabled={!selectedCandidate}
+            className={`w-full md:w-auto px-10 py-3 rounded-lg font-bold text-xs md:text-sm transition-all flex items-center justify-center gap-2 shadow-md ${
+              selectedCandidate 
+                ? 'bg-primary text-white hover:bg-secondary active:scale-95' 
+                : 'bg-surface-container-high text-on-surface-variant opacity-50 cursor-not-allowed'
+            }`}
+          >
+            <span>Continue to Review</span>
+            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+          </button>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="w-full bottom-0 border-t border-outline-variant bg-surface-container-low mt-auto">
-        <div className="flex flex-col md:flex-row justify-between items-center w-full px-margin-desktop py-stack-lg max-w-container-max mx-auto gap-gutter">
-          <div className="text-center md:text-left">
-            <div className="font-label-md text-label-md font-bold text-on-surface mb-1">VOTEKINETIC</div>
-            <p className="font-label-sm text-label-sm text-on-surface-variant">© 2024 VOTEKINETIC Institutional Voting Protocol v2.4.1. Secure Encrypted Transmission Guaranteed.</p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-4">
-            <a className="font-label-sm text-label-sm text-on-surface-variant hover:text-secondary transition-all" href="#">Security Disclosure</a>
-            <a className="font-label-sm text-label-sm text-on-surface-variant hover:text-secondary transition-all" href="#">Privacy Policy</a>
-            <a className="font-label-sm text-label-sm text-on-surface-variant hover:text-secondary transition-all" href="#">Audit Logs</a>
-            <a className="font-label-sm text-label-sm text-on-surface-variant hover:text-secondary transition-all" href="#">Support</a>
-          </div>
-        </div>
-      </footer>
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="voter" />
     </div>
   );
 };

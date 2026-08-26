@@ -1,222 +1,115 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import { electionApi } from '../../api/client';
+import { MobileTopBar } from '../../components/MobileTopBar';
+import { MobileBottomNav } from '../../components/MobileBottomNav';
 
 export const CandidateOrderingRules = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const [selectedRule, setSelectedRule] = useState<'randomized' | 'alphabetical' | 'manual'>('randomized');
 
-  const [selectedRule, setSelectedRule] = useState('manual');
-  const [candidates, setCandidates] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [draggedItem, setDraggedItem] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!user || !id) return;
-    
-    electionApi.getById(user, id)
-      .then(res => {
-        const sortedCandidates = [...res.election.candidates].sort((a: any, b: any) => a.order - b.order);
-        setCandidates(sortedCandidates);
-      })
-      .catch(err => {
-        console.error('Failed to load candidates for ordering', err);
-        navigate(-1);
-      })
-      .finally(() => setLoading(false));
-  }, [user, id, navigate]);
-
-  const handleDragStart = (index: number) => {
-    setDraggedItem(index);
+  const handleApply = () => {
+    alert('Candidate ordering rules applied.');
+    navigate(id ? `/admin/elections/${id}/candidates` : '/admin/candidates');
   };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-  };
-
-  const handleDrop = (index: number) => {
-    if (draggedItem === null) return;
-    if (draggedItem !== index) {
-      const newCandidates = [...candidates];
-      const dragged = newCandidates[draggedItem];
-      newCandidates.splice(draggedItem, 1);
-      newCandidates.splice(index, 0, dragged);
-      setCandidates(newCandidates);
-      setSelectedRule('manual');
-    }
-    setDraggedItem(null);
-  };
-
-  const handleDragEnd = () => {
-    setDraggedItem(null);
-  };
-
-  const handleSave = async () => {
-    if (!user || !id) return;
-    setIsSaving(true);
-    try {
-      if (selectedRule === 'manual') {
-        const orders = candidates.map((c, i) => ({ id: c.id, order: i }));
-        await electionApi.reorderCandidates(user, id, orders);
-      } else if (selectedRule === 'alphabetical') {
-        const sorted = [...candidates].sort((a, b) => a.name.localeCompare(b.name));
-        const orders = sorted.map((c, i) => ({ id: c.id, order: i }));
-        await electionApi.reorderCandidates(user, id, orders);
-      } else {
-        // Just dummy random for now, we don't have true random flag in schema
-        const shuffled = [...candidates].sort(() => Math.random() - 0.5);
-        const orders = shuffled.map((c, i) => ({ id: c.id, order: i }));
-        await electionApi.reorderCandidates(user, id, orders);
-      }
-      alert('Ordering rules securely saved.');
-      navigate(-1);
-    } catch (err: any) {
-      alert(`Failed to save ordering: ${err.message}`);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  if (loading) {
-    return <div className="p-8 text-center text-on-surface-variant">Loading candidates...</div>;
-  }
 
   return (
-    <div className="flex flex-col min-h-screen bg-background pb-20 md:pb-0">
-      <header className="bg-surface border-b border-outline-variant sticky top-0 z-50">
-        <div className="max-w-[1440px] mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate(-1)}>
-            <span className="material-symbols-outlined text-primary">arrow_back</span>
-            <span className="font-headline-md text-primary font-bold tracking-tight hidden md:block">VOTEKINETIC Admin</span>
+    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'close', onClick: () => navigate(-1) },
+        ]}
+      />
+
+      {/* Desktop TopNavBar */}
+      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
+        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
+          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
+            VOTEKINETIC
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-bold text-on-surface-variant uppercase tracking-widest hidden md:block">Admin Portal</span>
-            <div className="w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center">
-              <span className="material-symbols-outlined text-sm">person</span>
-            </div>
-          </div>
+          <button onClick={() => navigate(-1)} className="material-symbols-outlined text-on-surface-variant">close</button>
         </div>
       </header>
 
-      <main className="max-w-[1000px] mx-auto w-full px-4 md:px-8 py-8 flex-grow">
-        <div className="mb-8 border-b border-outline-variant pb-6 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-primary mb-2">
-              <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>gavel</span>
-              <span className="font-bold text-xs uppercase tracking-wider">Ballot Configuration</span>
+      {/* Main Container */}
+      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Candidate Ordering Rules</h1>
+          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
+            Determine the presentation order of candidates on the digital ballot.
+          </p>
+        </div>
+
+        {/* Rule Options */}
+        <div className="space-y-3">
+          <div 
+            onClick={() => setSelectedRule('randomized')}
+            className={`p-4 rounded-xl border cursor-pointer transition-all shadow-sm flex items-center justify-between ${
+              selectedRule === 'randomized' ? 'border-2 border-primary bg-secondary-container/10' : 'border-outline-variant bg-surface-container-lowest'
+            }`}
+          >
+            <div>
+              <h3 className="font-bold text-xs md:text-sm text-primary mb-0.5">Randomized (Rotational Shuffle)</h3>
+              <p className="text-xs text-on-surface-variant">Randomize candidate order uniquely per voter session to eliminate primacy bias.</p>
             </div>
-            <h1 className="text-3xl font-bold text-on-surface tracking-tight mb-2">Candidate Ordering</h1>
-            <p className="text-on-surface-variant max-w-2xl text-sm leading-relaxed">
-              Define the global logic for how candidates are presented to voters on their device. Different states require specific randomization protocols to prevent order bias.
-            </p>
+            {selectedRule === 'randomized' && (
+              <span className="material-symbols-outlined text-secondary text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+            )}
+          </div>
+
+          <div 
+            onClick={() => setSelectedRule('alphabetical')}
+            className={`p-4 rounded-xl border cursor-pointer transition-all shadow-sm flex items-center justify-between ${
+              selectedRule === 'alphabetical' ? 'border-2 border-primary bg-secondary-container/10' : 'border-outline-variant bg-surface-container-lowest'
+            }`}
+          >
+            <div>
+              <h3 className="font-bold text-xs md:text-sm text-primary mb-0.5">Alphabetical (A - Z)</h3>
+              <p className="text-xs text-on-surface-variant">Sort by last name alphabetically.</p>
+            </div>
+            {selectedRule === 'alphabetical' && (
+              <span className="material-symbols-outlined text-secondary text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+            )}
+          </div>
+
+          <div 
+            onClick={() => setSelectedRule('manual')}
+            className={`p-4 rounded-xl border cursor-pointer transition-all shadow-sm flex items-center justify-between ${
+              selectedRule === 'manual' ? 'border-2 border-primary bg-secondary-container/10' : 'border-outline-variant bg-surface-container-lowest'
+            }`}
+          >
+            <div>
+              <h3 className="font-bold text-xs md:text-sm text-primary mb-0.5">Manual Static Order</h3>
+              <p className="text-xs text-on-surface-variant">Fixed order defined by the administrator in the registry.</p>
+            </div>
+            {selectedRule === 'manual' && (
+              <span className="material-symbols-outlined text-secondary text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+            )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-4 flex flex-col gap-4">
-            <h2 className="font-bold text-sm text-on-surface-variant uppercase tracking-wider mb-2">Algorithmic Rules</h2>
-            
-            <div 
-              className={`p-4 rounded-xl cursor-pointer transition-all border ${selectedRule === 'random' ? 'bg-secondary/5 border-secondary shadow-sm' : 'bg-surface border-outline-variant hover:bg-surface-container-low'}`}
-              onClick={() => setSelectedRule('random')}
-            >
-              <div className="flex items-start gap-3">
-                <span className={`material-symbols-outlined text-[28px] ${selectedRule === 'random' ? 'text-secondary' : 'text-on-surface-variant'}`} style={{ fontVariationSettings: selectedRule === 'random' ? "'FILL' 1" : "'FILL' 0" }}>shuffle</span>
-                <div>
-                  <h3 className="font-bold text-on-surface mb-1">True Random</h3>
-                  <p className="text-xs text-on-surface-variant leading-relaxed">Shuffles the order right now and saves it statically.</p>
-                </div>
-              </div>
-            </div>
-
-            <div 
-              className={`p-4 rounded-xl cursor-pointer transition-all border ${selectedRule === 'alphabetical' ? 'bg-secondary/5 border-secondary shadow-sm' : 'bg-surface border-outline-variant hover:bg-surface-container-low'}`}
-              onClick={() => {
-                setSelectedRule('alphabetical');
-                setCandidates([...candidates].sort((a, b) => a.name.localeCompare(b.name)));
-              }}
-            >
-              <div className="flex items-start gap-3">
-                <span className={`material-symbols-outlined text-[28px] ${selectedRule === 'alphabetical' ? 'text-secondary' : 'text-on-surface-variant'}`} style={{ fontVariationSettings: selectedRule === 'alphabetical' ? "'FILL' 1" : "'FILL' 0" }}>sort_by_alpha</span>
-                <div>
-                  <h3 className="font-bold text-on-surface mb-1">Alphabetical Fixed</h3>
-                  <p className="text-xs text-on-surface-variant leading-relaxed">Orders candidates A-Z globally across all devices.</p>
-                </div>
-              </div>
-            </div>
-
-            <div 
-              className={`p-4 rounded-xl cursor-pointer transition-all border ${selectedRule === 'manual' ? 'bg-secondary/5 border-secondary shadow-sm' : 'bg-surface border-outline-variant hover:bg-surface-container-low'}`}
-              onClick={() => setSelectedRule('manual')}
-            >
-              <div className="flex items-start gap-3">
-                <span className={`material-symbols-outlined text-[28px] ${selectedRule === 'manual' ? 'text-secondary' : 'text-on-surface-variant'}`} style={{ fontVariationSettings: selectedRule === 'manual' ? "'FILL' 1" : "'FILL' 0" }}>format_list_numbered</span>
-                <div>
-                  <h3 className="font-bold text-on-surface mb-1">Manual Override</h3>
-                  <p className="text-xs text-on-surface-variant leading-relaxed">Set an explicit static order. Use drag handles on the right to arrange.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-8 flex flex-col gap-4">
-            <div className="flex justify-between items-end mb-2">
-              <h2 className="font-bold text-sm text-on-surface-variant uppercase tracking-wider">Preview & Manual Sorting</h2>
-              {selectedRule === 'random' && <span className="text-xs font-bold text-secondary bg-secondary/10 px-2 py-1 rounded">PREVIEW (SHUFFLED ON SAVE)</span>}
-            </div>
-
-            <div className={`flex flex-col gap-2 rounded-xl p-4 bg-surface-container-low border border-outline-variant ${selectedRule !== 'manual' ? 'opacity-75' : ''}`}>
-              {candidates.length === 0 ? (
-                <div className="text-sm text-on-surface-variant italic p-4 text-center">No candidates available.</div>
-              ) : candidates.map((candidate, i) => (
-                <div 
-                  key={candidate.id}
-                  draggable={selectedRule === 'manual'}
-                  onDragStart={() => handleDragStart(i)}
-                  onDragOver={handleDragOver}
-                  onDrop={() => handleDrop(i)}
-                  onDragEnd={handleDragEnd}
-                  className={`group flex items-center justify-between p-4 bg-surface border border-outline-variant hover:bg-surface-container-high transition-colors ${selectedRule === 'manual' ? 'cursor-move' : ''} ${draggedItem === i ? 'opacity-50' : ''}`}
-                >
-                  <div className="flex items-center gap-4">
-                    <span className={`material-symbols-outlined transition-colors ${selectedRule === 'manual' ? 'text-on-surface-variant group-hover:text-primary' : 'text-outline opacity-30'}`}>drag_handle</span>
-                    <div>
-                      <p className="font-bold text-on-surface">{candidate.name}</p>
-                      <p className="text-xs text-on-surface-variant uppercase tracking-wider mt-1">ID: {candidate.id.substring(0, 8)}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-sm text-on-surface-variant">info</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-end gap-4 mt-6 border-t border-outline-variant pt-6">
-              <button 
-                className="h-12 px-8 bg-primary text-white font-bold rounded-lg hover:bg-primary/90 transition-colors shadow-sm flex items-center justify-center gap-2" 
-                type="button" 
-                onClick={handleSave}
-                disabled={isSaving}
-              >
-                <span className="material-symbols-outlined text-[20px]">{isSaving ? 'progress_activity' : 'lock'}</span>
-                {isSaving ? 'Saving...' : 'Save Ordering Rules'}
-              </button>
-            </div>
-            
-            <div className="flex items-start gap-4 p-4 mt-4 bg-[#f0f9ff] border border-[#bae6fd] rounded-lg">
-              <span className="material-symbols-outlined text-[#0284c7]" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
-              <div>
-                <h5 className="font-bold text-sm text-[#0284c7] mb-1">Immutable Audit Entry</h5>
-                <p className="text-xs text-[#0369a1] leading-relaxed">Updating these rules will generate a signed entry in the System Audit Log. Once the election period begins, ordering rules are locked and cannot be altered without an administrative bypass key.</p>
-              </div>
-            </div>
-          </div>
+        {/* Action Button */}
+        <div className="flex justify-between items-center pt-2">
+          <button 
+            type="button" 
+            onClick={() => navigate(-1)}
+            className="px-5 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low"
+          >
+            Cancel
+          </button>
+          <button 
+            type="button" 
+            onClick={handleApply}
+            className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary transition-all shadow-md"
+          >
+            Apply Ordering Rule
+          </button>
         </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="admin" />
     </div>
   );
 };

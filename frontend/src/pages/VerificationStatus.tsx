@@ -1,140 +1,157 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MobileTopBar } from '../components/MobileTopBar';
+import { MobileBottomNav } from '../components/MobileBottomNav';
 
 export const VerificationStatus: React.FC = () => {
   const navigate = useNavigate();
 
   return (
     <div className="bg-surface text-on-surface font-body-md min-h-screen flex flex-col antialiased">
-      {/* TopNavBar */}
-      <header className="bg-surface dark:bg-inverse-surface w-full top-0 sticky border-b border-outline-variant dark:border-outline flat no shadows z-50">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'notifications', onClick: () => navigate('/voter/notifications') },
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
+
+      {/* Desktop TopNavBar */}
+      <header className="bg-surface dark:bg-inverse-surface w-full top-0 sticky border-b border-outline-variant z-50 hidden md:block">
         <div className="max-w-[1440px] mx-auto px-margin-desktop flex justify-between items-center h-16">
-          <div className="flex items-center gap-stack-md">
-            <span className="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed cursor-pointer" onClick={() => navigate('/')}>VOTEKINETIC</span>
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
+            <span className="material-symbols-outlined text-primary text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>shield</span>
+            <span className="font-headline-md text-headline-md font-bold text-primary">VOTEKINETIC</span>
           </div>
-          <div className="flex items-center gap-stack-md">
-            <span className="material-symbols-outlined text-on-surface-variant dark:text-on-tertiary-container cursor-pointer hover:text-primary transition-colors">settings</span>
+          <div className="flex items-center gap-4">
+            <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors">settings</button>
           </div>
         </div>
       </header>
 
       {/* Main Content Canvas */}
-      <main className="flex-grow flex justify-center py-stack-lg px-margin-desktop">
-        <div className="w-full max-w-container-max flex flex-col gap-stack-lg">
-          {/* Verification Status Card */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-stack-lg flex flex-col items-center text-center gap-stack-md relative overflow-hidden mt-8 shadow-sm">
-            
-            {/* Decorative background elements */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-secondary-fixed opacity-20 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
-            <div className="absolute bottom-0 left-0 w-40 h-40 bg-primary-fixed opacity-10 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none"></div>
-            
-            <div className="w-24 h-24 rounded-full bg-primary-fixed flex items-center justify-center mb-stack-sm relative shadow-[0_8px_24px_rgba(17,92,185,0.15)]">
-              <span className="material-symbols-outlined text-[48px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-              <div className="absolute bottom-0 right-0 w-8 h-8 bg-surface-container-lowest rounded-full border border-outline-variant flex items-center justify-center">
-                <span className="material-symbols-outlined text-[16px] text-secondary">lock</span>
+      <main className="flex-grow flex justify-center py-6 md:py-stack-lg px-4 md:px-margin-desktop mobile-page">
+        <div className="w-full max-w-container-max flex flex-col gap-6 md:gap-stack-lg">
+          {/* Summary Status Card */}
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-stack-lg flex flex-col md:flex-row items-center md:items-start gap-4 md:gap-gutter shadow-sm">
+            <div className="relative">
+              <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-secondary-container/20 flex items-center justify-center text-secondary">
+                <span className="material-symbols-outlined text-3xl md:text-4xl" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
+              </div>
+              <div className="absolute -bottom-1 -right-1 bg-secondary text-white rounded-full p-1 border-2 border-white">
+                <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span>
               </div>
             </div>
             
-            <h1 className="font-headline-lg text-headline-lg text-primary">Fully Verified</h1>
-            <p className="font-body-md text-body-md text-on-surface-variant max-w-md">Voter identity has been authenticated against state registries. Liveness checks passed.</p>
-            
-            <div className="bg-surface-container-low border border-outline-variant rounded-full px-stack-md py-unit flex items-center gap-stack-sm mt-stack-sm">
-              <span className="material-symbols-outlined text-[18px] text-secondary">shield</span>
-              <span className="font-label-md text-label-md text-on-surface">Level 3 Trust Indicator</span>
+            <div className="flex-1 text-center md:text-left">
+              <div className="flex flex-col md:flex-row md:items-center gap-2 mb-2 justify-center md:justify-start">
+                <h1 className="text-2xl md:text-headline-lg font-bold text-primary">Fully Verified</h1>
+                <span className="px-2.5 py-0.5 bg-secondary-container text-on-secondary-container rounded-full text-[11px] font-bold inline-block w-fit mx-auto md:mx-0">LEVEL 3 TRUST</span>
+              </div>
+              <p className="text-xs md:text-sm text-on-surface-variant max-w-lg leading-relaxed">
+                Your identity and residence have been cross-referenced with the national registry. Your digital ballot access is now active and secure.
+              </p>
+            </div>
+
+            <div className="flex flex-col items-center md:items-end justify-center pt-3 md:pt-0 border-t md:border-t-0 md:border-l border-outline-variant md:pl-gutter w-full md:w-auto">
+              <span className="text-on-surface-variant text-xs uppercase tracking-wider mb-1 font-semibold">Voter ID</span>
+              <code className="font-bold text-primary tracking-widest text-base md:text-lg">VTM-4492-X</code>
             </div>
           </div>
 
-          {/* Milestones Bento Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
-            {/* Milestone 1 */}
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-stack-md flex flex-col gap-stack-sm relative group hover:border-secondary transition-colors duration-200">
-              <div className="flex justify-between items-start">
-                <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-secondary">
-                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>id_card</span>
-                </div>
-                <span className="material-symbols-outlined text-[24px] text-secondary">check_circle</span>
-              </div>
-              <div className="mt-stack-sm">
-                <h3 className="font-label-md text-label-md text-on-surface">Identity Document</h3>
-                <p className="font-label-sm text-label-sm text-on-surface-variant mt-1">State ID Validated</p>
-              </div>
-              <div className="mt-auto pt-stack-sm">
-                <div className="w-full h-20 bg-surface-variant rounded flex items-center justify-center border border-outline-variant overflow-hidden relative">
-                  <img alt="Document Preview" className="w-full h-full object-cover opacity-60" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFLgYlzINqytt7e6Et-4rcfZ8rCU2_VHLrVP57p43N0LzlhStOz1mACeUHNOhqmtm2tXKi9Y8TUcPcdhQx_8b0QxqeI8pD_pfxou_RZ12AttPNiLVjMXceqcs6KxYNFEdih8-RpLgMZSy9HO12ZvW4BaQBQewZoF0EsjOM4FF7ceUDdbY7LMWRwMK_r7UkRGgNJ9ZK2nt4MliBamCZYGDVkX5-go6ZYbj3vrMNc311I_HHJhaHNJw9eQ" />
-                  <div className="absolute inset-0 flex items-center justify-center bg-surface-container/30 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="material-symbols-outlined text-on-surface">visibility</span>
+          {/* Security Checklist */}
+          <section className="space-y-3 md:space-y-4">
+            <h2 className="text-sm md:text-headline-md font-bold text-primary uppercase md:normal-case tracking-wider md:tracking-normal">Security Checklist</h2>
+            <div className="grid grid-cols-1 gap-3">
+              {/* Item 1: Identity Document */}
+              <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 md:p-5 flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary-fixed-dim flex items-center justify-center text-primary">
+                    <span className="material-symbols-outlined text-[20px]">badge</span>
                   </div>
+                  <div>
+                    <h3 className="text-xs md:text-sm font-bold text-on-surface">Identity Document Uploaded</h3>
+                    <div className="flex items-center gap-2 text-on-surface-variant text-xs">
+                      <span className="material-symbols-outlined text-xs">calendar_today</span>
+                      <span>Oct 24, 2023 • 14:32</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-[#166534] font-bold">
+                  <span className="hidden md:inline text-xs font-bold uppercase">VERIFIED</span>
+                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                </div>
+              </div>
+
+              {/* Item 2: Liveness Check */}
+              <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 md:p-5 flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary-fixed-dim flex items-center justify-center text-primary">
+                    <span className="material-symbols-outlined text-[20px]">face</span>
+                  </div>
+                  <div>
+                    <h3 className="text-xs md:text-sm font-bold text-on-surface">Liveness Check Passed</h3>
+                    <div className="flex items-center gap-2 text-on-surface-variant text-xs">
+                      <span className="material-symbols-outlined text-xs">timer</span>
+                      <span>Oct 24, 2023 • 14:35</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-[#166534] font-bold">
+                  <span className="hidden md:inline text-xs font-bold uppercase">VERIFIED</span>
+                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                </div>
+              </div>
+
+              {/* Item 3: Address Verification */}
+              <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 md:p-5 flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary-fixed-dim flex items-center justify-center text-primary">
+                    <span className="material-symbols-outlined text-[20px]">home_pin</span>
+                  </div>
+                  <div>
+                    <h3 className="text-xs md:text-sm font-bold text-on-surface">Address Verified</h3>
+                    <div className="flex items-center gap-2 text-on-surface-variant text-xs">
+                      <span className="material-symbols-outlined text-xs">share_location</span>
+                      <span>Oct 25, 2023 • 09:12</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-[#166534] font-bold">
+                  <span className="hidden md:inline text-xs font-bold uppercase">VERIFIED</span>
+                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
                 </div>
               </div>
             </div>
+          </section>
 
-            {/* Milestone 2 */}
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-stack-md flex flex-col gap-stack-sm relative group hover:border-secondary transition-colors duration-200">
-              <div className="flex justify-between items-start">
-                <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-secondary">
-                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>face</span>
-                </div>
-                <span className="material-symbols-outlined text-[24px] text-secondary">check_circle</span>
+          {/* Decorative Visual Affirmation / CTA Section */}
+          <section className="w-full h-44 md:h-48 relative rounded-xl overflow-hidden border border-outline-variant">
+            <img 
+              className="w-full h-full object-cover opacity-50 grayscale" 
+              src="https://lh3.googleusercontent.com/aida-public/AB6AXuCOWvX9Wi9sp1ey-p-bEfBwapEzM9zZGDola2vkP-4JmZKJpA97VhYvknZ9Hv4a9mwrQ0SYSLYZIKqbAlxIqY3XB_ruwxZiHBx4kNhjB7V3aC9Pg6jXNLdCoqUlR9Q_NoefojIut80oKEn6NTHeFSNWOg_QfOouX1VWw3EYIZBbv8Zv42YM_KItb91EUX69LSSRAvBvXrvCDZhG9wFbDo8sz9_8MHXTwaPh1BWZuzwe847nDJbkbUeTZw"
+              alt="Holographic seal"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
+            <div className="absolute bottom-4 left-4 right-4 md:left-6 md:right-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+              <div className="text-white">
+                <h3 className="font-bold text-sm md:text-base mb-0.5">Your Vote is Secure</h3>
+                <p className="text-white/80 text-xs leading-relaxed max-w-md">Every step of your verification process is encrypted using industry-standard protocols.</p>
               </div>
-              <div className="mt-stack-sm">
-                <h3 className="font-label-md text-label-md text-on-surface">Liveness Check</h3>
-                <p className="font-label-sm text-label-sm text-on-surface-variant mt-1">Biometric Match confirmed</p>
-              </div>
-              <div className="mt-auto pt-stack-sm">
-                <div className="w-full h-20 bg-surface-variant rounded flex items-center justify-center border border-outline-variant overflow-hidden relative">
-                  <img alt="Liveness Preview" className="w-full h-full object-cover opacity-60" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA9D6NYTqjShORJJVaXSxhqr6r1E8XfeSbbjcWPGHxLBGFenlGN1JTD8SscdAq6xprFxDz3H8nVEXcNe7wgynipbPnTB1xlnFEPzYOMBIl5dsT7GupeePQwmwK8o2masPXmjE3ms7imBioIwO3ZTy9KJtw4ATkVfbZgLBterAQWV_hoVtl_pw8uf9fSrrXsk2qdDre0S_OzaazPQvo7HMmHbhCC_xfjJ1d-F-K5UqVGOiwNthb9M2Atkw" />
-                  <div className="absolute inset-0 flex items-center justify-center bg-surface-container/30 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="material-symbols-outlined text-on-surface">visibility</span>
-                  </div>
-                </div>
-              </div>
+              <button 
+                onClick={() => navigate('/dashboard')}
+                className="w-full md:w-auto px-6 py-2.5 bg-white text-primary font-bold text-xs md:text-sm rounded-lg hover:bg-surface transition-all flex items-center justify-center gap-2 shadow-md"
+              >
+                <span>Go to Dashboard</span>
+                <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+              </button>
             </div>
-
-            {/* Milestone 3 */}
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-stack-md flex flex-col gap-stack-sm relative group hover:border-secondary transition-colors duration-200">
-              <div className="flex justify-between items-start">
-                <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-secondary">
-                  <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>home_pin</span>
-                </div>
-                <span className="material-symbols-outlined text-[24px] text-secondary">check_circle</span>
-              </div>
-              <div className="mt-stack-sm">
-                <h3 className="font-label-md text-label-md text-on-surface">Address Verification</h3>
-                <p className="font-label-sm text-label-sm text-on-surface-variant mt-1">Cross-referenced registry</p>
-              </div>
-              <div className="mt-auto pt-stack-sm">
-                <div className="w-full h-20 bg-surface-variant rounded flex items-center justify-center border border-outline-variant overflow-hidden relative">
-                  <img alt="Address Preview" className="w-full h-full object-cover opacity-60" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDPYRS2jb0j3ddPCusy3BFZl3eAzF7DRmHBeElOHWTTT7tBt1Y4qqh_6QoOI3beeo0yuVdQw0OS_GuCJRmY6sBDnjMSuE-aoCpqMN3IdpTHJ2MCfDezXARervwjiKUS4IKsKX2PXgA_m9yARxFqEbtqvSFNpgJlTQWMu_14mg5PRoD5rk10Jt0LV1zw4KmA4B_s3GeHamGGdk4v3FdvsVU9nNiY4iBfnZ2-6Wus38m1WIy5uZxCYVWTJQ" />
-                  <div className="absolute inset-0 flex items-center justify-center bg-surface-container/30 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="material-symbols-outlined text-on-surface">visibility</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Action Area */}
-          <div className="flex justify-end pt-stack-sm border-t border-outline-variant mt-stack-md">
-            <button 
-              className="bg-primary text-on-primary font-label-md text-label-md h-12 px-8 rounded flex items-center justify-center hover:bg-on-secondary-container transition-colors shadow-sm focus:outline-none"
-              onClick={() => navigate('/dashboard')}
-            >
-              Go to Dashboard
-            </button>
-          </div>
+          </section>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-surface-container-highest dark:bg-inverse-surface w-full mt-auto border-t border-outline-variant dark:border-outline flat no shadows">
-        <div className="max-w-[1440px] mx-auto px-margin-desktop py-stack-md flex justify-between items-center">
-          <span className="font-label-sm text-label-sm text-on-surface-variant dark:text-on-tertiary-container">© 2024 VOTEKINETIC Secure Systems. All rights reserved. Data Retention Policy Active.</span>
-          <div className="flex gap-stack-md">
-            <a className="font-label-sm text-label-sm text-on-surface-variant dark:text-on-tertiary-container hover:text-secondary dark:hover:text-secondary-fixed opacity-80 hover:opacity-100 transition-opacity" href="#">Security Protocol</a>
-            <a className="font-label-sm text-label-sm text-on-surface-variant dark:text-on-tertiary-container hover:text-secondary dark:hover:text-secondary-fixed opacity-80 hover:opacity-100 transition-opacity" href="#">Legal Compliance</a>
-          </div>
-        </div>
-      </footer>
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="voter" />
     </div>
   );
 };

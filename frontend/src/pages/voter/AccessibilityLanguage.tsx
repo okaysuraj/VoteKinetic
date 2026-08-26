@@ -1,137 +1,135 @@
-import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { MobileTopBar } from '../../components/MobileTopBar';
+import { MobileBottomNav } from '../../components/MobileBottomNav';
 
 export const AccessibilityLanguage = () => {
   const navigate = useNavigate();
-  const [activeLang, setActiveLang] = useState('English');
-  const [highContrast, setHighContrast] = useState(false);
+  const [activeLang, setActiveLang] = useState('English (US)');
+  const [highContrast, setHighContrast] = useState(true);
   const [largeText, setLargeText] = useState(false);
-  const [screenReader, setScreenReader] = useState(true);
+  const [screenReader, setScreenReader] = useState(false);
 
-  const languages = ['English', 'Spanish', 'French', 'German'];
+  const languages = [
+    { id: 'en', label: 'English (US)' },
+    { id: 'es', label: 'Español (ES)' },
+    { id: 'fr', label: 'Français (FR)' },
+    { id: 'vi', label: 'Tiếng Việt (VN)' }
+  ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-background pb-20">
-      <header className="bg-surface border-b border-outline-variant sticky top-0 z-50">
-        <div className="max-w-[800px] mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate(-1)}>
-            <span className="material-symbols-outlined text-on-surface-variant">arrow_back</span>
-            <span className="font-label-md text-on-surface font-bold">Settings</span>
+    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
+
+      {/* Desktop TopNavBar */}
+      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
+        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
+          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
+            VOTEKINETIC
           </div>
+          <nav className="flex gap-8 items-center text-sm font-medium">
+            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/dashboard">Dashboard</Link>
+            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/voter/elections">Ballots</Link>
+            <Link className="text-secondary border-b-2 border-secondary pb-1 font-semibold" to="/voter/accessibility">Accessibility</Link>
+          </nav>
+          <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-primary">account_circle</button>
         </div>
       </header>
 
-      <main className="max-w-[800px] mx-auto w-full px-4 py-8 space-y-8 flex-grow">
-        <header className="mb-6">
-          <h1 className="font-headline-lg text-3xl font-bold text-primary">Accessibility & Language</h1>
-          <p className="font-body-md text-on-surface-variant mt-2 leading-relaxed">
-            Customize your VOTEKINETIC experience. Changes are saved securely to your device profile.
-          </p>
-        </header>
+      {/* Main Container */}
+      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-10 flex flex-col gap-6 mobile-page">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Accessibility & Language</h1>
+          <p className="text-xs md:text-sm text-on-surface-variant">Customize your voting experience for optimal clarity and ease of use.</p>
+        </div>
 
-        <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-6 border-b border-outline-variant pb-4">
-            <span className="material-symbols-outlined text-secondary">translate</span>
-            <h3 className="font-headline-md text-xl font-bold text-on-surface">Language Preference</h3>
+        {/* Primary Language Card */}
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-6 shadow-sm">
+          <div className="flex items-center gap-2 text-primary font-bold text-base mb-4">
+            <span className="material-symbols-outlined text-[20px]">language</span>
+            <h3>Primary Language</h3>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            {languages.map((lang) => (
-              <button 
-                key={lang}
-                onClick={() => setActiveLang(lang)}
-                className={`flex items-center justify-center p-3 border rounded-lg transition-colors font-bold ${activeLang === lang ? 'bg-secondary-container/10 border-secondary text-primary' : 'border-outline-variant hover:bg-surface-container-low text-on-surface-variant'}`}
-              >
-                {lang}
-                {activeLang === lang && <span className="material-symbols-outlined ml-2 text-secondary text-sm">check</span>}
-              </button>
-            ))}
-          </div>
-        </section>
 
-        <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-6 border-b border-outline-variant pb-4">
-            <span className="material-symbols-outlined text-secondary">accessibility_new</span>
-            <h3 className="font-headline-md text-xl font-bold text-on-surface">Accessibility</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {languages.map(lang => {
+              const isActive = activeLang === lang.label;
+              return (
+                <div 
+                  key={lang.id}
+                  onClick={() => setActiveLang(lang.label)}
+                  className={`p-3.5 rounded-xl border-2 flex items-center justify-between cursor-pointer transition-all ${
+                    isActive 
+                      ? 'border-primary bg-secondary-container/10' 
+                      : 'border-outline-variant hover:border-outline bg-surface-container-lowest'
+                  }`}
+                >
+                  <span className="font-bold text-xs md:text-sm text-on-surface">{lang.label}</span>
+                  {isActive && (
+                    <span className="material-symbols-outlined text-secondary text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                      check_circle
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
-          
-          <div className="divide-y divide-outline-variant">
-            <div className="flex items-center justify-between py-4">
-              <div className="flex flex-col">
-                <span className="font-bold text-on-surface">High Contrast Mode</span>
-                <span className="text-sm text-on-surface-variant mt-1">Increases visual distinction between elements.</span>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input 
-                  type="checkbox" 
-                  className="sr-only peer" 
-                  checked={highContrast} 
-                  onChange={() => setHighContrast(!highContrast)} 
-                />
-                <div className="w-11 h-6 bg-outline-variant rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
-              </label>
+        </div>
+
+        {/* Accessibility Preferences Card */}
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-6 shadow-sm space-y-4">
+          <div className="flex items-center gap-2 text-primary font-bold text-base mb-2">
+            <span className="material-symbols-outlined text-[20px]">accessibility_new</span>
+            <h3>Display & Interaction</h3>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs md:text-sm font-bold text-primary">High Contrast Mode</p>
+              <p className="text-[11px] text-on-surface-variant">Increased color contrast for high visibility.</p>
             </div>
-
-            <div className="flex items-center justify-between py-4">
-              <div className="flex flex-col">
-                <span className="font-bold text-on-surface">Large Text</span>
-                <span className="text-sm text-on-surface-variant mt-1">Scale all interface text for better readability.</span>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input 
-                  type="checkbox" 
-                  className="sr-only peer" 
-                  checked={largeText} 
-                  onChange={() => setLargeText(!largeText)} 
-                />
-                <div className="w-11 h-6 bg-outline-variant rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
-              </label>
-            </div>
-
-            <div className="flex items-center justify-between py-4">
-              <div className="flex flex-col">
-                <span className="font-bold text-on-surface">Screen Reader Optimization</span>
-                <span className="text-sm text-on-surface-variant mt-1">Enhanced ARIA labels and focus management.</span>
-              </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input 
-                  type="checkbox" 
-                  className="sr-only peer" 
-                  checked={screenReader} 
-                  onChange={() => setScreenReader(!screenReader)} 
-                />
-                <div className="w-11 h-6 bg-outline-variant rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
-              </label>
-            </div>
+            <button 
+              onClick={() => setHighContrast(!highContrast)}
+              className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${highContrast ? 'bg-primary' : 'bg-surface-container-highest'}`}
+            >
+              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${highContrast ? 'translate-x-5' : 'translate-x-0'}`}></div>
+            </button>
           </div>
-        </section>
 
-        <section className="bg-primary text-white rounded-xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
-          <div className="flex flex-col items-center md:items-start text-center md:text-left">
-            <h3 className="text-xl font-bold mb-2">Need assistance?</h3>
-            <p className="text-on-primary-container opacity-90 max-w-[400px]">Review our comprehensive documentation on how VOTEKINETIC ensures your accessibility needs are met.</p>
-          </div>
-          <Link to="#" className="flex items-center gap-2 px-6 py-3 bg-secondary-container text-on-secondary-container font-bold rounded-lg hover:bg-secondary-fixed transition-colors whitespace-nowrap">
-            <span className="material-symbols-outlined">description</span>
-            View Documentation
-          </Link>
-        </section>
-
-        <div className="mt-8 border-t border-outline-variant pt-8 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-surface-container rounded-full text-on-surface-variant text-sm font-medium mb-6">
-            <span className="material-symbols-outlined text-sm">verified_user</span>
-            Preferences are encrypted and locally stored
-          </div>
-          <div className="relative h-48 w-full rounded-xl overflow-hidden group">
-            <div className="w-full h-full bg-cover bg-center" style={{ backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuDFhtcvzA_DtbeV1XdVvrS--H1k-faBbmSm9w3PWTeoyGOoYGmyCIgODttN_QofybdD843lPetgIPqLag99hwRAdSHSNnIiGbDx0EUoUcY5WUvDv06hfBHI0JOD7mF_YPDLntcQWEXNqKlcvDqaAjqNxh_cZDTi8F4_ph08LTIC-55WZEhg9OUrUVMdYohDVwQhEF2vJ-P7sldo90Pci_PdwiqWPN6x9EVzlTS9dttkjVP1C_tPbn7xvA')" }}></div>
-            <div className="absolute inset-0 bg-gradient-to-t from-primary/60 to-transparent"></div>
-            <div className="absolute bottom-4 left-4 right-4 flex justify-between items-end">
-              <span className="font-bold text-white opacity-90">Secure Preference Sync</span>
-              <span className="material-symbols-outlined text-white" style={{ fontVariationSettings: "'FILL' 1" }}>security</span>
+          <div className="flex items-center justify-between border-t border-outline-variant/40 pt-3">
+            <div>
+              <p className="text-xs md:text-sm font-bold text-primary">Large Typography</p>
+              <p className="text-[11px] text-on-surface-variant">Increase text scale across all ballot items.</p>
             </div>
+            <button 
+              onClick={() => setLargeText(!largeText)}
+              className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${largeText ? 'bg-primary' : 'bg-surface-container-highest'}`}
+            >
+              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${largeText ? 'translate-x-5' : 'translate-x-0'}`}></div>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-outline-variant/40 pt-3">
+            <div>
+              <p className="text-xs md:text-sm font-bold text-primary">Screen Reader Optimization</p>
+              <p className="text-[11px] text-on-surface-variant">Enhanced ARIA labels and simplified navigation.</p>
+            </div>
+            <button 
+              onClick={() => setScreenReader(!screenReader)}
+              className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${screenReader ? 'bg-primary' : 'bg-surface-container-highest'}`}
+            >
+              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${screenReader ? 'translate-x-5' : 'translate-x-0'}`}></div>
+            </button>
           </div>
         </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="voter" />
     </div>
   );
 };

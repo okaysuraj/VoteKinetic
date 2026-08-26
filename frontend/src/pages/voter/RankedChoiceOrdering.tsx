@@ -1,30 +1,32 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import { electionApi, voteApi } from '../../api/client';
+import React, { useState } from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import { MobileTopBar } from '../../components/MobileTopBar';
+import { MobileBottomNav } from '../../components/MobileBottomNav';
 
 export const RankedChoiceOrdering = () => {
   const navigate = useNavigate();
   const { electionId } = useParams();
-  const { user } = useAuth();
-  
-  const [candidates, setCandidates] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (user && electionId) {
-      electionApi.getById(user, electionId)
-        .then(res => {
-          setCandidates(res.election.candidates || []);
-        })
-        .catch(err => {
-          console.error(err);
-          alert('Failed to load election details');
-        })
-        .finally(() => setLoading(false));
+  const [candidates, setCandidates] = useState([
+    {
+      id: 'c1',
+      name: 'Dr. Helena Vance',
+      party: 'Infrastructure & Digital Rights Party',
+      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBOkU0Narv568KH78RaXjwU6-UmtnNxXofUX3UymoBbGujBGlLhO2y4RuV_ap9ZThsen1CXgUyILhJclLgefSgpQSnRr50kdM6MkPTGTZyQ6miZ_mSMpBXkGV3MlzusnPigRhs4PtROkq6DuXm_Hfiic2CKQ303IgbjjCpPKLrbxV_I7JnUVHsZNVzgzYbtaV4poNPD5DZ55ONwzccdVs_8QwlSQna6qGrTVSSeyF-Ry_CdEGml-F97Fg'
+    },
+    {
+      id: 'c2',
+      name: 'Marcus Thorne',
+      party: 'Liberty Front',
+      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuB4Hjbn0kaDSEgTUUJsVjPRltJ3adqfQHEJuY9Wy3uYOTSMx2VNumsHzqSFLUeh2Bvuz-49iuOgEW2Dej0bY8O_BXO2UI8qQ97dEUssf2arGdiqwHqk7N-wonQC9YUOKyxj2k41XJrJ8W2Q7tBKPTCT4G6jcOJ2OpQ-P8u89JvG6rftqIYfdkuAsuQKo5GRg3le-BOzNr5Mvo8GT75_q6aQdkMsZsol3vItNZUbuKi7RCaphKOb5fxxXQ'
+    },
+    {
+      id: 'c3',
+      name: 'Dr. Julian Thorne',
+      party: 'Progressive Alliance',
+      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDyZuYOYW_STF8huq_ozyWDjbMgO_TI1JsEzbnxX4MelZIvkqhmEylc9uKEjLOXbVdR0KUwytg3-uuaDih-QldNglM562zHBgG9Winoz2QWuXMc72padR3ZTRdOkknyCyrph3kenNGjffuZPmzubAnqm__aIzm5Usa9O4PoLoe-MnRVkhf7Euv8KheqXYX-qbiR_42TCEpkp8pSOGrq4llbvPBoQ1CmP0K23dAgzkzuuOH0qAO_LrztLA'
     }
-  }, [user, electionId]);
+  ]);
 
   const moveUp = (index: number) => {
     if (index === 0) return;
@@ -44,124 +46,99 @@ export const RankedChoiceOrdering = () => {
     setCandidates(newCandidates);
   };
 
-  const handleSubmit = async () => {
-    if (!user || !electionId) return;
-    setSubmitting(true);
-    try {
-      const tokenRes = await voteApi.requestToken(user, electionId);
-      const payload = JSON.stringify({
-        candidateOrder: candidates.map((c: any) => c.id)
-      });
-      
-      const submitRes = await voteApi.submit(electionId, tokenRes.token, payload);
-      navigate(`/voter/vote-success/${electionId}`, { state: { receiptId: submitRes.receipt } });
-    } catch (err: any) {
-      console.error(err);
-      alert(err.message || 'Failed to submit vote');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="bg-[#f9f9fc] text-[#1a1c1e] min-h-screen flex items-center justify-center font-sans">
-        <div className="text-xl font-medium text-on-surface-variant animate-pulse">Loading secure ballot...</div>
-      </div>
-    );
-  }
-
   return (
-    <div className="bg-[#f9f9fc] text-[#1a1c1e] min-h-screen flex flex-col font-sans pb-16 md:pb-0">
-      <header className="w-full top-0 sticky z-50 bg-white border-b border-outline-variant shadow-sm transition-all">
-        <div className="flex justify-between items-center px-4 md:px-10 py-4 max-w-[800px] mx-auto">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-full hover:bg-[#f0f0f3] transition-colors flex items-center justify-center group" disabled={submitting}>
-            <span className="material-symbols-outlined text-primary text-[24px] group-hover:-translate-x-1 transition-transform">arrow_back</span>
-          </button>
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary text-[24px]">list_alt</span>
-            <span className="font-bold text-lg tracking-tight text-primary">Rank Candidates</span>
+    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
+
+      {/* Desktop TopNavBar */}
+      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
+        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
+          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
+            VOTEKINETIC
           </div>
-          <div className="w-10"></div>
+          <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-primary">account_circle</button>
         </div>
       </header>
 
-      <main className="flex-grow w-full max-w-[800px] mx-auto px-4 py-8">
-        <div className="bg-white border border-outline-variant rounded-xl p-6 mb-8 text-center shadow-sm">
-          <span className="material-symbols-outlined text-secondary text-[48px] mb-4">format_list_numbered</span>
-          <h2 className="text-2xl font-bold text-primary mb-2">Drag or use arrows to rank</h2>
-          <p className="text-sm font-medium text-on-surface-variant max-w-md mx-auto">
-            Order the candidates from your most preferred (1) to least preferred. Your vote is fully encrypted and anonymous.
+      {/* Main Container */}
+      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
+        <div>
+          <div className="flex justify-between items-end mb-2">
+            <h1 className="text-2xl md:text-3xl font-bold text-primary">Rank Your Choices</h1>
+            <span className="text-xs font-bold text-on-surface-variant">Step 2 of 3</span>
+          </div>
+          <div className="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden mb-3">
+            <div className="w-2/3 h-full bg-secondary rounded-full"></div>
+          </div>
+          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
+            Order the candidates according to your preference. Your highest choice should be Rank 1.
           </p>
         </div>
 
-        <div className="space-y-3 mb-12">
-          {candidates.map((candidate, index) => (
-            <div 
-              key={candidate.id}
-              className="flex items-center bg-white border border-outline-variant rounded-xl p-4 shadow-sm transition-all hover:shadow-md hover:border-primary/30"
-            >
-              <div className="w-10 h-10 rounded-full bg-[#f0f0f3] text-primary font-bold text-lg flex items-center justify-center shrink-0 mr-4 border border-outline-variant">
-                {index + 1}
-              </div>
-              
-              <div className="w-12 h-12 rounded-full overflow-hidden bg-[#e0e2ec] mr-4 shrink-0 border border-outline-variant">
-                {candidate.image ? (
-                  <img src={candidate.image} alt={candidate.name} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="material-symbols-outlined w-full h-full flex items-center justify-center text-on-surface-variant">person</span>
-                )}
-              </div>
-              
-              <div className="flex-1 min-w-0 pr-4">
-                <div className="font-bold text-base text-[#1a1c1e] truncate">{candidate.name}</div>
-                <div className="text-xs font-medium text-on-surface-variant truncate">{candidate.party || 'Independent'}</div>
-              </div>
+        {/* Candidate Order List */}
+        <div className="space-y-3">
+          {candidates.map((candidate, idx) => {
+            const isFirst = idx === 0;
+            return (
+              <div 
+                key={candidate.id}
+                className={`bg-surface-container-lowest border rounded-xl p-3.5 md:p-4 flex items-center justify-between shadow-sm transition-all ${
+                  isFirst ? 'border-2 border-primary' : 'border-outline-variant'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${
+                    isFirst ? 'bg-primary text-white' : 'bg-surface-container text-on-surface-variant'
+                  }`}>
+                    {idx + 1}
+                  </div>
+                  <div className="w-12 h-12 rounded-lg overflow-hidden border border-outline-variant shrink-0">
+                    <img className="w-full h-full object-cover" src={candidate.imageUrl} alt={candidate.name} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-xs md:text-sm text-on-surface">{candidate.name}</h3>
+                    <p className="text-[11px] text-on-surface-variant">{candidate.party}</p>
+                  </div>
+                </div>
 
-              <div className="flex flex-col gap-1 shrink-0">
-                <button 
-                  onClick={() => moveUp(index)}
-                  disabled={index === 0 || submitting}
-                  className="w-8 h-8 rounded-full flex items-center justify-center bg-[#f0f0f3] hover:bg-[#dbeafe] text-primary disabled:opacity-30 disabled:hover:bg-[#f0f0f3] transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[20px]">keyboard_arrow_up</span>
-                </button>
-                <button 
-                  onClick={() => moveDown(index)}
-                  disabled={index === candidates.length - 1 || submitting}
-                  className="w-8 h-8 rounded-full flex items-center justify-center bg-[#f0f0f3] hover:bg-[#dbeafe] text-primary disabled:opacity-30 disabled:hover:bg-[#f0f0f3] transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
-                </button>
+                <div className="flex items-center gap-1">
+                  <button 
+                    onClick={() => moveUp(idx)}
+                    disabled={idx === 0}
+                    className="p-1.5 rounded-lg border border-outline-variant hover:bg-surface-container disabled:opacity-30"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">arrow_upward</span>
+                  </button>
+                  <button 
+                    onClick={() => moveDown(idx)}
+                    disabled={idx === candidates.length - 1}
+                    className="p-1.5 rounded-lg border border-outline-variant hover:bg-surface-container disabled:opacity-30"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">arrow_downward</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-          {candidates.length === 0 && (
-            <div className="p-8 text-center text-on-surface-variant">
-              No candidates found for this election.
-            </div>
-          )}
+            );
+          })}
         </div>
 
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/90 backdrop-blur-md border-t border-outline-variant md:relative md:bg-transparent md:border-t-0 md:p-0 md:backdrop-blur-none">
-          <div className="max-w-[800px] mx-auto">
-            <button 
-              className="w-full py-4 rounded-full bg-primary text-white font-bold text-lg tracking-wide hover:bg-[#1d4ed8] active:bg-[#1e3a8a] transition-all shadow-md flex items-center justify-center disabled:opacity-70"
-              onClick={handleSubmit}
-              disabled={submitting || candidates.length === 0}
-            >
-              {submitting ? (
-                <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-              ) : (
-                <>
-                  <span className="material-symbols-outlined mr-2">how_to_vote</span>
-                  Sign & Submit Ballot
-                </>
-              )}
-            </button>
-          </div>
-        </div>
+        {/* Action Button */}
+        <button 
+          onClick={() => navigate(`/voter/review/${electionId || '1'}`, { state: { candidate: candidates[0] } })}
+          className="w-full h-12 bg-primary text-white font-bold text-xs md:text-sm rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-md"
+        >
+          <span>Continue with Ranked Ballot</span>
+          <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+        </button>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="voter" />
     </div>
   );
 };

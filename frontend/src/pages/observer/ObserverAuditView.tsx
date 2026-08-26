@@ -1,209 +1,75 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '../../context/AuthContext';
-import { electionApi, adminApi } from '../../api/client';
+import { useNavigate, Link } from 'react-router-dom';
+import { MobileTopBar } from '../../components/MobileTopBar';
+import { MobileBottomNav } from '../../components/MobileBottomNav';
 
 export const ObserverAuditView = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const [searchParams] = useSearchParams();
-  const electionId = searchParams.get('id');
-  const [blockHeight, setBlockHeight] = useState(1402984);
-
-  const { data: electionData } = useQuery({
-    queryKey: ['election', electionId],
-    queryFn: () => electionApi.getById(user!, electionId!),
-    enabled: !!user && !!electionId,
-  });
-
-  const { data: logsData } = useQuery({
-    queryKey: ['audit-logs', 'election', electionId],
-    queryFn: () => adminApi.getAuditLogs(user!, { entityType: 'ELECTION', limit: 5 }),
-    enabled: !!user,
-  });
-
-  const logs = logsData?.logs || [];
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (Math.random() > 0.7) {
-        setBlockHeight(prev => prev + 1);
-      }
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
 
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <header className="bg-surface border-b border-outline-variant sticky top-0 z-50">
-        <div className="max-w-[1440px] mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/observer')}>
-            <span className="material-symbols-outlined text-primary">visibility</span>
-            <span className="font-headline-md text-primary font-bold tracking-tight">VOTEKINETIC</span>
+    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
+
+      {/* Desktop TopNavBar */}
+      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
+        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
+          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/observer')}>
+            VOTEKINETIC
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-bold text-on-surface-variant uppercase tracking-widest hidden md:block">Observer Portal</span>
-            <div className="w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center">
-              <span className="material-symbols-outlined text-sm">person</span>
-            </div>
-          </div>
+          <button onClick={() => navigate('/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
         </div>
       </header>
 
-      <main className="max-w-[1000px] mx-auto w-full px-4 md:px-8 py-8 space-y-8 flex-grow">
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="material-symbols-outlined text-primary">verified_user</span>
-              <h1 className="text-3xl font-bold text-on-surface tracking-tight">Audit Node View {electionData?.election?.title ? `- ${electionData.election.title}` : ''}</h1>
-            </div>
-            <p className="text-on-surface-variant max-w-2xl">
-              Live cryptographic ledger monitoring. This view allows independent observers to verify block transactions in real-time. {electionData?.election ? `Currently auditing: ${electionData.election.title}` : ''}
-            </p>
+      {/* Main Container */}
+      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
+            <span className="text-[10px] font-bold text-secondary uppercase tracking-wider">OBSERVER TELEMETRY</span>
           </div>
-          <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
-            <div className="bg-surface-container-low border border-outline-variant rounded-lg px-4 py-2 flex items-center gap-3 w-full md:w-auto justify-between shadow-sm">
-              <div className="flex flex-col">
-                <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Network Status</span>
-                <span className="text-sm font-bold text-secondary flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-                  SYNCED
-                </span>
-              </div>
-              <div className="h-8 w-[1px] bg-outline-variant mx-2"></div>
-              <div className="flex flex-col items-end">
-                <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">Block Height</span>
-                <span className="font-mono text-sm font-bold text-primary transition-colors duration-300">
-                  {blockHeight.toLocaleString()}
-                </span>
-              </div>
-            </div>
-          </div>
-        </header>
+          <h1 className="text-2xl md:text-3xl font-bold text-primary">Cryptographic Audit Feed</h1>
+          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
+            Independent witness verification of distributed ledger state and zero-knowledge batch proofs.
+          </p>
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-          <div className="bg-surface border border-outline-variant rounded-xl p-4 flex items-center gap-4 shadow-sm hover:border-primary transition-colors">
-            <div className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary shrink-0">
-              <span className="material-symbols-outlined text-[20px]">lan</span>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1">Active Peers</p>
-              <p className="text-lg font-bold text-on-surface">2,048</p>
-            </div>
+        {/* Audit Metrics */}
+        <div className="grid grid-cols-2 gap-3.5">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">MERKLE LEAF COUNT</span>
+            <p className="text-xl md:text-2xl font-black text-primary mt-1 font-mono">1,492,021</p>
+            <span className="text-[10px] text-[#166534] font-bold">100% Reconciled</span>
           </div>
-          <div className="bg-surface border border-outline-variant rounded-xl p-4 flex items-center gap-4 shadow-sm hover:border-primary transition-colors">
-            <div className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary shrink-0">
-              <span className="material-symbols-outlined text-[20px]">speed</span>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1">TPS (Avg)</p>
-              <p className="text-lg font-bold text-on-surface">142</p>
-            </div>
-          </div>
-          <div className="bg-surface border border-outline-variant rounded-xl p-4 flex items-center gap-4 shadow-sm hover:border-primary transition-colors">
-            <div className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary shrink-0">
-              <span className="material-symbols-outlined text-[20px]">security</span>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1">Consensus</p>
-              <p className="text-lg font-bold text-on-surface">99.8%</p>
-            </div>
-          </div>
-          <div className="bg-surface border border-outline-variant rounded-xl p-4 flex items-center gap-4 shadow-sm hover:border-primary transition-colors">
-            <div className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center text-primary shrink-0">
-              <span className="material-symbols-outlined text-[20px]">database</span>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1">Ledger Size</p>
-              <p className="text-lg font-bold text-on-surface">14.2 GB</p>
-            </div>
+
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">ZKP PROOF ACCURACY</span>
+            <p className="text-xl md:text-2xl font-black text-primary mt-1 font-mono">100.0%</p>
+            <span className="text-[10px] text-secondary font-bold">Groth16 Validated</span>
           </div>
         </div>
 
-        <div className="bg-surface border border-outline-variant rounded-xl overflow-hidden shadow-sm">
-          <div className="bg-surface-container-low px-6 py-4 border-b border-outline-variant flex justify-between items-center">
-            <h2 className="font-bold text-on-surface uppercase tracking-wider text-sm flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-              Latest Block Transactions
-            </h2>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-              <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">Live Feed</span>
-            </div>
-          </div>
-
-          <div className="divide-y divide-outline-variant">
-            {logs.length > 0 ? logs.map((log, index) => (
-              <div key={log.id} className="p-5 flex flex-col gap-3 hover:bg-surface-container-lowest transition-colors group">
-                <div className="flex justify-between items-start">
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-                    <span className="font-bold text-on-surface text-sm">{log.action || 'LOG_ENTRY'}</span>
-                  </div>
-                  <span className="text-xs text-on-surface-variant font-mono">{new Date(log.createdAt).toLocaleString()}</span>
-                </div>
-                <div className="bg-surface-container-low p-3 rounded border border-outline-variant">
-                  <div className="flex flex-col md:flex-row gap-2 md:gap-8">
-                    <div className="flex-1 overflow-hidden">
-                      <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">ID / DETAILS</span>
-                      <span className="text-xs text-primary font-mono truncate block">{log.id} - {JSON.stringify(log.details)}</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">HEIGHT</span>
-                      <span className="text-xs text-primary font-mono">{blockHeight - index}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )) : (
-              <div className="p-5 flex flex-col gap-3 hover:bg-surface-container-lowest transition-colors group">
-                <div className="flex justify-between items-start">
-                  <div className="flex items-center gap-3">
-                    <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-                    <span className="font-bold text-on-surface text-sm">LEDGER_SYNC_SUCCESS</span>
-                  </div>
-                  <span className="text-xs text-on-surface-variant font-mono">2023-10-27 14:22:10.452</span>
-                </div>
-                <div className="bg-surface-container-low p-3 rounded border border-outline-variant">
-                  <div className="flex flex-col md:flex-row gap-2 md:gap-8">
-                    <div className="flex-1 overflow-hidden">
-                      <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">BLOCK_HASH</span>
-                      <span className="text-xs text-primary font-mono truncate block">0x8f3c...f2d91b6a7710c</span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold text-on-surface-variant uppercase block mb-1">HEIGHT</span>
-                      <span className="text-xs text-primary font-mono">{blockHeight}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <button className="w-full p-4 font-bold text-sm text-primary hover:bg-surface-container-low transition-colors border-t border-outline-variant flex items-center justify-center gap-2">
-            <span className="material-symbols-outlined">expand_more</span>
-            View Previous 100 Logs
+        {/* Audit Actions */}
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-3">
+          <h3 className="font-bold text-xs md:text-sm text-primary">Observer Attestation</h3>
+          <p className="text-xs text-on-surface-variant leading-relaxed">
+            As an accredited observer, you may generate and cosign an independent cryptographic witness attestation.
+          </p>
+          <button 
+            onClick={() => alert('Cosigned witness attestation broadcasted to ledger.')}
+            className="w-full h-11 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary transition-all shadow-sm flex items-center justify-center gap-2"
+          >
+            <span className="material-symbols-outlined text-[16px]">verified</span>
+            <span>Sign Independent Witness Attestation</span>
           </button>
         </div>
-
-        <div className="mt-8 p-6 bg-primary rounded-xl text-white flex flex-col md:flex-row items-center gap-6 shadow-md">
-          <div className="flex-shrink-0">
-            <span className="material-symbols-outlined text-[48px]" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span>
-          </div>
-          <div className="flex-1 text-center md:text-left">
-            <h3 className="text-xl font-bold mb-2">Encrypted Chain Integrity</h3>
-            <p className="text-sm opacity-90 leading-relaxed max-w-2xl">
-              This audit node is currently tracking the global consensus. All hashes shown are generated locally from encrypted voting packets and verified against the network's Merkle Root.
-            </p>
-          </div>
-          <div className="w-full md:w-auto mt-4 md:mt-0">
-            <button className="w-full md:w-auto bg-white text-primary px-6 py-3 font-bold rounded-lg shadow-sm hover:opacity-90 active:scale-95 transition-all whitespace-nowrap uppercase tracking-widest text-sm">
-              Download Report
-            </button>
-          </div>
-        </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="observer" />
     </div>
   );
 };

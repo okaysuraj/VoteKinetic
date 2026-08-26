@@ -1,100 +1,114 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { MobileTopBar } from '../../components/MobileTopBar';
+import { MobileBottomNav } from '../../components/MobileBottomNav';
 
 export const OfflineModeVoteQueue = () => {
   const navigate = useNavigate();
   const [isChecking, setIsChecking] = useState(false);
 
-  const queuedVotes: any[] = [];
-
   const handleCheckConnection = () => {
     setIsChecking(true);
     setTimeout(() => {
       setIsChecking(false);
-      alert('Connection status: Still Offline. Reconnecting in the background.');
-    }, 1200);
+      alert('Checking network nodes... Protocol status: OFFLINE. Handshake will resume automatically.');
+    }, 1500);
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-background pb-20">
-      <header className="bg-surface border-b border-outline-variant sticky top-0 z-50">
-        <div className="max-w-[800px] mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate(-1)}>
-            <span className="material-symbols-outlined text-on-surface-variant">arrow_back</span>
-            <span className="font-label-md text-on-surface font-bold">Back</span>
+    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
+
+      {/* Desktop TopNavBar */}
+      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
+        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
+          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
+            VOTEKINETIC
           </div>
-          <span className="material-symbols-outlined text-error" title="Offline Mode Active">cloud_off</span>
+          <nav className="flex gap-8 items-center text-sm font-medium">
+            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/dashboard">Dashboard</Link>
+            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/voter/elections">Ballots</Link>
+            <Link className="text-secondary border-b-2 border-secondary pb-1 font-semibold" to="/voter/offline-queue">Offline Queue</Link>
+          </nav>
+          <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-primary">account_circle</button>
         </div>
       </header>
 
-      <main className="max-w-[800px] mx-auto w-full px-4 py-8 flex-grow">
-        <section className="mb-10 text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-surface-container-high mb-6 shadow-inner animate-pulse">
-            <span className="material-symbols-outlined text-primary text-[40px]">signal_wifi_off</span>
-          </div>
-          <h2 className="font-headline-lg text-3xl font-bold text-on-surface mb-2">Connectivity Paused</h2>
-          <p className="text-on-surface-variant max-w-md mx-auto leading-relaxed">
-            VOTEKINETIC is currently operating in its secure local sandbox. Your voting integrity is maintained through localized hardware encryption.
-          </p>
-        </section>
-
-        <section className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm">
-          <div className="p-4 border-b border-outline-variant bg-surface-container-low flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-on-surface-variant">list_alt</span>
-              <h3 className="font-headline-md text-lg font-bold">Queued Votes</h3>
+      {/* Main Content Area */}
+      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
+        {/* Connectivity Warning Top Box */}
+        <div className="bg-[#fef2f2] border border-[#fecaca] rounded-xl p-4 md:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="w-10 h-10 rounded-lg bg-[#dc2626] text-white flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[24px]">wifi_off</span>
             </div>
-            <span className="bg-primary-container text-on-primary-container px-3 py-1 rounded-full text-xs font-bold">
-              {queuedVotes.length} Pending
-            </span>
+            <div>
+              <h2 className="text-sm font-bold text-[#991b1b]">Offline Mode Active</h2>
+              <p className="text-xs text-[#7f1d1d]">Ballots encrypted locally and queued for auto-sync.</p>
+            </div>
           </div>
-
-          <div className="divide-y divide-outline-variant">
-            {queuedVotes.map((vote) => (
-              <div key={vote.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between hover:bg-surface-container-low transition-colors group gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-surface flex items-center justify-center rounded-lg border border-outline-variant flex-none">
-                    <span className="material-symbols-outlined text-primary">{vote.icon}</span>
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-on-surface">{vote.title}</h4>
-                    <p className="text-sm text-on-surface-variant">{vote.subtitle}</p>
-                  </div>
-                </div>
-                <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 w-full sm:w-auto">
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[#f0fdf4] border border-[#bbf7d0] rounded-full">
-                    <span className="material-symbols-outlined text-[#15803d] text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
-                    <span className="text-xs text-[#15803d] font-bold">Encrypted & Localized</span>
-                  </div>
-                  <span className="text-xs text-on-surface-variant font-medium">Voted {vote.time}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="p-4 bg-surface-container-high/30 flex items-start gap-3">
-            <span className="material-symbols-outlined text-primary text-[20px] mt-0.5">info</span>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              All queued votes are stored in an AES-256 encrypted local vault tied to your device's Secure Enclave. Syncing will resume as soon as a stable connection is established. Do not clear your browser cache or logout while votes are pending.
-            </p>
-          </div>
-        </section>
-
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <button 
             onClick={handleCheckConnection}
             disabled={isChecking}
-            className="flex items-center justify-center gap-2 h-12 bg-primary text-white rounded-lg font-bold hover:bg-primary/90 active:scale-95 transition-all shadow-sm disabled:opacity-70"
+            className="w-full sm:w-auto px-4 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary transition-all flex items-center justify-center gap-2 active:scale-95 shadow-sm"
           >
-            <span className={`material-symbols-outlined ${isChecking ? 'animate-spin' : ''}`}>refresh</span>
-            {isChecking ? 'Checking...' : 'Check Connection'}
-          </button>
-          <button className="flex items-center justify-center gap-2 h-12 border border-primary text-primary rounded-lg font-bold hover:bg-primary-container/10 active:scale-95 transition-all">
-            <span className="material-symbols-outlined">save</span>
-            Export Offline Receipt
+            <span className={`material-symbols-outlined text-[16px] ${isChecking ? 'animate-spin' : ''}`}>sync</span>
+            <span>{isChecking ? 'Checking...' : 'Check Signal'}</span>
           </button>
         </div>
+
+        {/* Queued Ballots List */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h1 className="text-xl md:text-2xl font-bold text-primary">Local Ballot Queue</h1>
+            <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-bold">
+              2 Pending Sync
+            </span>
+          </div>
+
+          {/* Ballot 1 */}
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 md:p-5 shadow-sm flex flex-col gap-3">
+            <div className="flex justify-between items-start">
+              <div>
+                <h3 className="text-sm md:text-base font-bold text-primary mb-0.5">2024 General Election</h3>
+                <p className="text-xs text-on-surface-variant font-mono">Encrypted Hash: 0x8a92...b4f1</p>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 bg-[#fef3c7] text-[#92400e] rounded uppercase tracking-wider">
+                QUEUED
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-secondary font-semibold border-t border-outline-variant/40 pt-2.5">
+              <span className="material-symbols-outlined text-[16px]">lock</span>
+              <span>AES-256 Encrypted on Device</span>
+            </div>
+          </div>
+
+          {/* Ballot 2 */}
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 md:p-5 shadow-sm flex flex-col gap-3">
+            <div className="flex justify-between items-start">
+              <div>
+                <h3 className="text-sm md:text-base font-bold text-primary mb-0.5">Municipal Council Proposition</h3>
+                <p className="text-xs text-on-surface-variant font-mono">Encrypted Hash: 0x3d11...f89c</p>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 bg-[#fef3c7] text-[#92400e] rounded uppercase tracking-wider">
+                QUEUED
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-secondary font-semibold border-t border-outline-variant/40 pt-2.5">
+              <span className="material-symbols-outlined text-[16px]">lock</span>
+              <span>AES-256 Encrypted on Device</span>
+            </div>
+          </div>
+        </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="voter" />
     </div>
   );
 };

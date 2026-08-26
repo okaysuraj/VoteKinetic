@@ -144,10 +144,6 @@ export const electionApi = {
   /** Update election status (admin) */
   updateStatus: (user: User, electionId: string, status: string) =>
     request(`/elections/${electionId}/status`, user, { method: 'PATCH', body: JSON.stringify({ status }) }),
-    
-  /** Delete an election (admin) */
-  delete: (user: User, electionId: string) =>
-    request(`/elections/${electionId}`, user, { method: 'DELETE' }),
 };
 
 // ============================================================

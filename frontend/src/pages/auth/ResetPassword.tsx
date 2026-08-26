@@ -1,182 +1,182 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 export const ResetPassword = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const navigate = useNavigate();
 
   const requirements = {
-    length: password.length >= 12,
+    length: password.length >= 8,
     upper: /[A-Z]/.test(password),
-    lower: /[a-z]/.test(password),
     number: /[0-9]/.test(password),
     special: /[^A-Za-z0-9]/.test(password)
   };
 
+  const strengthCount = Object.values(requirements).filter(Boolean).length;
   const allMet = Object.values(requirements).every(Boolean);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (allMet && password === confirmPassword) {
-      alert('Password successfully reset (mock).');
-      // Navigate to login or show success modal
+      setSubmitted(true);
     } else {
       alert('Please ensure all requirements are met and passwords match.');
     }
   };
 
   return (
-    <div className="bg-background text-on-surface min-h-screen flex flex-col">
+    <div className="bg-surface text-on-surface flex flex-col min-h-screen">
       {/* TopAppBar */}
-      <header className="bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-50">
-        <div className="flex justify-between items-center w-full px-4 md:px-10 py-4 max-w-[800px] mx-auto">
-          <div className="font-headline-md text-headline-md font-bold tracking-tight text-primary">
-            VOTEKINETIC
+      <header className="w-full top-0 sticky bg-surface border-b border-outline-variant z-50">
+        <div className="flex items-center justify-between px-4 md:px-margin-desktop py-4 max-w-container-max mx-auto">
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
+            <span className="material-symbols-outlined text-primary text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
+            <span className="font-headline-md text-headline-md font-bold tracking-tight text-primary">VOTEKINETIC</span>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="material-symbols-outlined text-primary">security</span>
-          </div>
+          <button className="text-on-surface-variant hover:bg-surface-container-high transition-colors p-2 rounded-full active:scale-95 duration-100">
+            <span className="material-symbols-outlined">help_outline</span>
+          </button>
         </div>
       </header>
-      
-      <main className="flex-grow flex items-center justify-center py-stack-lg px-4 md:px-10">
-        <div className="w-full max-w-[800px] flex flex-col gap-stack-lg">
-          {/* Page Header */}
-          <div className="text-center space-y-stack-sm">
-            <h1 className="font-headline-lg text-headline-lg text-primary">Reset Your Password</h1>
-            <p className="font-body-md text-body-md text-on-surface-variant max-w-md mx-auto">
-              Ensure your account remains secure by choosing a password that meets our institution-grade security standards.
+
+      {/* Main Content Canvas */}
+      <main className="flex-grow flex items-center justify-center px-4 py-8 md:py-stack-lg">
+        <div className="w-full max-w-[440px] flex flex-col gap-6">
+          {/* Header Section */}
+          <div className="text-center space-y-2">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary-container text-white mb-2">
+              <span className="material-symbols-outlined text-[28px]">lock_reset</span>
+            </div>
+            <h2 className="text-2xl md:text-[32px] font-bold text-primary leading-tight">Reset Security Credentials</h2>
+            <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
+              Ensure your new password meets state-grade security standards to protect your digital ballot.
             </p>
           </div>
-          
-          {/* Main Layout (Card-based) */}
-          <form className="grid grid-cols-1 md:grid-cols-5 gap-gutter items-start" onSubmit={handleSubmit}>
-            {/* Reset Form Card */}
-            <div className="md:col-span-3 bg-surface-container-lowest border border-outline-variant p-6 md:p-10 shadow-sm rounded-lg flex flex-col gap-stack-md">
-              <div className="space-y-stack-sm">
-                <label className="block font-label-md text-label-md text-on-surface" htmlFor="new-password">New Password</label>
-                <div className="relative focus-within:ring-2 focus-within:ring-secondary rounded-lg">
-                  <input 
-                    className="w-full h-12 px-4 border border-outline-variant bg-surface-bright rounded-lg font-body-md text-body-md focus:outline-none transition-all" 
-                    id="new-password" 
-                    placeholder="Enter new password" 
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <button 
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors" 
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    <span className="material-symbols-outlined">{showPassword ? 'visibility_off' : 'visibility'}</span>
-                  </button>
+
+          {/* Form Card */}
+          <div className="bg-surface-container-lowest border border-outline-variant p-6 md:p-8 rounded-xl shadow-sm">
+            {!submitted ? (
+              <form className="space-y-4" onSubmit={handleSubmit}>
+                {/* New Password Field */}
+                <div className="space-y-1.5">
+                  <label className="font-label-md text-label-md text-on-surface block text-xs md:text-sm" htmlFor="new_password">New Password</label>
+                  <div className="relative">
+                    <input 
+                      className="w-full h-12 px-4 border border-outline-variant rounded-lg font-body-md text-sm bg-white focus:ring-2 focus:ring-secondary focus:border-secondary transition-all pr-12 outline-none" 
+                      id="new_password" 
+                      placeholder="••••••••" 
+                      required 
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <button 
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors" 
+                      onClick={() => setShowPassword(!showPassword)} 
+                      type="button"
+                    >
+                      <span className="material-symbols-outlined text-[20px]">{showPassword ? 'visibility_off' : 'visibility'}</span>
+                    </button>
+                  </div>
+                  {/* Strength Bar */}
+                  <div className="flex gap-1 pt-1 h-1">
+                    <div className={`flex-1 rounded-full transition-colors ${strengthCount >= 1 ? 'bg-secondary' : 'bg-surface-container-high'}`}></div>
+                    <div className={`flex-1 rounded-full transition-colors ${strengthCount >= 2 ? 'bg-secondary' : 'bg-surface-container-high'}`}></div>
+                    <div className={`flex-1 rounded-full transition-colors ${strengthCount >= 3 ? 'bg-secondary' : 'bg-surface-container-high'}`}></div>
+                    <div className={`flex-1 rounded-full transition-colors ${strengthCount >= 4 ? 'bg-secondary' : 'bg-surface-container-high'}`}></div>
+                  </div>
                 </div>
-              </div>
-              <div className="space-y-stack-sm">
-                <label className="block font-label-md text-label-md text-on-surface" htmlFor="confirm-password">Confirm New Password</label>
-                <div className="relative focus-within:ring-2 focus-within:ring-secondary rounded-lg">
-                  <input 
-                    className="w-full h-12 px-4 border border-outline-variant bg-surface-bright rounded-lg font-body-md text-body-md focus:outline-none transition-all" 
-                    id="confirm-password" 
-                    placeholder="Confirm new password" 
-                    type={showConfirmPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                  />
-                  <button 
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors" 
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  >
-                    <span className="material-symbols-outlined">{showConfirmPassword ? 'visibility_off' : 'visibility'}</span>
-                  </button>
+
+                {/* Confirm Password Field */}
+                <div className="space-y-1.5">
+                  <label className="font-label-md text-label-md text-on-surface block text-xs md:text-sm" htmlFor="confirm_password">Confirm New Password</label>
+                  <div className="relative">
+                    <input 
+                      className="w-full h-12 px-4 border border-outline-variant rounded-lg font-body-md text-sm bg-white focus:ring-2 focus:ring-secondary focus:border-secondary transition-all pr-12 outline-none" 
+                      id="confirm_password" 
+                      placeholder="••••••••" 
+                      required 
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                    />
+                    <button 
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors" 
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)} 
+                      type="button"
+                    >
+                      <span className="material-symbols-outlined text-[20px]">{showConfirmPassword ? 'visibility_off' : 'visibility'}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <button 
-                className="mt-4 w-full h-12 bg-primary text-on-primary font-label-md text-label-md rounded-lg flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all disabled:opacity-50"
-                type="submit"
-                disabled={!allMet || password !== confirmPassword}
-              >
-                Update Security Credentials
-              </button>
-              <Link className="text-center font-label-md text-label-md text-secondary hover:underline transition-all mt-2" to="/login">
-                Back to Login
-              </Link>
-            </div>
-            
-            {/* Security Checklist Card */}
-            <div className="md:col-span-2 bg-surface-container-low border border-outline-variant p-stack-md rounded-lg flex flex-col gap-stack-md">
-              <h3 className="font-label-md text-label-md text-primary uppercase tracking-wider">Security Requirements</h3>
-              <ul className="space-y-stack-sm">
-                <li className={`flex items-start gap-3 ${requirements.length ? 'text-secondary' : 'text-on-surface-variant'}`}>
-                  <span className="material-symbols-outlined" style={{ fontVariationSettings: requirements.length ? "'FILL' 1" : "'FILL' 0" }}>
-                    {requirements.length ? 'check_circle' : 'circle'}
-                  </span>
-                  <span className="font-label-md text-label-md leading-tight">Minimum 12 characters length</span>
-                </li>
-                <li className={`flex items-start gap-3 ${requirements.upper ? 'text-secondary' : 'text-on-surface-variant'}`}>
-                  <span className="material-symbols-outlined" style={{ fontVariationSettings: requirements.upper ? "'FILL' 1" : "'FILL' 0" }}>
-                    {requirements.upper ? 'check_circle' : 'circle'}
-                  </span>
-                  <span className="font-label-md text-label-md leading-tight">Include at least one uppercase letter</span>
-                </li>
-                <li className={`flex items-start gap-3 ${requirements.lower ? 'text-secondary' : 'text-on-surface-variant'}`}>
-                  <span className="material-symbols-outlined" style={{ fontVariationSettings: requirements.lower ? "'FILL' 1" : "'FILL' 0" }}>
-                    {requirements.lower ? 'check_circle' : 'circle'}
-                  </span>
-                  <span className="font-label-md text-label-md leading-tight">Include at least one lowercase letter</span>
-                </li>
-                <li className={`flex items-start gap-3 ${requirements.number ? 'text-secondary' : 'text-on-surface-variant'}`}>
-                  <span className="material-symbols-outlined" style={{ fontVariationSettings: requirements.number ? "'FILL' 1" : "'FILL' 0" }}>
-                    {requirements.number ? 'check_circle' : 'circle'}
-                  </span>
-                  <span className="font-label-md text-label-md leading-tight">Include at least one numerical digit</span>
-                </li>
-                <li className={`flex items-start gap-3 ${requirements.special ? 'text-secondary' : 'text-on-surface-variant'}`}>
-                  <span className="material-symbols-outlined" style={{ fontVariationSettings: requirements.special ? "'FILL' 1" : "'FILL' 0" }}>
-                    {requirements.special ? 'check_circle' : 'circle'}
-                  </span>
-                  <span className="font-label-md text-label-md leading-tight">Include one special symbol (#, $, %, etc.)</span>
-                </li>
-              </ul>
-              <div className="mt-stack-sm p-4 bg-surface-container-high rounded-lg border border-outline-variant">
-                <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>info</span>
-                  <p className="font-label-sm text-label-sm text-on-surface-variant">Your password is encrypted locally before being transmitted to our secure servers.</p>
+
+                {/* Requirements Checklist */}
+                <div className="bg-surface-container-low p-3.5 rounded-lg border border-outline-variant/30 text-xs space-y-1.5">
+                  <div className={`flex items-center gap-2 ${requirements.length ? 'text-[#166534]' : 'text-on-surface-variant'}`}>
+                    <span className="material-symbols-outlined text-[16px]">{requirements.length ? 'check_circle' : 'radio_button_unchecked'}</span>
+                    <span>At least 8 characters</span>
+                  </div>
+                  <div className={`flex items-center gap-2 ${requirements.upper ? 'text-[#166534]' : 'text-on-surface-variant'}`}>
+                    <span className="material-symbols-outlined text-[16px]">{requirements.upper ? 'check_circle' : 'radio_button_unchecked'}</span>
+                    <span>Contains uppercase letter</span>
+                  </div>
+                  <div className={`flex items-center gap-2 ${requirements.number ? 'text-[#166534]' : 'text-on-surface-variant'}`}>
+                    <span className="material-symbols-outlined text-[16px]">{requirements.number ? 'check_circle' : 'radio_button_unchecked'}</span>
+                    <span>Contains at least one number</span>
+                  </div>
+                  <div className={`flex items-center gap-2 ${requirements.special ? 'text-[#166534]' : 'text-on-surface-variant'}`}>
+                    <span className="material-symbols-outlined text-[16px]">{requirements.special ? 'check_circle' : 'radio_button_unchecked'}</span>
+                    <span>Contains special symbol (!@#$)</span>
+                  </div>
                 </div>
+
+                {/* Submit CTA */}
+                <button 
+                  className="w-full h-12 bg-primary text-on-primary font-label-md text-sm md:text-base rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
+                  type="submit"
+                  disabled={!allMet || password !== confirmPassword}
+                >
+                  <span className="material-symbols-outlined text-[20px]">lock_reset</span>
+                  <span>Update Password</span>
+                </button>
+              </form>
+            ) : (
+              /* Success State */
+              <div className="text-center py-4">
+                <div className="w-14 h-14 bg-[#dcfce7] rounded-full flex items-center justify-center mx-auto mb-4 border border-[#bbf7d0]">
+                  <span className="material-symbols-outlined text-[#166534] text-[32px]">check_circle</span>
+                </div>
+                <h3 className="text-xl font-bold text-primary mb-2">Password Successfully Updated</h3>
+                <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed mb-6">
+                  Your security credentials have been refreshed across all sovereign authentication nodes.
+                </p>
+                <button 
+                  onClick={() => navigate('/login')}
+                  className="w-full h-12 bg-primary text-white font-bold text-sm rounded-lg hover:bg-secondary transition-all"
+                >
+                  Proceed to Login
+                </button>
               </div>
-            </div>
-          </form>
-          
-          {/* Footer Branding Section */}
-          <div className="mt-stack-lg border-t border-outline-variant pt-stack-md flex flex-col md:flex-row justify-between items-center opacity-70">
-            <div className="flex items-center gap-2 mb-4 md:mb-0">
-              <span className="material-symbols-outlined text-primary">verified_user</span>
-              <span className="font-label-md text-label-md text-primary font-semibold">Institutional Grade Encryption</span>
-            </div>
-            <div className="text-right">
-              <p className="font-label-sm text-label-sm text-on-surface-variant">System Status: <span className="text-secondary font-bold">OPTIMAL</span></p>
-            </div>
+            )}
           </div>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="bg-surface-container-low border-t border-outline-variant mt-auto">
-        <div className="flex flex-col md:flex-row justify-between items-center w-full px-4 md:px-10 py-6 gap-stack-md max-w-[800px] mx-auto">
-          <div className="font-label-md text-label-md font-semibold text-primary">VOTEKINETIC</div>
-          <div className="flex flex-wrap justify-center gap-4">
-            <a className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Privacy Policy</a>
-            <a className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Terms of Service</a>
-            <a className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Security Disclosure</a>
-            <a className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors" href="#">Help Center</a>
+      <footer className="w-full py-6 border-t border-outline-variant bg-surface-container-low mt-auto">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-4 px-4 max-w-container-max mx-auto text-center">
+          <div className="space-y-0.5 md:text-left">
+            <p className="text-xs font-bold text-on-surface uppercase">VOTEKINETIC</p>
+            <p className="text-[11px] text-on-surface-variant">© 2024 VOTEKINETIC - Secured by State-Grade Encryption</p>
           </div>
-          <div className="font-label-sm text-label-sm text-on-surface-variant text-center md:text-left">
-            © 2024 VOTEKINETIC Secure Systems. All rights reserved.
-          </div>
+          <nav className="flex gap-4 text-xs text-on-surface-variant">
+            <a href="#" className="hover:text-primary transition-colors">Privacy Policy</a>
+            <a href="#" className="hover:text-primary transition-colors">Security Desk</a>
+          </nav>
         </div>
       </footer>
     </div>

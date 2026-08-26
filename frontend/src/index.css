@@ -87,3 +87,33 @@
   border-color: #115cb9;
   box-shadow: 0 0 0 2px rgba(17, 92, 185, 0.1);
 }
+
+/* Mobile Bottom Nav safe area */
+.mobile-page {
+  padding-bottom: 5rem; /* 80px clearance for fixed bottom nav */
+}
+
+@media (min-width: 768px) {
+  .mobile-page {
+    padding-bottom: 0;
+  }
+}
+
+/* Safe area for devices with home indicator */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Hide desktop sidebar on mobile */
+@media (max-width: 767px) {
+  .desktop-sidebar {
+    display: none !important;
+  }
+  .desktop-footer {
+    display: none !important;
+  }
+  /* Adjust main content when sidebar is hidden */
+  .sidebar-content {
+    margin-left: 0 !important;
+  }
+}

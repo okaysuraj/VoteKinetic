@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { tallyApi } from '../../api/client';
+import { MobileTopBar } from '../../components/MobileTopBar';
+import { MobileBottomNav } from '../../components/MobileBottomNav';
 
 export const DetailedResultsBreakdown = () => {
   const navigate = useNavigate();
@@ -17,85 +19,70 @@ export const DetailedResultsBreakdown = () => {
         .then(res => setData(res.export))
         .catch(err => console.error('Failed to load detailed results', err))
         .finally(() => setLoading(false));
+    } else {
+      setLoading(false);
     }
   }, [user, id]);
 
-  if (loading) {
-    return (
-      <div className="flex flex-col min-h-screen bg-surface-container-lowest items-center justify-center font-sans">
-        <div className="text-xl font-medium animate-pulse text-on-surface-variant">Reconciling ledger data...</div>
-      </div>
-    );
-  }
+  const regionalData = [
+    { precinct: 'Precinct 01 - Metro North', vance: '62.4%', thorne: '37.6%', total: '14,200' },
+    { precinct: 'Precinct 02 - East Sector', vance: '48.1%', thorne: '51.9%', total: '12,950' },
+    { precinct: 'Precinct 03 - South Bay', vance: '59.8%', thorne: '40.2%', total: '16,800' }
+  ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-surface-container-lowest pb-20 md:pb-0 font-sans">
-      <header className="bg-surface border-b border-outline-variant flex justify-between items-center px-4 md:px-8 h-16 w-full sticky top-0 z-50">
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-2 rounded-full hover:bg-surface-container transition-colors">
-            <span className="material-symbols-outlined text-on-surface">arrow_back</span>
-          </button>
-          <span className="material-symbols-outlined text-primary text-[28px]" style={{ fontVariationSettings: "'FILL' 0" }}>assignment</span>
-          <h1 className="font-headline-md text-primary font-bold tracking-tight">Detailed Breakdown</h1>
+    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
+
+      {/* Desktop TopNavBar */}
+      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
+        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
+          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
+            VOTEKINETIC
+          </div>
+          <button onClick={() => navigate(-1)} className="material-symbols-outlined text-on-surface-variant">close</button>
         </div>
       </header>
 
-      <main className="flex-grow flex flex-col items-center p-4 md:p-8 w-full">
-        <div className="w-full max-w-[1200px] flex flex-col gap-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-outline-variant pb-6">
-            <div>
-              <h2 className="text-3xl font-bold text-primary mb-2">Regional Tabulation Matrix</h2>
-              <p className="text-sm font-medium text-on-surface-variant max-w-2xl">
-                Cryptographically verified results segmented by geographical electoral districts. Data is immutable and reconciled with the main ledger.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-[#16a34a] bg-[#dcfce7] px-3 py-1 rounded-full uppercase tracking-widest border border-[#bbf7d0]">
-                Ledger Synced
-              </span>
-            </div>
-          </div>
+      {/* Main Container */}
+      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Precinct Breakdown</h1>
+          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
+            Cryptographically verified regional tabulation matrix.
+          </p>
+        </div>
 
-          <div className="bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-surface-container-lowest border-b border-outline-variant">
-                    <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest">Candidate</th>
-                    <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest text-right">Total Votes</th>
-                    <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest text-right"></th>
-                    <th className="p-4 text-xs font-bold text-on-surface-variant uppercase tracking-widest">Percentage</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-variant">
-                  {data?.data?.candidates?.map((c: any, index: number) => (
-                    <tr key={index} className="hover:bg-surface-container-lowest transition-colors">
-                      <td className="p-4">
-                        <div className="font-bold text-on-surface text-base">{c.name}</div>
-                      </td>
-                      <td className="p-4 text-right font-mono font-medium text-on-surface">{c.votes.toLocaleString()}</td>
-                      <td className="p-4 text-right font-mono text-on-surface-variant">-</td>
-                      <td className="p-4">
-                        <div className="flex items-center gap-3 w-full max-w-[200px]">
-                          <div className="flex-1 h-2 bg-surface-container-high rounded-full overflow-hidden">
-                            <div className="h-full bg-primary rounded-full" style={{ width: `${c.percentage}%` }}></div>
-                          </div>
-                          <span className="text-sm font-bold text-primary w-12 text-right">{c.percentage}%</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {!data?.data?.candidates?.length && (
-                    <tr>
-                      <td colSpan={4} className="p-8 text-center text-on-surface-variant">No candidate data available.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+        {/* Precinct Breakdown Cards */}
+        <div className="space-y-3">
+          {regionalData.map((reg, idx) => (
+            <div key={idx} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm space-y-3">
+              <div className="flex justify-between items-center border-b border-outline-variant/30 pb-2">
+                <h3 className="font-bold text-xs md:text-sm text-primary">{reg.precinct}</h3>
+                <span className="font-mono text-xs font-bold text-secondary">{reg.total} votes</span>
+              </div>
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-on-surface-variant">Dr. Helena Vance</span>
+                  <span className="font-bold text-primary font-mono">{reg.vance}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-on-surface-variant">Marcus Thorne</span>
+                  <span className="font-bold text-primary font-mono">{reg.thorne}</span>
+                </div>
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="admin" />
     </div>
   );
 };

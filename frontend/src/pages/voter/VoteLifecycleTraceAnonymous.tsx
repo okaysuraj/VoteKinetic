@@ -1,192 +1,120 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { MobileTopBar } from '../../components/MobileTopBar';
+import { MobileBottomNav } from '../../components/MobileBottomNav';
 
 export const VoteLifecycleTraceAnonymous = () => {
   const navigate = useNavigate();
 
-  const handleCopyHash = (text: string, e: React.MouseEvent<HTMLElement>) => {
-    navigator.clipboard.writeText(text);
-    const target = e.currentTarget;
-    const originalText = target.innerText;
-    target.innerText = "COPIED TO CLIPBOARD";
-    target.classList.add('text-secondary');
-    setTimeout(() => {
-      target.innerText = originalText;
-      target.classList.remove('text-secondary');
-    }, 2000);
-  };
-
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <header className="bg-surface border-b border-outline-variant sticky top-0 z-50">
-        <div className="max-w-[800px] mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate(-1)}>
-            <span className="material-symbols-outlined text-on-surface-variant">arrow_back</span>
-            <span className="font-label-md text-on-surface font-bold">Back to Receipt</span>
+    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'notifications', onClick: () => navigate('/voter/notifications') },
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
+
+      {/* Desktop TopNavBar */}
+      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
+        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
+          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
+            VOTEKINETIC
           </div>
-          <div className="px-3 py-1 bg-surface-container-high rounded-full border border-outline-variant flex items-center gap-2 shadow-sm">
-            <span className="w-2 h-2 bg-secondary rounded-full"></span>
-            <span className="text-xs font-bold tracking-wider">LIVE TRACE</span>
+          <nav className="flex gap-8 items-center text-sm font-medium">
+            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/voter/elections">Elections</Link>
+            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/voter/integrity">Results</Link>
+            <Link className="text-secondary border-b-2 border-secondary pb-1 font-semibold" to="/voter/trace">Audit Trace</Link>
+          </nav>
+          <div className="flex items-center gap-4">
+            <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-on-surface-variant">account_circle</button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-[800px] mx-auto w-full px-4 py-8 flex-grow">
-        <header className="mb-10">
-          <h1 className="text-3xl font-bold text-primary mb-2 tracking-tight">Vote Lifecycle Trace</h1>
-          <p className="text-on-surface-variant">
-            Track the cryptographic journey of your ballot from device submission to final tally inclusion. Your identity remains completely decoupled from the payload.
+      {/* Main Container */}
+      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-10 flex flex-col gap-6 mobile-page">
+        {/* Header Badge & Title */}
+        <div className="flex flex-col items-center text-center gap-2 md:gap-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#dcfce7] text-[#166534] text-xs font-bold uppercase tracking-wider">
+            <span className="material-symbols-outlined text-[16px]">verified</span>
+            <span>Transaction Verified</span>
+          </div>
+          <h1 className="text-2xl md:text-3xl font-bold text-primary">Vote Lifecycle Trace</h1>
+          <p className="text-xs md:text-sm text-on-surface-variant max-w-xl leading-relaxed">
+            Review the end-to-end cryptographic journey of your ballot. Each step is independently verifiable via the distributed ledger.
           </p>
-        </header>
-
-        <div className="relative border-l-2 border-outline-variant ml-6 space-y-12 pb-12">
-          
-          <div className="relative pl-10">
-            <div className="absolute -left-6 top-0 w-12 h-12 rounded-full bg-secondary text-white flex items-center justify-center z-10 shadow-sm">
-              <span className="material-symbols-outlined">fingerprint</span>
-            </div>
-            <div className="p-6 rounded-xl bg-white shadow-sm border border-outline-variant">
-              <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-4 gap-2">
-                <div>
-                  <h3 className="text-xl font-bold text-on-surface">Identity Anonymization</h3>
-                  <p className="text-sm text-on-surface-variant">Oct 24, 2023 &bull; 09:14:10 UTC</p>
-                </div>
-                <span className="bg-surface-container-high px-3 py-1 rounded-full text-xs font-bold w-fit">STEP 01</span>
-              </div>
-              <p className="text-on-surface-variant mb-4">Your voter credentials have been verified and permanently stripped from the ballot payload, generating a zero-knowledge identity proof.</p>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-surface-container-low p-3 rounded-lg border-l-4 border-secondary">
-                  <p className="text-xs text-on-surface-variant font-bold uppercase mb-1">Public Key Hash</p>
-                  <code 
-                    className="font-mono text-sm break-all cursor-pointer hover:opacity-60 transition-opacity" 
-                    title="Click to copy"
-                    onClick={(e) => handleCopyHash("0x882a77f1b990cc21...d9e1", e)}
-                  >
-                    0x882a77f1b990cc21...d9e1
-                  </code>
-                </div>
-                <div className="bg-surface-container-low p-3 rounded-lg border-l-4 border-secondary">
-                  <p className="text-xs text-on-surface-variant font-bold uppercase mb-1">Authorization Signature</p>
-                  <div className="flex items-center gap-2 text-secondary">
-                    <span className="material-symbols-outlined text-sm">verified</span>
-                    <span className="font-bold">District_Auth_v3.01</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative pl-10">
-            <div className="absolute -left-6 top-0 w-12 h-12 rounded-full bg-secondary text-white flex items-center justify-center z-10 shadow-sm">
-              <span className="material-symbols-outlined">draw</span>
-            </div>
-            <div className="p-6 rounded-xl bg-white shadow-sm border border-outline-variant">
-              <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-4 gap-2">
-                <div>
-                  <h3 className="text-xl font-bold text-on-surface">Ballot Signed</h3>
-                  <p className="text-sm text-on-surface-variant">Oct 24, 2023 &bull; 09:14:12 UTC</p>
-                </div>
-                <span className="bg-surface-container-high px-3 py-1 rounded-full text-xs font-bold w-fit">STEP 02</span>
-              </div>
-              <p className="text-on-surface-variant mb-4">Ballot content encrypted via homomorphic encryption and signed with the voter's ephemeral token.</p>
-              
-              <div className="bg-[#1e1e1e] text-[#d4d4d4] p-4 rounded-lg overflow-hidden relative shadow-inner">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-xs font-bold opacity-60">ENCRYPTED_PAYLOAD</span>
-                  <span className="material-symbols-outlined text-sm opacity-60">lock</span>
-                </div>
-                <code 
-                  className="font-mono text-xs block break-all leading-relaxed cursor-pointer hover:text-white transition-colors"
-                  title="Click to copy payload hash"
-                  onClick={(e) => handleCopyHash("f29e9282b0123891c98e72f09823e7f901c2389e1c2e3981f20398f12c3e981f20398f1c2e3981f20398f1c2e3981f20398f1c2e3981f20398f1c2e3981f20398f123c89e", e)}
-                >
-                  f29e9282b0123891c98e72f09823e7f901c2389e1c2e3981f20398f12c3e981f20398f1c2e3981f20398f1c2e3981f20398f1c2e3981f20398f1c2e3981f20398f123c89e
-                </code>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative pl-10">
-            <div className="absolute -left-6 top-0 w-12 h-12 rounded-full bg-secondary text-white flex items-center justify-center z-10 shadow-sm">
-              <span className="material-symbols-outlined">account_balance_wallet</span>
-            </div>
-            <div className="p-6 rounded-xl bg-white shadow-sm border border-outline-variant">
-              <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-4 gap-2">
-                <div>
-                  <h3 className="text-xl font-bold text-on-surface">Ledger Entry</h3>
-                  <p className="text-sm text-on-surface-variant">Oct 24, 2023 &bull; 09:14:15 UTC</p>
-                </div>
-                <span className="bg-surface-container-high px-3 py-1 rounded-full text-xs font-bold w-fit">STEP 03</span>
-              </div>
-              
-              <div className="flex flex-col gap-3">
-                <div className="flex justify-between items-center py-3 border-b border-outline-variant">
-                  <span className="text-on-surface-variant font-bold">Block Number</span>
-                  <span className="font-mono font-bold text-lg">#4,821,093</span>
-                </div>
-                <div className="flex justify-between items-center py-3 border-b border-outline-variant">
-                  <span className="text-on-surface-variant font-bold">Merkle Root Hash</span>
-                  <code 
-                    className="font-mono cursor-pointer hover:opacity-60 transition-opacity"
-                    onClick={(e) => handleCopyHash("0x992b...221c", e)}
-                  >
-                    0x992b...221c
-                  </code>
-                </div>
-                <div className="flex justify-between items-center py-3">
-                  <span className="text-on-surface-variant font-bold">Network Confirmation</span>
-                  <span className="text-primary font-bold flex items-center gap-1">
-                    <span className="material-symbols-outlined text-sm">groups</span>
-                    24/24 Nodes
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative pl-10">
-            <div className="absolute -left-6 top-0 w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center z-10 shadow-sm">
-              <span className="material-symbols-outlined">analytics</span>
-            </div>
-            <div className="p-6 rounded-xl bg-white shadow-md border-2 border-primary">
-              <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-4 gap-2">
-                <div>
-                  <h3 className="text-xl font-bold text-on-surface">Tally Inclusion</h3>
-                  <p className="text-sm text-on-surface-variant">Oct 24, 2023 &bull; 20:00:01 UTC</p>
-                </div>
-                <span className="bg-primary text-white px-3 py-1 rounded-full text-xs font-bold w-fit tracking-wider">FINAL</span>
-              </div>
-              
-              <div className="flex items-center gap-4 bg-surface-container-low p-4 rounded-lg border border-outline-variant">
-                <div className="w-16 h-16 rounded bg-white flex items-center justify-center border border-outline-variant flex-none">
-                  <span className="material-symbols-outlined text-3xl text-secondary">ballot</span>
-                </div>
-                <div>
-                  <p className="font-bold text-on-surface">Verified Zero-Knowledge Proof</p>
-                  <p className="text-sm text-on-surface-variant mt-1 leading-relaxed">
-                    The vote has been correctly aggregated into the final count without decrypting individual selection.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
         </div>
 
-        <div className="mt-8 p-6 bg-surface-container-low rounded-xl flex flex-col sm:flex-row items-center gap-6 border border-outline-variant shadow-sm">
-          <div className="w-16 h-16 shrink-0 flex items-center justify-center bg-surface-container-high rounded-full">
-            <span className="material-symbols-outlined text-[32px] text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span>
+        {/* Step 01: Token Issued */}
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-3 md:mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg bg-primary text-white flex items-center justify-center">
+                <span className="material-symbols-outlined text-[18px]">key</span>
+              </div>
+              <h3 className="text-xs font-bold text-primary uppercase tracking-wider">STEP 01: TOKEN ISSUED</h3>
+            </div>
+            <span className="font-mono text-[11px] text-on-surface-variant">12:04:22 UTC</span>
           </div>
-          <div>
-            <h4 className="text-lg font-bold mb-2">Cryptographic Integrity</h4>
-            <p className="text-on-surface-variant text-sm leading-relaxed">
-              Every step of the voting process is protected by industrial-grade encryption. The hashes provided above can be independently verified using the official election audit tool. This ensures your vote is counted as cast and cannot be altered or removed.
-            </p>
+
+          <div className="space-y-2 font-mono text-xs">
+            <div>
+              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1 font-sans">PUBLIC KEY HASH</p>
+              <div className="p-2.5 rounded-lg bg-surface-container text-primary break-all text-[11px]">
+                0x7f4e92a83311c1d8c9a832e9f8812c3319088122bb11394852e9f82d...
+              </div>
+            </div>
           </div>
         </div>
 
+        {/* Step 02: Ballot Signed */}
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-3 md:mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg bg-primary text-white flex items-center justify-center">
+                <span className="material-symbols-outlined text-[18px]">edit_document</span>
+              </div>
+              <h3 className="text-xs font-bold text-primary uppercase tracking-wider">STEP 02: BALLOT SIGNED</h3>
+            </div>
+            <span className="font-mono text-[11px] text-on-surface-variant">12:04:22 UTC</span>
+          </div>
+
+          <div className="space-y-2 font-mono text-xs">
+            <div>
+              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1 font-sans">ENCRYPTED PAYLOAD HASH (SHA-3)</p>
+              <div className="p-2.5 rounded-lg bg-surface-container text-primary break-all text-[11px]">
+                4f9823e20938475f20938475f20938475f20938475f20938475f20938475f2093...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Step 03: Ledger Entry */}
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-3 md:mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg bg-primary text-white flex items-center justify-center">
+                <span className="material-symbols-outlined text-[18px]">grid_view</span>
+              </div>
+              <h3 className="text-xs font-bold text-primary uppercase tracking-wider">STEP 03: LEDGER INCLUSION</h3>
+            </div>
+            <span className="font-mono text-[11px] text-on-surface-variant">12:04:23 UTC</span>
+          </div>
+
+          <div className="space-y-2 font-mono text-xs">
+            <div>
+              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1 font-sans">BLOCK NUMBER</p>
+              <div className="p-2.5 rounded-lg bg-surface-container text-on-surface text-[11px] font-bold">
+                Block #14,892,104 • Confirmed by 18 Node Validators
+              </div>
+            </div>
+          </div>
+        </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="voter" />
     </div>
   );
 };

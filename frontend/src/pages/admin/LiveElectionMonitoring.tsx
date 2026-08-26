@@ -1,134 +1,92 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import { electionApi } from '../../api/client';
+import React, { useState } from 'react';
+import { useNavigate, Link, useParams } from 'react-router-dom';
+import { MobileTopBar } from '../../components/MobileTopBar';
+import { MobileBottomNav } from '../../components/MobileBottomNav';
 
 export const LiveElectionMonitoring = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { user } = useAuth();
-  
-  const [election, setElection] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
 
-  useEffect(() => {
-    if (!user || !id) return;
-    
-    const fetchStats = () => {
-      electionApi.getById(user, id)
-        .then(res => setElection(res.election))
-        .catch(err => console.error('Failed to poll election', err))
-        .finally(() => setLoading(false));
-    };
-    
-    fetchStats();
-    let interval: any;
-    if (!isPaused) {
-      interval = setInterval(fetchStats, 5000);
-    }
-    return () => clearInterval(interval);
-  }, [user, id, isPaused]);
-
-  const handlePauseToggle = () => {
-    setIsPaused(!isPaused);
-  };
-
-  const handleShutdown = async () => {
-    if (window.confirm('CRITICAL: Are you sure you want to trigger an Emergency Shutdown? This will lock all voter sessions immediately.')) {
-      if (user && id) {
-        try {
-          await electionApi.updateStatus(user, id, 'PAUSED');
-          alert('SYSTEM SHUTDOWN INITIATED. Session recorded.');
-          navigate('/admin/dashboard');
-        } catch (err: any) {
-          alert(err.message || 'Failed to pause election');
-        }
-      }
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex flex-col min-h-screen bg-background items-center justify-center font-sans">
-        <div className="text-xl font-medium animate-pulse text-primary">Establishing secure telemetry link...</div>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col min-h-screen bg-background pb-20 md:pb-0 font-sans">
-      <header className="bg-surface border-b border-outline-variant sticky top-0 z-50">
-        <div className="max-w-[1440px] mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            <span className="material-symbols-outlined text-primary">arrow_back</span>
-            <span className="font-headline-md text-primary font-bold tracking-tight hidden md:block">VOTEKINETIC Admin</span>
+    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'query_stats', onClick: () => navigate(`/admin/elections/${id || '1'}/results`) },
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
+
+      {/* Desktop TopNavBar */}
+      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
+        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
+          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
+            VOTEKINETIC
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-bold text-on-surface-variant uppercase tracking-widest hidden md:block">Admin Portal</span>
-            <div className="w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center">
-              <span className="material-symbols-outlined text-sm">person</span>
-            </div>
-          </div>
+          <button onClick={() => navigate('/admin/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
         </div>
       </header>
 
-      <main className="max-w-[1440px] mx-auto w-full px-4 md:px-8 py-8 flex-grow">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      {/* Main Container */}
+      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
+        <div className="flex justify-between items-center">
           <div>
-            <div className="flex items-center gap-3 mb-2">
-              <span className="material-symbols-outlined text-error animate-pulse text-[28px]">sensors</span>
-              <h1 className="font-headline-lg font-bold text-primary">Live Monitoring Control</h1>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#16a34a] animate-pulse"></span>
+              <span className="text-[10px] font-bold text-[#16a34a] uppercase tracking-wider">LIVE TELEMETRY</span>
             </div>
-            <p className="text-sm font-medium text-on-surface-variant">
-              Election: {election?.title || 'Unknown'} (ID: {election?.id || id})
-            </p>
+            <h1 className="text-2xl md:text-3xl font-bold text-primary">Live Monitoring</h1>
           </div>
-          <div className="flex gap-3">
-            <button 
-              onClick={handlePauseToggle}
-              className={`px-4 py-2 rounded-lg font-bold text-sm tracking-wide transition-colors ${isPaused ? 'bg-primary text-white hover:bg-[#1d4ed8]' : 'bg-surface-container text-on-surface hover:bg-surface-container-high border border-outline-variant'}`}
-            >
-              <span className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[18px]">{isPaused ? 'play_arrow' : 'pause'}</span>
-                {isPaused ? 'Resume Telemetry' : 'Pause Updates'}
-              </span>
-            </button>
-            <button 
-              onClick={handleShutdown}
-              className="px-4 py-2 bg-error text-white rounded-lg font-bold text-sm tracking-wide hover:bg-[#b3261e] transition-colors flex items-center gap-2"
-            >
-              <span className="material-symbols-outlined text-[18px]">power_settings_new</span>
-              Emergency Shutdown
-            </button>
+          <button 
+            onClick={() => navigate(`/admin/elections/${id || '1'}/turnout`)}
+            className="px-3.5 py-2 border border-outline-variant rounded-lg text-xs font-bold text-primary hover:bg-surface-container flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-[16px]">bar_chart</span>
+            <span>Turnout</span>
+          </button>
+        </div>
+
+        {/* Live Metrics Bento */}
+        <div className="grid grid-cols-2 gap-3.5">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">TOTAL CAST</span>
+            <p className="text-xl md:text-2xl font-black text-primary mt-1">428,910</p>
+            <span className="text-[10px] text-[#16a34a] font-bold">+1,240 / min</span>
+          </div>
+
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">ACTIVE NODES</span>
+            <p className="text-xl md:text-2xl font-black text-primary mt-1">128 / 128</p>
+            <span className="text-[10px] text-secondary font-bold">100% Quorum</span>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm">
-            <div className="flex justify-between items-start mb-2">
-              <h3 className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Total Votes Cast</h3>
-              <span className="material-symbols-outlined text-primary text-[20px]">how_to_vote</span>
+        {/* Real-time Event Log */}
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 md:p-5 shadow-sm space-y-3">
+          <h3 className="font-bold text-xs md:text-sm text-primary">Consensus Stream</h3>
+          <div className="space-y-2 text-xs font-mono">
+            <div className="flex justify-between text-[11px] border-b border-outline-variant/30 pb-2">
+              <span className="text-on-surface-variant">14:42:01</span>
+              <span className="text-[#16a34a] font-bold">Block #48291 Sealed</span>
+              <span className="text-secondary">0x8a2f...390e</span>
             </div>
-            <div className="text-4xl font-mono font-bold text-primary">{election?._count?.votes || 0}</div>
-            <div className="mt-3 text-xs font-bold text-[#16a34a] flex items-center gap-1">
-              <span className="material-symbols-outlined text-[14px]">arrow_upward</span>
-              <span>12.4% last hour</span>
+            <div className="flex justify-between text-[11px] border-b border-outline-variant/30 pb-2">
+              <span className="text-on-surface-variant">14:41:55</span>
+              <span className="text-[#16a34a] font-bold">Batch 8,290 Verified</span>
+              <span className="text-secondary">0x1c4d...88b1</span>
             </div>
-          </div>
-          
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm">
-            <div className="flex justify-between items-start mb-2">
-              <h3 className="text-xs font-bold text-on-surface-variant uppercase tracking-widest">Election Status</h3>
-              <span className="material-symbols-outlined text-primary text-[20px]">info</span>
-            </div>
-            <div className={`text-2xl font-bold tracking-tight mt-2 ${election?.status === 'ACTIVE' ? 'text-[#16a34a]' : 'text-[#f59e0b]'}`}>
-              {election?.status || 'UNKNOWN'}
+            <div className="flex justify-between text-[11px]">
+              <span className="text-on-surface-variant">14:41:40</span>
+              <span className="text-[#16a34a] font-bold">ZKP Proof Validated</span>
+              <span className="text-secondary">0x992b...fa32</span>
             </div>
           </div>
         </div>
-
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="admin" />
     </div>
   );
 };

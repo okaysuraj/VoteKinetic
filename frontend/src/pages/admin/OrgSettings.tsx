@@ -11,7 +11,7 @@ export const OrgSettings: React.FC = () => {
     const fetchOrgAndRedirect = async () => {
       if (!user) return;
       try {
-        const res = await organizationApi.listAll(user);
+        const res = await organizationApi.list(user);
         if (res.organizations && res.organizations.length > 0) {
           navigate(`/admin/organizations/${res.organizations[0].id}/settings`, { replace: true });
         } else {

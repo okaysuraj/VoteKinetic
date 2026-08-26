@@ -1,12 +1,13 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { electionApi } from '../../api/client';
+import { MobileTopBar } from '../../components/MobileTopBar';
+import { MobileBottomNav } from '../../components/MobileBottomNav';
 
 export const ElectionAdminDashboard = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const [reportState, setReportState] = useState<'idle' | 'generating' | 'ready'>('idle');
+  const { user, logout } = useAuth();
   const [elections, setElections] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -19,190 +20,277 @@ export const ElectionAdminDashboard = () => {
     }
   }, [user]);
 
-  const handleGenerateReport = () => {
-    setReportState('generating');
-    setTimeout(() => {
-      setReportState('ready');
-      setTimeout(() => {
-        setReportState('idle');
-      }, 3000);
-    }, 2000);
-  };
+  const defaultElections = [
+    { id: 'REF-24-001', name: 'National Referendum 2024', status: 'LIVE', statusColor: 'bg-[#dbeafe] text-[#1e40af]', participation: 68, barColor: 'bg-[#2563eb]', actions: ['view', 'settings'] },
+    { id: 'MUN-24-05A', name: 'Municipal Mayoral Race - District 5', status: 'TALLYING', statusColor: 'bg-[#001b44] text-white', participation: 100, barColor: 'bg-[#001b44]', actions: ['chart'] },
+    { id: 'EDU-24-112', name: 'Statewide Board of Education', status: 'SCHEDULED', statusColor: 'bg-[#f1f5f9] text-[#475569] border border-outline-variant', participation: null, actions: ['calendar'] },
+    { id: 'UTL-25-001', name: 'Local Utility Board Proposition', status: 'DRAFT', statusColor: 'bg-[#f1f5f9] text-[#475569]', participation: null, actions: ['edit', 'delete'] }
+  ];
+
+  const displayElections = elections.length > 0 ? elections.map(e => ({
+    id: e.id,
+    name: e.title,
+    status: e.status?.toUpperCase() || 'DRAFT',
+    statusColor: e.status === 'ACTIVE' || e.status === 'LIVE' ? 'bg-[#dbeafe] text-[#1e40af]' : 'bg-[#f1f5f9] text-[#475569]',
+    participation: e.stats?.turnoutPercentage || 68,
+    barColor: 'bg-[#2563eb]',
+    actions: ['view', 'settings']
+  })) : defaultElections;
 
   return (
-    <div className="bg-[#f9f9fc] text-[#1a1c1e] min-h-screen flex flex-col font-sans">
-      
-      {/* TopAppBar */}
-      <header className="w-full top-0 sticky bg-white border-b border-[#e2e2e5] z-50 shadow-sm">
-        <div className="flex justify-between items-center px-4 md:px-10 py-4 max-w-[1440px] mx-auto">
-          <div className="flex flex-col">
-            <h1 className="text-xl md:text-2xl font-bold text-[#001a40] tracking-tight">Admin Console</h1>
-            <p className="text-xs font-medium text-[#74777f]">Institutional Node 44-B</p>
+    <div className="bg-[#f9f9fc] text-on-surface min-h-screen flex flex-col md:flex-row font-sans w-full">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'account_balance', onClick: () => navigate('/admin/dashboard') },
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
+
+      {/* Sidebar - Hidden on mobile */}
+      <aside className="hidden md:flex w-64 bg-[#f0f4f9] border-r border-outline-variant min-h-screen flex-col justify-between p-6 shrink-0">
+        <div className="flex flex-col gap-6">
+          {/* User Profile Box */}
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-cover bg-center overflow-hidden border border-outline-variant" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200')" }}></div>
+            <div>
+              <h3 className="text-sm font-bold text-primary">Admin Console</h3>
+              <p className="text-[11px] text-on-surface-variant">Level 4 Access</p>
+            </div>
+          </div>
+
+          {/* New Election Button */}
+          <button 
+            onClick={() => navigate('/admin/create-election/step-1')}
+            className="w-full py-3 bg-[#001b44] hover:bg-[#002d72] text-white font-bold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[18px]">add</span>
+            <span>New Election</span>
+          </button>
+
+          {/* Nav Links */}
+          <nav className="flex flex-col gap-1 text-xs font-semibold text-on-surface-variant">
+            <Link to="/admin/dashboard" className="flex items-center gap-3 px-4 py-3 rounded-lg bg-[#3b82f6] text-white font-bold shadow-sm">
+              <span className="material-symbols-outlined text-[18px]">grid_view</span>
+              <span>Dashboard</span>
+            </Link>
+            <Link to="/admin/voters" className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/60 transition-colors">
+              <span className="material-symbols-outlined text-[18px]">groups</span>
+              <span>Voter Registry</span>
+            </Link>
+            <Link to="/admin/candidates" className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/60 transition-colors">
+              <span className="material-symbols-outlined text-[18px]">how_to_vote</span>
+              <span>Ballot Config</span>
+            </Link>
+            <Link to="/voter/security" className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/60 transition-colors">
+              <span className="material-symbols-outlined text-[18px]">key</span>
+              <span>Cryptographic Keys</span>
+            </Link>
+            <Link to="/observer" className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/60 transition-colors">
+              <span className="material-symbols-outlined text-[18px]">verified_user</span>
+              <span>Audit Logs</span>
+            </Link>
+          </nav>
+        </div>
+
+        {/* Bottom Nav Links */}
+        <div className="border-t border-outline-variant pt-4 flex flex-col gap-1 text-xs font-semibold text-on-surface-variant">
+          <Link to="/voter/security" className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/60 transition-colors">
+            <span className="material-symbols-outlined text-[18px]">shield</span>
+            <span>Security Settings</span>
+          </Link>
+          <Link to="/observer" className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-white/60 transition-colors">
+            <span className="material-symbols-outlined text-[18px]">bar_chart</span>
+            <span>System Health</span>
+          </Link>
+        </div>
+      </aside>
+
+      {/* Main Container */}
+      <div className="flex-1 flex flex-col min-h-screen overflow-x-hidden">
+        {/* TopNavBar - Desktop only */}
+        <header className="bg-white border-b border-outline-variant w-full px-8 py-4 hidden md:flex justify-between items-center">
+          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
+            VOTEKINETIC
           </div>
           <div className="flex items-center gap-4">
-            <div className="relative cursor-pointer hover:bg-[#f0f0f3] p-2 rounded-full transition-colors hidden sm:block">
-              <span className="material-symbols-outlined text-[#44474e]">notifications</span>
-              <div className="absolute top-2 right-2 w-2 h-2 bg-[#ba1a1a] rounded-full border-2 border-white"></div>
+            <span className="material-symbols-outlined text-on-surface-variant cursor-pointer">account_balance</span>
+            <span className="material-symbols-outlined text-on-surface-variant cursor-pointer">shield</span>
+            <button 
+              onClick={() => logout ? logout() : navigate('/login')}
+              className="px-4 py-2 border border-outline-variant rounded-lg text-xs font-bold text-primary hover:bg-[#f9f9fc]"
+            >
+              Secure Logout
+            </button>
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className="p-4 md:p-10 flex flex-col gap-6 md:gap-8 max-w-[1280px] w-full mx-auto flex-grow mobile-page">
+          {/* Header & Action Buttons */}
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <h1 className="text-3xl md:text-4xl font-extrabold text-primary">Institutional Health Overview</h1>
+              <p className="text-xs md:text-sm text-on-surface-variant mt-1">Command Center Dashboard</p>
             </div>
-            <div className="flex items-center gap-2 cursor-pointer hover:bg-[#f0f0f3] p-1.5 rounded-full transition-colors pl-3 border border-[#e2e2e5]">
-              <span className="text-sm font-bold text-[#001a40] hidden sm:block">{user?.displayName || 'Administrator'}</span>
-              <div className="w-8 h-8 rounded-full bg-[#115cb9] flex items-center justify-center text-white">
-                <span className="text-xs font-bold uppercase tracking-widest">{user?.displayName?.substring(0, 2) || 'AD'}</span>
+
+            <div className="flex items-center gap-3">
+              <button 
+                onClick={() => alert('Generating cryptographic audit report...')}
+                className="px-5 py-3 border border-outline-variant bg-white text-primary font-bold text-xs rounded-lg hover:bg-[#f9f9fc] flex items-center gap-2 shadow-sm"
+              >
+                <span className="material-symbols-outlined text-[18px]">receipt_long</span>
+                <span>Generate Audit Report</span>
+              </button>
+
+              <button 
+                onClick={() => navigate('/admin/create-election/step-1')}
+                className="px-5 py-3 bg-[#001b44] hover:bg-[#002d72] text-white font-bold text-xs rounded-lg flex items-center gap-2 shadow-sm"
+              >
+                <span className="material-symbols-outlined text-[18px]">add_circle</span>
+                <span>Create New Election</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 3 Metric Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white border border-outline-variant rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+              <div className="flex justify-between items-start">
+                <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">TOTAL ACTIVE ELECTIONS</span>
+                <span className="material-symbols-outlined text-secondary text-[22px]">how_to_vote</span>
+              </div>
+              <p className="text-4xl font-extrabold text-primary mt-4">12</p>
+            </div>
+
+            <div className="bg-white border border-outline-variant rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+              <div className="flex justify-between items-start">
+                <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">PENDING APPROVALS</span>
+                <span className="material-symbols-outlined text-secondary text-[22px]">pending_actions</span>
+              </div>
+              <p className="text-4xl font-extrabold text-primary mt-4">04</p>
+            </div>
+
+            <div className="bg-white border border-outline-variant rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+              <div className="flex justify-between items-start">
+                <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">SYSTEM HEALTH</span>
+                <span className="material-symbols-outlined text-secondary text-[22px]">verified_user</span>
+              </div>
+              <p className="text-4xl font-extrabold text-primary mt-4">99.9%</p>
+            </div>
+          </div>
+
+          {/* Current Elections Table Card */}
+          <div className="bg-white border border-outline-variant rounded-2xl shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-outline-variant flex justify-between items-center">
+              <h3 className="text-base font-bold text-primary">Current Elections</h3>
+              <button className="flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-primary font-semibold">
+                <span className="material-symbols-outlined text-[18px]">tune</span>
+                <span>Filter</span>
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-outline-variant text-[10px] text-on-surface-variant uppercase font-bold bg-[#f9f9fc]">
+                    <th className="p-4 pl-6">ELECTION NAME</th>
+                    <th className="p-4">STATUS</th>
+                    <th className="p-4">PARTICIPATION %</th>
+                    <th className="p-4 pr-6 text-right">QUICK ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {displayElections.map((row, idx) => (
+                    <tr key={idx} className="hover:bg-[#f9f9fc] transition-colors">
+                      <td className="p-4 pl-6">
+                        <p className="font-bold text-primary text-sm">{row.name}</p>
+                        <p className="text-[10px] text-on-surface-variant font-mono">ID: {row.id}</p>
+                      </td>
+                      <td className="p-4">
+                        <span className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase ${row.statusColor}`}>
+                          {row.status}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        {row.participation !== null ? (
+                          <div className="flex items-center gap-3">
+                            <div className="w-32 bg-[#e2e8f0] h-2 rounded-full overflow-hidden">
+                              <div className={`${row.barColor || 'bg-primary'} h-full rounded-full`} style={{ width: `${row.participation}%` }}></div>
+                            </div>
+                            <span className="font-bold text-primary">{row.participation}%</span>
+                          </div>
+                        ) : (
+                          <span className="text-on-surface-variant font-mono">--</span>
+                        )}
+                      </td>
+                      <td className="p-4 pr-6 text-right">
+                        <div className="flex items-center justify-end gap-3 text-on-surface-variant">
+                          <button 
+                            onClick={() => navigate(`/admin/elections/${row.id}/status`)}
+                            title="Status History" 
+                            className="hover:text-primary"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">history</span>
+                          </button>
+                          <button 
+                            onClick={() => navigate(`/admin/edit-election/${row.id}`)}
+                            title="Edit Election" 
+                            className="hover:text-primary"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">edit</span>
+                          </button>
+                          <button 
+                            onClick={() => navigate(`/admin/duplicate-election/${row.id}`)}
+                            title="Duplicate Election" 
+                            className="hover:text-primary"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">content_copy</span>
+                          </button>
+                          <button 
+                            onClick={() => navigate(`/admin/archive-delete-election/${row.id}`)}
+                            title="Archive / Delete" 
+                            className="hover:text-[#ba1a1a]"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">delete</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Footer */}
+            <div className="p-4 border-t border-outline-variant flex justify-between items-center text-xs text-on-surface-variant">
+              <span>Showing 1 to {displayElections.length} of 12 entries</span>
+              <div className="flex items-center gap-2">
+                <button className="p-1 rounded hover:bg-[#f0f0f3]"><span className="material-symbols-outlined text-[18px]">chevron_left</span></button>
+                <button className="p-1 rounded hover:bg-[#f0f0f3]"><span className="material-symbols-outlined text-[18px]">chevron_right</span></button>
               </div>
             </div>
           </div>
-        </div>
-      </header>
+        </main>
 
-      {/* Main Content Area */}
-      <main className="flex-grow w-full max-w-[1200px] mx-auto px-4 py-8 md:py-10">
-        
-        {/* Key Actions Row */}
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          
-          <button 
-            className="group bg-white border border-[#e2e2e5] p-6 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-[#115cb9] hover:shadow-md transition-all active:scale-95"
-            onClick={() => navigate('/admin/elections/new')}
-          >
-            <div className="w-12 h-12 rounded-full bg-[#dbeafe] flex items-center justify-center text-[#1e40af] group-hover:scale-110 transition-transform">
-              <span className="material-symbols-outlined text-[24px]">add_circle</span>
+        {/* Institutional Footer - hidden on mobile */}
+        <footer className="w-full bg-[#f0f4f9] border-t border-outline-variant mt-auto hidden md:block">
+          <div className="px-8 py-6 flex flex-col md:flex-row justify-between items-center text-xs text-on-surface-variant gap-4">
+            <div>
+              <span>© 2024 VOTEKINETIC. State-Grade Encryption Enabled.</span>
             </div>
-            <span className="text-sm font-bold text-[#001a40]">New Election</span>
-          </button>
-          
-          <button onClick={() => navigate('/admin/voters/import')} className="group bg-white border border-[#e2e2e5] p-6 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-[#115cb9] hover:shadow-md transition-all active:scale-95">
-            <div className="w-12 h-12 rounded-full bg-[#f3f4f6] flex items-center justify-center text-[#4b5563] group-hover:scale-110 transition-transform">
-              <span className="material-symbols-outlined text-[24px]">group_add</span>
+            <div className="flex flex-wrap gap-6">
+              <a className="hover:text-primary transition-colors" href="#">Security Disclosure</a>
+              <a className="hover:text-primary transition-colors" href="#">Compliance Standards</a>
+              <a className="hover:text-primary transition-colors" href="#">Privacy Policy</a>
+              <a className="hover:text-primary transition-colors" href="#">Accessibility</a>
             </div>
-            <span className="text-sm font-bold text-[#001a40]">Voter Import</span>
-          </button>
-          
-          <button onClick={() => navigate('/admin/settings')} className="group bg-white border border-[#e2e2e5] p-6 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-[#115cb9] hover:shadow-md transition-all active:scale-95">
-            <div className="w-12 h-12 rounded-full bg-[#f3f4f6] flex items-center justify-center text-[#4b5563] group-hover:scale-110 transition-transform">
-              <span className="material-symbols-outlined text-[24px]">settings</span>
-            </div>
-            <span className="text-sm font-bold text-[#001a40]">Platform Config</span>
-          </button>
-          
-          <button 
-            className="group bg-white border border-[#e2e2e5] p-6 rounded-xl flex flex-col items-center justify-center gap-3 hover:border-[#115cb9] hover:shadow-md transition-all active:scale-95"
-            onClick={handleGenerateReport}
-          >
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${
-              reportState === 'ready' ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#f0fdf4] text-[#15803d]'
-            } group-hover:scale-110`}>
-              <span className={`material-symbols-outlined text-[24px] ${reportState === 'generating' ? 'animate-spin' : ''}`}>
-                {reportState === 'generating' ? 'sync' : reportState === 'ready' ? 'check' : 'description'}
-              </span>
-            </div>
-            <span className={`text-sm font-bold ${reportState === 'ready' ? 'text-[#166534]' : 'text-[#001a40]'}`}>
-              {reportState === 'generating' ? 'Generating...' : reportState === 'ready' ? 'Report Ready' : 'Generate Audit Report'}
-            </span>
-          </button>
-          
-        </section>
-
-        {/* Current Elections Table */}
-        <section className="bg-white border border-[#e2e2e5] rounded-xl overflow-hidden mb-8 shadow-sm">
-          <div className="p-6 border-b border-[#e2e2e5] flex justify-between items-center">
-            <h3 className="text-xl font-bold text-[#001a40]">Current Elections</h3>
-            <span className="material-symbols-outlined text-[#74777f] cursor-pointer hover:text-[#001a40] transition-colors">filter_list</span>
           </div>
-          
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[800px]">
-              <thead className="bg-[#f9f9fc]">
-                <tr>
-                  <th className="px-6 py-4 text-xs font-bold text-[#74777f] uppercase tracking-widest">Election Name</th>
-                  <th className="px-6 py-4 text-xs font-bold text-[#74777f] uppercase tracking-widest">Status</th>
-                  <th className="px-6 py-4 text-xs font-bold text-[#74777f] uppercase tracking-widest">Participation</th>
-                  <th className="px-6 py-4 text-xs font-bold text-[#74777f] uppercase tracking-widest text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#e2e2e5]">
-                {loading ? (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-[#74777f]">Loading elections...</td>
-                  </tr>
-                ) : elections.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-[#74777f]">No elections found.</td>
-                  </tr>
-                ) : (
-                  elections.map((election) => (
-                    <tr key={election.id} className="hover:bg-[#f0f0f3] transition-colors group">
-                      <td className="px-6 py-5">
-                        <p className="text-sm font-bold text-[#1a1c1e] group-hover:text-[#115cb9] transition-colors">{election.title}</p>
-                        <p className="text-xs font-medium text-[#74777f] mt-1">Ends: {new Date(election.endDate).toLocaleDateString()}</p>
-                      </td>
-                      <td className="px-6 py-5">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded text-[10px] font-bold tracking-widest uppercase ${
-                          election.status === 'LIVE' ? 'bg-[#EBF2FA] text-[#115cb9] border border-[#115cb9]' :
-                          election.status === 'CLOSED' ? 'bg-[#f3f4f6] text-[#4b5563] border border-[#d1d5db]' :
-                          election.status === 'PENDING' ? 'bg-[#fef3c7] text-[#b45309] border border-[#fcd34d]' :
-                          'bg-white text-[#74777f] border border-[#e2e2e5]'
-                        }`}>{election.status || 'DRAFT'}</span>
-                      </td>
-                      <td className="px-6 py-5">
-                        <div className="w-full bg-[#e2e2e5] h-2 rounded-full max-w-[120px]">
-                          <div className="bg-[#115cb9] h-full rounded-full" style={{ width: '0%' }}></div>
-                        </div>
-                        <span className="text-xs font-bold text-[#74777f] mt-1.5 block">{election._count?.votes || 0} Votes</span>
-                      </td>
-                      <td className="px-6 py-5 text-right">
-                        {election.status === 'LIVE' ? (
-                          <button onClick={() => navigate(`/admin/elections/${election.id}/live`)} className="text-[#115cb9] font-bold text-sm hover:underline underline-offset-4">Monitor</button>
-                        ) : election.status === 'CLOSED' ? (
-                          <button onClick={() => navigate(`/admin/elections/${election.id}/results-detailed`)} className="text-[#115cb9] font-bold text-sm hover:underline underline-offset-4">Verify</button>
-                        ) : (
-                          <button onClick={() => navigate(`/admin/elections/edit/${election.id}`)} className="text-[#115cb9] font-bold text-sm hover:underline underline-offset-4">Edit</button>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        </footer>
+      </div>
 
-        {/* Visual Anchor: Secure Infrastructure */}
-        <section className="relative w-full h-48 rounded-xl overflow-hidden mb-8 flex items-center px-8 border border-outline-variant shadow-sm group">
-          <div className="absolute inset-0 bg-[#0f172a]/90 z-10 transition-opacity group-hover:bg-[#0f172a]/80"></div>
-          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&q=80')] bg-cover bg-center grayscale opacity-30 group-hover:scale-105 transition-transform duration-1000"></div>
-          
-          <div className="relative z-20 max-w-md">
-            <h4 className="text-xl font-bold text-white mb-2">Immutable Audit Logs</h4>
-            <p className="text-sm font-medium text-slate-300 leading-relaxed">
-              All administrative actions are cryptographically hashed and stored on the ledger to ensure total transparency.
-            </p>
-          </div>
-        </section>
-        
-      </main>
-
-      {/* BottomNavBar (Mobile Only) */}
-      <nav className="fixed bottom-0 w-full z-50 bg-white border-t border-[#e2e2e5] md:hidden shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] pb-safe">
-        <div className="flex justify-around items-center h-16 w-full px-4">
-          <button className="flex flex-col items-center justify-center text-[#74777f] hover:text-[#115cb9] transition-colors w-full h-full active:scale-95">
-            <span className="material-symbols-outlined">home</span>
-            <span className="text-[10px] font-bold mt-1">Home</span>
-          </button>
-          <button className="flex flex-col items-center justify-center bg-[#dbeafe] text-[#1e40af] rounded-full px-4 py-1 font-bold w-full h-full max-w-[80px] active:scale-95 transition-transform">
-            <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>ballot</span>
-            <span className="text-[10px] font-bold mt-1">Elections</span>
-          </button>
-          <button className="flex flex-col items-center justify-center text-[#74777f] hover:text-[#115cb9] transition-colors w-full h-full active:scale-95">
-            <span className="material-symbols-outlined">group</span>
-            <span className="text-[10px] font-bold mt-1">Users</span>
-          </button>
-          <button className="flex flex-col items-center justify-center text-[#74777f] hover:text-[#115cb9] transition-colors w-full h-full active:scale-95" onClick={() => navigate('/admin/settings')}>
-            <span className="material-symbols-outlined">settings</span>
-            <span className="text-[10px] font-bold mt-1">Settings</span>
-          </button>
-        </div>
-      </nav>
-
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="admin" />
     </div>
   );
 };

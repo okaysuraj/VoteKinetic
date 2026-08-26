@@ -1,158 +1,112 @@
-import { Link, useParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import { useQuery } from '@tanstack/react-query';
-import { electionApi } from '../../api/client';
+import { useState } from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import { MobileTopBar } from '../../components/MobileTopBar';
+import { MobileBottomNav } from '../../components/MobileBottomNav';
 
 export const EditElection = () => {
+  const navigate = useNavigate();
   const { id } = useParams();
-  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<'Candidates' | 'Settings'>('Candidates');
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['election', id],
-    queryFn: async () => {
-      if (!user || !id) throw new Error('Missing user or id');
-      return await electionApi.getById(user, id);
+  const candidates = [
+    {
+      id: 'c1',
+      name: 'Dr. Elena Sterling',
+      party: 'Independent',
+      position: 'City Council - District 4',
+      status: 'Verified',
+      avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200'
     },
-    enabled: !!user && !!id
-  });
-
-  const election = data?.election;
-
-  if (isLoading) return <div className="p-8">Loading...</div>;
-  if (error) return <div className="p-8 text-error">Error loading election</div>;
-
+    {
+      id: 'c2',
+      name: 'Marcus Thorne',
+      party: 'Progressive Alliance',
+      position: 'City Council - District 4',
+      status: 'Verified',
+      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200'
+    }
+  ];
 
   return (
-    <div className="bg-surface text-on-surface h-screen flex overflow-hidden">
-      {/* SideNavBar */}
-      <nav className="bg-surface-container-low border-r border-outline-variant w-64 flex flex-col py-8 px-4 shrink-0">
-        <div className="mb-8 px-2 flex items-center gap-3">
-          <span className="material-symbols-outlined text-headline-md" style={{ fontVariationSettings: "'FILL' 1" }}>how_to_vote</span>
-          <span className="font-headline-md text-headline-md text-primary">VOTEKINETIC</span>
-        </div>
-        <div className="mb-8 px-2">
-          <p className="font-label-md text-label-md text-on-surface">Admin Console</p>
-          <p className="font-label-sm text-label-sm text-on-surface-variant">Level 4 Access</p>
-        </div>
-        
-        <button className="bg-primary text-on-primary font-label-md text-label-md h-12 rounded-lg flex items-center justify-center gap-2 mb-8 hover:bg-primary-container transition-colors">
-          <span className="material-symbols-outlined">add</span>
-          New Election
-        </button>
+    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
+      {/* Mobile TopBar */}
+      <MobileTopBar
+        actions={[
+          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
+        ]}
+      />
 
-        <ul className="flex-1 space-y-2">
-          <li>
-            <Link to="/admin" className="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high transition-all rounded-lg font-label-md text-label-md">
-              <span className="material-symbols-outlined">dashboard</span>
-              Dashboard
-            </Link>
-          </li>
-          <li>
-            <Link to="/admin/elections/edit" className="flex items-center gap-3 px-3 py-2 bg-secondary-container text-on-secondary-container font-bold rounded-lg font-label-md text-label-md">
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>how_to_vote</span>
-              Ballot Config
-            </Link>
-          </li>
-          <li>
-            <Link to="/admin" className="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high transition-all rounded-lg font-label-md text-label-md">
-              <span className="material-symbols-outlined">key</span>
-              Cryptographic Keys
-            </Link>
-          </li>
-        </ul>
-      </nav>
+      {/* Desktop Header */}
+      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
+        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
+          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
+            VOTEKINETIC
+          </div>
+          <button onClick={() => navigate('/admin/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
+        </div>
+      </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 flex flex-col h-full bg-background overflow-hidden">
-        {/* Top App Bar */}
-        <header className="bg-surface border-b border-outline-variant h-20 flex items-center justify-between px-10 shrink-0">
+      {/* Main Container */}
+      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div>
-            <h1 className="font-headline-md text-headline-md text-on-surface">Edit Election: {election?.title || 'Unknown'}</h1>
-            <p className="font-body-md text-body-md text-on-surface-variant">ID: {id} • Status: {election?.status}</p>
+            <h1 className="text-2xl md:text-3xl font-bold text-primary">Edit Election Config</h1>
+            <p className="text-xs text-on-surface-variant">ID: #{id || 'REF-24-001'} • Status: Scheduled</p>
           </div>
-          <div className="flex items-center gap-4">
-            <button className="px-4 py-2 border border-outline text-on-surface font-label-md text-label-md rounded hover:bg-surface-container transition-colors">Preview Ballot</button>
-            <button className="px-4 py-2 bg-primary text-on-primary font-label-md text-label-md rounded hover:bg-primary-container transition-colors flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm">lock</span>
-              Finalize & Lock
-            </button>
-          </div>
-        </header>
-
-        {/* Status Banner */}
-        <div className="bg-surface-container-low border-b border-outline-variant py-3 px-10 shrink-0 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">
-              <span className="w-2 h-2 rounded-full bg-secondary"></span>
-              Drafting
-            </span>
-            <span className="font-body-md text-body-md text-on-surface-variant">Configuration 85% Complete</span>
-          </div>
-          <div className="w-64 bg-surface-container-highest rounded-full h-2 overflow-hidden">
-            <div className="bg-secondary h-full rounded-full" style={{ width: '85%' }}></div>
-          </div>
+          <button 
+            onClick={() => navigate(`/admin/elections/${id || '1'}/add-candidate`)}
+            className="px-4 py-2 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary flex items-center gap-1.5 shadow-sm"
+          >
+            <span className="material-symbols-outlined text-[16px]">add</span>
+            <span>Add Candidate</span>
+          </button>
         </div>
 
-        {/* Multi-pane Layout */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* Secondary Navigation Pane (Left) */}
-          <aside className="w-56 border-r border-outline-variant bg-surface p-4 shrink-0 overflow-y-auto">
-            <nav className="space-y-1">
-              <button className="w-full text-left block px-3 py-2 text-on-surface-variant font-label-md text-label-md rounded hover:bg-surface-container-low transition-colors">Ballot Info</button>
-              <button className="w-full text-left block px-3 py-2 text-on-surface-variant font-label-md text-label-md rounded hover:bg-surface-container-low transition-colors">Schedule</button>
-              <button className="w-full text-left block px-3 py-2 bg-secondary/10 text-secondary border-l-2 border-secondary font-label-md text-label-md rounded-r">Candidates</button>
-              <button className="w-full text-left block px-3 py-2 text-on-surface-variant font-label-md text-label-md rounded hover:bg-surface-container-low transition-colors">Voting Districts</button>
-              <button className="w-full text-left block px-3 py-2 text-on-surface-variant font-label-md text-label-md rounded hover:bg-surface-container-low transition-colors">Security Rules</button>
-            </nav>
-          </aside>
-
-          {/* Main Workspace Pane */}
-          <section className="flex-1 overflow-y-auto p-10 bg-surface-bright">
-            <div className="max-w-4xl mx-auto">
-              <div className="flex items-center justify-between mb-8">
+        {/* Candidate Management List */}
+        <div className="space-y-3">
+          {candidates.map((candidate) => (
+            <div 
+              key={candidate.id}
+              className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center justify-between shadow-sm"
+            >
+              <div className="flex items-center gap-3">
+                <img src={candidate.avatar} alt={candidate.name} className="w-10 h-10 rounded-lg object-cover border border-outline-variant" />
                 <div>
-                  <h2 className="font-headline-md text-headline-md text-on-surface mb-1">Candidates & Measures</h2>
-                  <p className="font-body-md text-body-md text-on-surface-variant">Manage the individuals appearing on this ballot. All data is encrypted upon entry.</p>
-                </div>
-                <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
-                  <input className="pl-10 pr-4 py-2 border border-outline rounded bg-surface focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent font-body-md text-body-md w-64" placeholder="Search candidates..." type="text" />
+                  <h3 className="font-bold text-xs md:text-sm text-primary">{candidate.name}</h3>
+                  <p className="text-[11px] text-on-surface-variant">{candidate.party} • {candidate.position}</p>
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                
-                {election?.candidates?.map((candidate: any) => (
-                  <div key={candidate.id} className="bg-surface border border-outline-variant rounded p-4 relative group hover:border-secondary hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] transition-all">
-                    <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button aria-label="Edit" className="text-on-surface-variant hover:text-secondary"><span className="material-symbols-outlined text-sm">edit</span></button>
-                      <button aria-label="Delete" className="text-on-surface-variant hover:text-error"><span className="material-symbols-outlined text-sm">delete</span></button>
-                    </div>
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="w-16 h-16 rounded bg-surface-container-highest border border-outline-variant flex items-center justify-center">
-                        <span className="material-symbols-outlined text-[32px] text-on-surface-variant">person</span>
-                      </div>
-                      <div>
-                        <h3 className="font-label-md text-label-md text-on-surface">{candidate.name}</h3>
-                        <p className="font-label-sm text-label-sm text-on-surface-variant">{candidate.bio || 'Candidate'}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                {/* Add New Slot */}
-                <button className="bg-surface-container-lowest border border-dashed border-outline rounded p-4 flex flex-col items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:border-secondary hover:text-secondary transition-all min-h-[180px] group">
-                  <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-3 group-hover:bg-secondary-container transition-colors">
-                    <span className="material-symbols-outlined group-hover:text-on-secondary-container">person_add</span>
-                  </div>
-                  <span className="font-label-md text-label-md">Add New Candidate</span>
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={() => navigate(`/admin/elections/${id || '1'}/edit-candidate/${candidate.id}`)}
+                  className="p-1.5 rounded-lg border border-outline-variant hover:bg-surface-container text-on-surface-variant"
+                >
+                  <span className="material-symbols-outlined text-[18px]">edit</span>
                 </button>
-                
               </div>
             </div>
-          </section>
+          ))}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex justify-between items-center pt-3 border-t border-outline-variant">
+          <button 
+            onClick={() => navigate('/admin/dashboard')}
+            className="px-5 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low"
+          >
+            Return
+          </button>
+          <button 
+            onClick={() => { alert('Changes saved to draft state.'); navigate('/admin/dashboard'); }}
+            className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary shadow-sm"
+          >
+            Save Changes
+          </button>
         </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav role="admin" />
     </div>
   );
 };

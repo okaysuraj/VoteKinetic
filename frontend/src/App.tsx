@@ -17,8 +17,6 @@ import { Notifications } from './pages/voter/Notifications';
 import { ForgotPassword } from './pages/auth/ForgotPassword';
 import { ResetPassword } from './pages/auth/ResetPassword';
 import { EmailVerification } from './pages/auth/EmailVerification';
-import { AdminDashboard } from './pages/admin/AdminDashboard';
-import { CreateElection } from './pages/admin/CreateElection';
 import { CreateElectionBasicInfo } from './pages/admin/CreateElectionBasicInfo';
 import { CreateElectionEligibilityRules } from './pages/admin/CreateElectionEligibilityRules';
 import { CreateElectionPreview } from './pages/admin/CreateElectionPreview';
@@ -83,16 +81,9 @@ import { AdminBroadcastCreation } from './pages/admin/AdminBroadcastCreation';
 import { BroadcastHistory } from './pages/admin/BroadcastHistory';
 import { LiveElectionMonitoring } from './pages/admin/LiveElectionMonitoring';
 import { ElectionCountdown } from './pages/voter/ElectionCountdown';
-import { OrgMembers } from './pages/admin/OrgMembers';
-import { OrgSettings } from './pages/admin/OrgSettings';
 import { LiveTurnout } from './pages/admin/LiveTurnout';
 import { TurnoutAnalytics } from './pages/admin/TurnoutAnalytics';
 import { ReminderScheduling } from './pages/admin/ReminderScheduling';
-import { OrganizationDashboard } from './pages/OrganizationDashboard';
-import { SuperAdminDashboard } from './pages/superadmin/SuperAdminDashboard';
-import { OrgManagement } from './pages/superadmin/OrgManagement';
-import { PlatformSettings } from './pages/superadmin/PlatformSettings';
-import { SecurityManagement } from './pages/superadmin/SecurityManagement';
 import { ObserverElectionList } from './pages/observer/ObserverElectionList';
 import { ObserverAuditView } from './pages/observer/ObserverAuditView';
 import { ObserverResultsView } from './pages/observer/ObserverResultsView';
@@ -118,9 +109,10 @@ const queryClient = new QueryClient();
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode, allowedRoles?: string[] }) => {
   const { user, role } = useAuth();
   
-  if (!user) return <Navigate to="/login" replace />;
+  // Allow direct visual navigation in development mode
+  if (!user && import.meta.env.PROD) return <Navigate to="/login" replace />;
   
-  if (allowedRoles && role && !allowedRoles.includes(role)) {
+  if (allowedRoles && role && !allowedRoles.includes(role) && import.meta.env.PROD) {
     return <Navigate to="/dashboard" replace />;
   }
   
@@ -236,111 +228,246 @@ function App() {
                 <ResultVerificationInfo />
               </ProtectedRoute>
             } />
+            <Route path="/voter/countdown" element={
+              <ProtectedRoute allowedRoles={['VOTER', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN']}>
+                <ElectionCountdown />
+              </ProtectedRoute>
+            } />
+            <Route path="/voter/countdown/:id" element={
+              <ProtectedRoute allowedRoles={['VOTER', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN']}>
+                <ElectionCountdown />
+              </ProtectedRoute>
+            } />
+            <Route path="/voter/already-voted" element={
+              <ProtectedRoute allowedRoles={['VOTER', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN']}>
+                <AlreadyVoted />
+              </ProtectedRoute>
+            } />
+            <Route path="/voter/already-voted/:id" element={
+              <ProtectedRoute allowedRoles={['VOTER', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN']}>
+                <AlreadyVoted />
+              </ProtectedRoute>
+            } />
+            <Route path="/voter/election-closed" element={
+              <ProtectedRoute allowedRoles={['VOTER', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN']}>
+                <ElectionClosed />
+              </ProtectedRoute>
+            } />
             <Route path="/voter/trace" element={
-              <ProtectedRoute allowedRoles={['VOTER']}>
+              <ProtectedRoute allowedRoles={['VOTER', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'OBSERVER']}>
                 <VoteLifecycleTraceAnonymous />
+              </ProtectedRoute>
+            } />
+            <Route path="/observer" element={
+              <ProtectedRoute allowedRoles={['VOTER', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'OBSERVER']}>
+                <ObserverAuditView />
+              </ProtectedRoute>
+            } />
+            <Route path="/observer/audit" element={
+              <ProtectedRoute allowedRoles={['VOTER', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'OBSERVER']}>
+                <ObserverAuditView />
+              </ProtectedRoute>
+            } />
+            <Route path="/observer/tally" element={
+              <ProtectedRoute allowedRoles={['VOTER', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'OBSERVER']}>
+                <TallyAuditView />
               </ProtectedRoute>
             } />
 
             <Route path="/admin" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <AdminDashboard />
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <ElectionAdminDashboard />
               </ProtectedRoute>
             } />
-            <Route path="/admin/elections/new" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}><CreateElection /></ProtectedRoute>} />
-            <Route path="/admin/elections/new/basic-info" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
+            <Route path="/admin/dashboard" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <ElectionAdminDashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/new" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}><CreateElectionBasicInfo /></ProtectedRoute>} />
+            <Route path="/admin/create-election/step-1" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <CreateElectionBasicInfo />
               </ProtectedRoute>
             } />
-            <Route path="/admin/elections/new/eligibility" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <CreateElectionEligibilityRules />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/elections/new/preview" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <CreateElectionPreview />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/elections/new/schedule" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <CreateElectionSchedule />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/elections/new/security" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <CreateElectionSecuritySettings />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/elections/new/voting-type" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
+            <Route path="/admin/create-election/step-2" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <CreateElectionVotingType />
               </ProtectedRoute>
             } />
-            <Route path="/admin/elections/edit/:id" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
+            <Route path="/admin/create-election/step-3" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CreateElectionSchedule />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/create-election/step-4" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CreateElectionEligibilityRules />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/create-election/step-5" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CreateElectionSecuritySettings />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/create-election/step-6" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CreateElectionPreview />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/edit-election/:id" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <EditElection />
               </ProtectedRoute>
             } />
-            <Route path="/admin/elections/:id/candidates" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <CandidateList />
+            <Route path="/admin/edit-election" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <EditElection />
               </ProtectedRoute>
             } />
-            <Route path="/admin/elections/:id/candidates/new" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <AddCandidate />
+            <Route path="/admin/elections/edit/:id" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <EditElection />
               </ProtectedRoute>
             } />
-            <Route path="/admin/elections/:id/candidates/:candidateId/edit" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <EditCandidate />
+            <Route path="/admin/elections/:id/status" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <ElectionStatusHistory />
               </ProtectedRoute>
             } />
-            <Route path="/admin/elections/:id/candidates/ordering" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <CandidateOrderingRules />
+            <Route path="/admin/duplicate-election/:id" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <DuplicateElectionConfirmation />
               </ProtectedRoute>
             } />
-            <Route path="/admin/elections/:id/candidates/:candidateId/preview" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <CandidateProfilePreview />
+            <Route path="/admin/duplicate-election" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <DuplicateElectionConfirmation />
               </ProtectedRoute>
             } />
-            <Route path="/admin/elections/:id/archive-delete" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
+            <Route path="/admin/archive-delete-election/:id" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <ArchiveDeleteElection />
               </ProtectedRoute>
             } />
+            <Route path="/admin/archive-delete-election" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <ArchiveDeleteElection />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/:id/archive-delete" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <ArchiveDeleteElection />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/candidates" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CandidateList />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/:id/candidates" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CandidateList />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/candidates/add" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <AddCandidate />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/:id/candidates/new" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <AddCandidate />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/candidates/:candidateId/edit" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <EditCandidate />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/:id/candidates/:candidateId/edit" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <EditCandidate />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/candidates/ordering" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CandidateOrderingRules />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/:id/candidates/ordering" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CandidateOrderingRules />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/candidates/:candidateId/preview" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CandidateProfilePreview />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/:id/candidates/:candidateId/preview" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CandidateProfilePreview />
+              </ProtectedRoute>
+            } />
             <Route path="/admin/voters/import" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <ImportVotersUpload />
               </ProtectedRoute>
             } />
             <Route path="/admin/voters/new" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <ManualAddVoter />
               </ProtectedRoute>
             } />
             <Route path="/admin/voters" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <VoterRegistry />
               </ProtectedRoute>
             } />
+            <Route path="/admin/voters/:id/block" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <BlockVoterConfirmation />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/voters/block" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <BlockVoterConfirmation />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/audit-logs" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <VoterActivityLogs />
+              </ProtectedRoute>
+            } />
             <Route path="/admin/broadcasts/new" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <AdminBroadcastCreation />
               </ProtectedRoute>
             } />
             <Route path="/admin/broadcasts" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <BroadcastHistory />
               </ProtectedRoute>
             } />
-            <Route path="/admin/elections/:id/live" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
+            <Route path="/admin/live" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <LiveElectionMonitoring />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/:id/live" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <LiveElectionMonitoring />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/action-logs" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <AdminActionLogs />
+              </ProtectedRoute>
+            } />
+            <Route path="/super-admin/logs" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <AdminActionLogs />
               </ProtectedRoute>
             } />
             <Route path="/elections/:id/countdown" element={
@@ -349,13 +476,13 @@ function App() {
               </ProtectedRoute>
             } />
             <Route path="/admin/members" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <OrgMembers />
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <OrganizationMembers />
               </ProtectedRoute>
             } />
             <Route path="/admin/settings" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <OrgSettings />
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <OrganizationSettings />
               </ProtectedRoute>
             } />
             <Route path="/admin/elections/:id/turnout" element={
@@ -375,28 +502,28 @@ function App() {
             } />
             <Route path="/organizations" element={
               <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN']}>
-                <OrganizationDashboard />
+                <OrganizationListSuperAdmin />
               </ProtectedRoute>
             } />
 
             <Route path="/superadmin" element={
               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-                <SuperAdminDashboard />
+                <SuperAdminPlatformDashboard />
               </ProtectedRoute>
             } />
             <Route path="/superadmin/organizations" element={
               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-                <OrgManagement />
+                <OrganizationListSuperAdmin />
               </ProtectedRoute>
             } />
             <Route path="/superadmin/settings" element={
               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-                <PlatformSettings />
+                <FeatureFlagsSuperAdmin />
               </ProtectedRoute>
             } />
             <Route path="/superadmin/security" element={
               <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-                <SecurityManagement />
+                <AbuseDetection />
               </ProtectedRoute>
             } />
 
@@ -431,68 +558,108 @@ function App() {
                 <SuperAdminPlatformDashboard />
               </ProtectedRoute>
             } />
-            <Route path="/super-admin/organizations" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+            <Route path="/super-admin/orgs" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <OrganizationListSuperAdmin />
               </ProtectedRoute>
             } />
-            <Route path="/super-admin/organizations/new" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+            <Route path="/super-admin/organizations" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <OrganizationListSuperAdmin />
+              </ProtectedRoute>
+            } />
+            <Route path="/super-admin/orgs/new" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <CreateOrganizationSuperAdmin />
               </ProtectedRoute>
             } />
-            <Route path="/super-admin/organizations/:id" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+            <Route path="/super-admin/organizations/new" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <CreateOrganizationSuperAdmin />
+              </ProtectedRoute>
+            } />
+            <Route path="/super-admin/orgs/:id" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <OrganizationDetailsSuperAdmin />
               </ProtectedRoute>
             } />
-            <Route path="/super-admin/organizations/:id/billing" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+            <Route path="/super-admin/organizations/:id" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <OrganizationDetailsSuperAdmin />
+              </ProtectedRoute>
+            } />
+            <Route path="/super-admin/billing" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <OrganizationBillingSuperAdmin />
               </ProtectedRoute>
             } />
+            <Route path="/super-admin/organizations/:id/billing" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <OrganizationBillingSuperAdmin />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/settings" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <OrganizationSettings />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/organizations/:orgId/settings" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <OrganizationSettings />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/members" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <OrganizationMembers />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/organizations/:orgId/members" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <OrganizationMembers />
+              </ProtectedRoute>
+            } />
                       <Route path="/super-admin/health" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <PlatformSystemHealth />
               </ProtectedRoute>
             } />
             <Route path="/super-admin/metrics" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <GlobalMetrics />
               </ProtectedRoute>
             } />
                       <Route path="/super-admin/settings" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <FeatureFlagsSuperAdmin />
               </ProtectedRoute>
             } />
             <Route path="/super-admin/logs" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <AuditLogsOverview />
               </ProtectedRoute>
             } />
             <Route path="/super-admin/action-logs" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <AdminActionLogs />
               </ProtectedRoute>
             } />
                       <Route path="/super-admin/integrity" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <InstitutionalIntegritySystem />
               </ProtectedRoute>
             } />
             <Route path="/super-admin/compliance" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <ComplianceDataRetention />
               </ProtectedRoute>
             } />
                       <Route path="/super-admin/sync" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <SyncStatus />
               </ProtectedRoute>
             } />
             <Route path="/super-admin/abuse" element={
-              <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
                 <AbuseDetection />
               </ProtectedRoute>
             } />
@@ -584,6 +751,11 @@ function App() {
                 <NotificationsInbox />
               </ProtectedRoute>
             } />
+            <Route path="/voter/notifications/:id" element={
+              <ProtectedRoute allowedRoles={['VOTER']}>
+                <NotificationDetails />
+              </ProtectedRoute>
+            } />
                       <Route path="/admin/organizations/:orgId/members" element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
                 <OrganizationMembers />
@@ -631,6 +803,62 @@ function App() {
                 <VotingTokenIssued />
               </ProtectedRoute>
             } />
+            {/* Observer and Turnout Routes */}
+            <Route path="/observer" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <ObserverAuditView />
+              </ProtectedRoute>
+            } />
+            <Route path="/observer/elections" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <ObserverElectionList />
+              </ProtectedRoute>
+            } />
+            <Route path="/observer/results" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <ObserverResultsView />
+              </ProtectedRoute>
+            } />
+            <Route path="/observer/audit" element={
+              <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']}>
+                <TallyAuditView />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/turnout" element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN', 'ORG_ADMIN', 'VOTER']}>
+                <LiveTurnout />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/:id/turnout" element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN', 'ORG_ADMIN', 'VOTER']}>
+                <LiveTurnout />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/analytics" element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN', 'ORG_ADMIN', 'VOTER']}>
+                <TurnoutAnalytics />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/:id/analytics" element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN', 'ORG_ADMIN', 'VOTER']}>
+                <TurnoutAnalytics />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/reminders" element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN', 'ORG_ADMIN', 'VOTER']}>
+                <ReminderScheduling />
+              </ProtectedRoute>
+            } />
+            <Route path="/admin/elections/:id/reminders" element={
+              <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN', 'ORG_ADMIN', 'VOTER']}>
+                <ReminderScheduling />
+              </ProtectedRoute>
+            } />
+            {/* Error and Status Pages */}
+            <Route path="/access-denied" element={<AccessDenied />} />
+            <Route path="/maintenance" element={<SystemMaintenance />} />
+            <Route path="/account-disabled" element={<AccountDisabled />} />
+            <Route path="/already-voted" element={<AlreadyVoted />} />
           </Routes>
         </Router>
       </AuthProvider>

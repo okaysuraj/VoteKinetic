@@ -4,10 +4,12 @@ import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth, UserRole } from './src/context/AuthContext';
 import { LoginScreen } from './src/screens/auth/LoginScreen';
 import { VoterDashboardScreen } from './src/screens/voter/VoterDashboardScreen';
 import { ActivityIndicator, View, Text } from 'react-native';
+import { useBrutalistFonts, CIVIC_TOKENS } from './src/fonts/loadFonts';
 
 const queryClient = new QueryClient();
 
@@ -185,9 +187,12 @@ const AppNavigator = () => {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0a0a0a' }}>
-        <ActivityIndicator size="large" color="#3b82f6" />
-        <Text style={{ color: '#6b7280', marginTop: 12, fontSize: 14 }}>Verifying identity...</Text>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: CIVIC_TOKENS.canvas }}>
+        <View style={{ width: 48, height: 48, backgroundColor: CIVIC_TOKENS.ink, alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+          <Text style={{ fontFamily: 'SpaceGrotesk-Bold', fontSize: 18, color: CIVIC_TOKENS.paper }}>VK</Text>
+        </View>
+        <ActivityIndicator size="small" color={CIVIC_TOKENS.ink} />
+        <Text style={{ fontFamily: 'SpaceMono', color: CIVIC_TOKENS.inkMuted, marginTop: 12, fontSize: 11, textTransform: 'uppercase', letterSpacing: 2 }}>Verifying identity...</Text>
       </View>
     );
   }
@@ -301,12 +306,26 @@ const AppNavigator = () => {
 };
 
 export default function App() {
+  const { fontsLoaded, fontError } = useBrutalistFonts();
+
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: CIVIC_TOKENS.canvas }}>
+        <View style={{ width: 56, height: 56, backgroundColor: CIVIC_TOKENS.ink, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 20, color: CIVIC_TOKENS.paper, fontWeight: '700' }}>VK</Text>
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <AppNavigator />
-        <StatusBar style="light" />
-      </AuthProvider>
-    </QueryClientProvider>
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <AppNavigator />
+          <StatusBar style="dark" />
+        </AuthProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }

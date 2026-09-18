@@ -1,20 +1,24 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, Plus, Edit2, ListOrdered, UserCheck, ShieldAlert, Save } from 'lucide-react';
 
-export const EditElection = () => {
+export const EditElection: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const [activeTab, setActiveTab] = useState<'Candidates' | 'Settings'>('Candidates');
 
   const candidates = [
     {
       id: 'c1',
       name: 'Dr. Elena Sterling',
-      party: 'Independent',
+      party: 'Independent Civic Coalition',
       position: 'City Council - District 4',
-      status: 'Verified',
+      status: 'verified' as const,
       avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200'
     },
     {
@@ -22,90 +26,151 @@ export const EditElection = () => {
       name: 'Marcus Thorne',
       party: 'Progressive Alliance',
       position: 'City Council - District 4',
-      status: 'Verified',
+      status: 'verified' as const,
       avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200'
     }
   ];
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop Header */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/admin/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-primary">Edit Election Config</h1>
-            <p className="text-xs text-on-surface-variant">ID: #{id || 'REF-24-001'} • Status: Scheduled</p>
-          </div>
-          <button 
-            onClick={() => navigate(`/admin/elections/${id || '1'}/add-candidate`)}
-            className="px-4 py-2 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary flex items-center gap-1.5 shadow-sm"
+      <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to="/admin/dashboard"
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
           >
-            <span className="material-symbols-outlined text-[16px]">add</span>
-            <span>Add Candidate</span>
-          </button>
+            <ArrowLeft size={14} />
+            <span>Return to Admin Console</span>
+          </Link>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="text-ink-muted">DOCKET REF:</span>
+            <span className="bg-ink text-paper px-2 py-0.5 font-bold">#{id || 'EL-2026-004'}</span>
+          </div>
         </div>
 
-        {/* Candidate Management List */}
-        <div className="space-y-3">
-          {candidates.map((candidate) => (
-            <div 
-              key={candidate.id}
-              className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center justify-between shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <img src={candidate.avatar} alt={candidate.name} className="w-10 h-10 rounded-lg object-cover border border-outline-variant" />
-                <div>
-                  <h3 className="font-bold text-xs md:text-sm text-primary">{candidate.name}</h3>
-                  <p className="text-[11px] text-on-surface-variant">{candidate.party} • {candidate.position}</p>
-                </div>
+        {/* Edit Card */}
+        <CivicCard
+          headerPrefix="// DOCKET MAINTENANCE & SLATE"
+          title="ELECTORAL CONFIGURATION REVISION"
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                  Candidate Slate & Parameters
+                </h2>
+                <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                  Revise verified candidates, ordering algorithms, and docket metadata prior to poll opening.
+                </p>
               </div>
               <div className="flex items-center gap-2">
-                <button 
-                  onClick={() => navigate(`/admin/elections/${id || '1'}/edit-candidate/${candidate.id}`)}
-                  className="p-1.5 rounded-lg border border-outline-variant hover:bg-surface-container text-on-surface-variant"
+                <BrutalistButton
+                  type="button"
+                  variant="outline"
+                  onClick={() => navigate(`/admin/elections/${id || '1'}/ordering`)}
+                  icon={<ListOrdered size={14} />}
                 >
-                  <span className="material-symbols-outlined text-[18px]">edit</span>
-                </button>
+                  ORDERING
+                </BrutalistButton>
+                <BrutalistButton
+                  type="button"
+                  variant="primary"
+                  onClick={() => navigate(`/admin/elections/${id || '1'}/add-candidate`)}
+                  icon={<Plus size={14} />}
+                >
+                  ADD CANDIDATE
+                </BrutalistButton>
               </div>
             </div>
-          ))}
-        </div>
 
-        {/* Action Buttons */}
-        <div className="flex justify-between items-center pt-3 border-t border-outline-variant">
-          <button 
-            onClick={() => navigate('/admin/dashboard')}
-            className="px-5 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low"
-          >
-            Return
-          </button>
-          <button 
-            onClick={() => { alert('Changes saved to draft state.'); navigate('/admin/dashboard'); }}
-            className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary shadow-sm"
-          >
-            Save Changes
-          </button>
-        </div>
+            {/* Candidate Punch-cards */}
+            <div className="space-y-3">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink block">
+                Official Certified Candidates ({candidates.length})
+              </span>
+
+              {candidates.map((candidate, idx) => (
+                <div
+                  key={candidate.id}
+                  className="border-2 border-ink p-4 bg-paper flex items-center justify-between shadow-brutal-sm hover:translate-x-0.5 transition-transform"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-8 h-8 bg-ink text-paper font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">
+                      #{idx + 1}
+                    </div>
+                    <img
+                      src={candidate.avatar}
+                      alt={candidate.name}
+                      className="w-12 h-12 border-2 border-ink object-cover"
+                    />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-display font-extrabold text-sm md:text-base text-ink uppercase">
+                          {candidate.name}
+                        </h3>
+                        <StatusStamp status={candidate.status} label="CERTIFIED" />
+                      </div>
+                      <p className="font-mono text-xs text-ink-secondary mt-0.5">
+                        {candidate.party} • {candidate.position}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <BrutalistButton
+                      type="button"
+                      variant="outline"
+                      onClick={() => navigate(`/admin/elections/${id || '1'}/edit-candidate/${candidate.id}`)}
+                      icon={<Edit2 size={13} />}
+                    >
+                      EDIT
+                    </BrutalistButton>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Warning Callout */}
+            <div className="bg-canvas border-2 border-ink p-4 flex items-start gap-3 text-xs">
+              <ShieldAlert size={18} className="text-ink flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-mono font-bold uppercase text-ink">Pre-Genesis Revision Gate</span>
+                <p className="font-sans text-ink-secondary">
+                  Modifications made here will update the local draft contract. Once the genesis block countdown expires, all candidate metadata is mathematically locked.
+                </p>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/admin/dashboard')}
+                icon={<ArrowLeft size={16} />}
+              >
+                DISCARD / RETURN
+              </BrutalistButton>
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  navigate('/admin/dashboard');
+                }}
+                icon={<Save size={16} />}
+              >
+                SAVE DOCKET REVISION
+              </BrutalistButton>
+            </div>
+          </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

@@ -1,108 +1,212 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
-import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { 
+  Flag, 
+  ShieldCheck, 
+  ArrowLeft, 
+  CheckCircle2, 
+  Lock, 
+  Fingerprint, 
+  Layers, 
+  Cpu,
+  Save,
+  Zap
+} from 'lucide-react';
 
-export const FeatureFlagsSuperAdmin = () => {
+export const FeatureFlagsSuperAdmin: React.FC = () => {
   const navigate = useNavigate();
+  const [saved, setSaved] = useState(false);
 
   const [flags, setFlags] = useState({
     biometric: true,
     zkp: true,
     offlineQueue: true,
-    quantumCipher: false
+    quantumCipher: false,
+    latinSquareShuffle: true,
+    strictNullifierCheck: true
   });
 
   const toggleFlag = (key: keyof typeof flags) => {
     setFlags(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const handleSave = () => {
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
+  };
+
+  const flagConfigs = [
+    {
+      key: 'biometric' as const,
+      title: 'Biometric Hardware Enclave (WebAuthn)',
+      desc: 'Enforce FIPS 140-3 biometric passkey challenge on ballot submission across all tenants.',
+      impact: 'CRITICAL SECURITY'
+    },
+    {
+      key: 'zkp' as const,
+      title: 'Zero-Knowledge Groth16 Batch Proofs',
+      desc: 'Verify cryptographic zero-knowledge polynomial proofs before sealing blocks to ledger.',
+      impact: 'CONSENSUS INTEGRITY'
+    },
+    {
+      key: 'offlineQueue' as const,
+      title: 'Decentralized Offline Vote Queue',
+      desc: 'Allow voters in low-connectivity areas to cache encrypted ballots in client hardware storage.',
+      impact: 'VOTER ACCESSIBILITY'
+    },
+    {
+      key: 'quantumCipher' as const,
+      title: 'NIST Post-Quantum Kyber-1024 Cipher',
+      desc: 'Migrate active session keys from standard RSA-4096 to post-quantum lattice-based encryption.',
+      impact: 'FUTURE DEFENSE'
+    },
+    {
+      key: 'latinSquareShuffle' as const,
+      title: 'Latin-Square Candidate Randomization',
+      desc: 'Dynamically reorder ballot candidates per voter to eliminate alphabetical primacy bias.',
+      impact: 'BALLOT FAIRNESS'
+    },
+    {
+      key: 'strictNullifierCheck' as const,
+      title: 'Strict Cryptographic Nullifier Verification',
+      desc: 'Immediate discard of duplicate nullifiers without exposing voter serial numbers.',
+      impact: 'DOUBLE-VOTE DETERRENCE'
+    }
+  ];
+
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/super-admin')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/super-admin')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Global Feature Flags</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Real-time toggles affecting all connected institutional tenant nodes.
-          </p>
+      <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Breadcrumb */}
+        <div className="flex items-center gap-2 font-mono text-xs text-ink-muted">
+          <Link to="/super-admin" className="hover:text-ink hover:underline">
+            PLATFORM
+          </Link>
+          <span>/</span>
+          <span className="font-bold text-ink uppercase">
+            GLOBAL FEATURE FLAGS
+          </span>
         </div>
 
-        {/* Feature Flag Cards */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs md:text-sm font-bold text-primary">Biometric Hardware Authentication</p>
-              <p className="text-[11px] text-on-surface-variant">Enforce WebAuthn passkey requirements across all voter portals</p>
+        {/* Masthead Banner */}
+        <section className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <StatusStamp status="live" label="REAL-TIME PROPAGATION" size="sm" />
+                <span className="font-mono text-xs text-ink-muted uppercase">
+                  // IMMEDIATE PROTOCOL SWITCHES
+                </span>
+              </div>
+              <h1 className="font-display font-extrabold text-2xl md:text-3xl uppercase tracking-tight text-ink">
+                GLOBAL FEATURE FLAGS
+              </h1>
+              <p className="font-sans text-xs md:text-sm text-ink-secondary max-w-xl leading-relaxed">
+                Platform-level operational toggles affecting all connected institutional tenant nodes and voter portal deployments.
+              </p>
             </div>
-            <button 
-              onClick={() => toggleFlag('biometric')}
-              className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${flags.biometric ? 'bg-primary' : 'bg-surface-container-highest'}`}
-            >
-              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${flags.biometric ? 'translate-x-5' : 'translate-x-0'}`}></div>
-            </button>
+
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <BrutalistButton 
+                variant="primary" 
+                size="md"
+                onClick={handleSave}
+              >
+                <Save className="w-4 h-4 mr-1.5" />
+                {saved ? 'POLICIES COMMITTED' : 'Commit Flags'}
+              </BrutalistButton>
+              <Link to="/super-admin">
+                <BrutalistButton variant="secondary" size="md">
+                  <ArrowLeft className="w-4 h-4 mr-1.5" />
+                  Root Console
+                </BrutalistButton>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Flags Control Matrix */}
+        <div className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8 space-y-6">
+          <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+            <h2 className="font-display font-bold text-base uppercase text-ink flex items-center gap-2">
+              <Flag className="w-4 h-4" />
+              Active System Capabilities
+            </h2>
+            <span className="font-mono text-xs text-ink-muted">
+              6 ARCHITECTURAL SWITCHES
+            </span>
           </div>
 
-          <div className="flex items-center justify-between border-t border-outline-variant/40 pt-3">
-            <div>
-              <p className="text-xs md:text-sm font-bold text-primary">Groth16 Zero-Knowledge Verification</p>
-              <p className="text-[11px] text-on-surface-variant">Require mathematical proof validation before ledger commitment</p>
-            </div>
-            <button 
-              onClick={() => toggleFlag('zkp')}
-              className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${flags.zkp ? 'bg-primary' : 'bg-surface-container-highest'}`}
-            >
-              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${flags.zkp ? 'translate-x-5' : 'translate-x-0'}`}></div>
-            </button>
+          <div className="space-y-4">
+            {flagConfigs.map((flag) => {
+              const active = flags[flag.key];
+              return (
+                <div 
+                  key={flag.key}
+                  className="bg-canvas border-2 border-ink p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-display font-bold text-sm text-ink uppercase">
+                        {flag.title}
+                      </span>
+                      <span className="px-2 py-0.5 font-mono text-[9px] font-bold bg-canvas border border-ink/40 text-ink-muted uppercase">
+                        {flag.impact}
+                      </span>
+                    </div>
+                    <p className="font-sans text-xs text-ink-secondary max-w-lg">
+                      {flag.desc}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                    <span className="font-mono text-xs font-bold text-ink">
+                      {active ? 'ACTIVE' : 'DISABLED'}
+                    </span>
+                    <button 
+                      type="button"
+                      onClick={() => toggleFlag(flag.key)}
+                      className={`w-12 h-6 border-2 border-ink relative transition-colors ${
+                        active ? 'bg-ink' : 'bg-paper'
+                      }`}
+                    >
+                      <div 
+                        className={`w-4 h-4 border border-ink transition-transform ${
+                          active ? 'bg-paper translate-x-6' : 'bg-ink translate-x-0.5'
+                        }`} 
+                      />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="flex items-center justify-between border-t border-outline-variant/40 pt-3">
-            <div>
-              <p className="text-xs md:text-sm font-bold text-primary">Offline Ballot Queue Support</p>
-              <p className="text-[11px] text-on-surface-variant">Allow encrypted client-side ballot storage when network is dropped</p>
-            </div>
-            <button 
-              onClick={() => toggleFlag('offlineQueue')}
-              className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${flags.offlineQueue ? 'bg-primary' : 'bg-surface-container-highest'}`}
+          {/* Commit Footer */}
+          <div className="pt-4 border-t-2 border-ink flex flex-col sm:flex-row items-center justify-between gap-4">
+            <span className="font-mono text-xs text-ink-secondary">
+              // Modifying flags broadcasts signed state updates to all consensus validator nodes.
+            </span>
+            <BrutalistButton 
+              variant="primary" 
+              size="md"
+              onClick={handleSave}
             >
-              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${flags.offlineQueue ? 'translate-x-5' : 'translate-x-0'}`}></div>
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between border-t border-outline-variant/40 pt-3">
-            <div>
-              <p className="text-xs md:text-sm font-bold text-primary">Kyber-1024 Post-Quantum Encryption (Beta)</p>
-              <p className="text-[11px] text-on-surface-variant">Activate experimental quantum-resistant lattice cryptography</p>
-            </div>
-            <button 
-              onClick={() => toggleFlag('quantumCipher')}
-              className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${flags.quantumCipher ? 'bg-primary' : 'bg-surface-container-highest'}`}
-            >
-              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${flags.quantumCipher ? 'translate-x-5' : 'translate-x-0'}`}></div>
-            </button>
+              <Save className="w-4 h-4 mr-1.5" />
+              {saved ? 'POLICIES COMMITTED' : 'Commit Flags'}
+            </BrutalistButton>
           </div>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNav role="super-admin" />
+      <CivicFooter />
     </div>
   );
 };

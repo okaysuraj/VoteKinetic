@@ -1,14 +1,21 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { useNavigate, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowRight, ArrowLeft, Calendar, Clock, Globe, ShieldAlert, X } from 'lucide-react';
 
-export const CreateElectionSchedule = () => {
+export const CreateElectionSchedule: React.FC = () => {
   const navigate = useNavigate();
-  const [startDate, setStartDate] = useState('2024-11-05');
+  const [startDate, setStartDate] = useState('2026-11-05');
   const [startTime, setStartTime] = useState('08:00');
-  const [endDate, setEndDate] = useState('2024-11-06');
+  const [endDate, setEndDate] = useState('2026-11-06');
   const [endTime, setEndTime] = useState('20:00');
+  const [timezone, setTimezone] = useState('UTC');
+  const [allowEarlyVoting, setAllowEarlyVoting] = useState(false);
 
   const handleNext = (e: React.FormEvent) => {
     e.preventDefault();
@@ -16,104 +23,189 @@ export const CreateElectionSchedule = () => {
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'close', onClick: () => navigate('/admin/dashboard') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/admin/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-10 flex flex-col gap-6 mobile-page">
+      <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
         {/* Step Header */}
-        <div>
-          <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider text-on-surface-variant mb-1">
-            <span className="text-secondary">STEP 3 OF 6</span>
-            <span>Timeline & Schedule</span>
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="bg-ink text-paper px-2.5 py-1 font-bold">
+              STEP 03 / 06
+            </span>
+            <span className="font-bold text-ink uppercase">
+              TEMPORAL VOTING WINDOW
+            </span>
           </div>
-
-          <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden mb-4">
-            <div className="bg-primary h-full w-1/2 rounded-full"></div>
-          </div>
-
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Timeline Configuration</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Define the exact cryptographic window for ballot acceptance.
-          </p>
+          <Link to="/admin/dashboard" className="font-mono text-xs text-ink-muted hover:text-ink flex items-center gap-1">
+            <X size={14} />
+            <span>Cancel</span>
+          </Link>
         </div>
 
-        {/* Schedule Form */}
-        <form onSubmit={handleNext} className="space-y-4">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-4">
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-primary">Start Date & Time</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input 
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-white border border-outline-variant rounded-lg text-xs font-mono text-primary"
-                />
-                <input 
-                  type="time"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-white border border-outline-variant rounded-lg text-xs font-mono text-primary"
-                />
+        {/* Schedule Card */}
+        <CivicCard
+          headerPrefix="// PROTOCOL WINDOW TIMELINE"
+          title="BALLOT ACCEPTANCE TIMELINE"
+          shadow="lg"
+        >
+          <form onSubmit={handleNext} className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4">
+              <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                Cryptographic Schedule
+              </h2>
+              <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                Define the immutable UTC timestamps during which cryptographic blinded ballots will be accepted by consensus nodes.
+              </p>
+            </div>
+
+            {/* Timezone Selector */}
+            <div className="bg-canvas border-2 border-ink p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="font-mono text-xs font-bold text-ink flex items-center gap-1.5 uppercase">
+                  <Globe size={14} />
+                  Reference Authority Timezone
+                </label>
+                <StatusStamp status="verified" label="SYNCHRONIZED" />
+              </div>
+              <select
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+                className="w-full bg-paper border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-bone transition-colors"
+              >
+                <option value="UTC">UTC (Coordinated Universal Time) — Recommended</option>
+                <option value="America/New_York">EST / EDT (US Eastern Time)</option>
+                <option value="America/Chicago">CST / CDT (US Central Time)</option>
+                <option value="America/Los_Angeles">PST / PDT (US Pacific Time)</option>
+                <option value="Europe/London">GMT / BST (British Standard Time)</option>
+                <option value="Asia/Tokyo">JST (Japan Standard Time)</option>
+              </select>
+            </div>
+
+            {/* Start Window */}
+            <div className="border-2 border-ink p-5 bg-paper space-y-3">
+              <div className="flex items-center gap-2 border-b border-ink/20 pb-2">
+                <Calendar size={16} className="text-ink" />
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
+                  Polls Opening (Genesis Block Window)
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="font-mono text-[11px] font-bold text-ink-muted uppercase">Genesis Date</label>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-mono text-[11px] font-bold text-ink-muted uppercase flex items-center gap-1">
+                    <Clock size={12} /> Opening Time ({timezone})
+                  </label>
+                  <input
+                    type="time"
+                    value={startTime}
+                    onChange={(e) => setStartTime(e.target.value)}
+                    className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+                    required
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="space-y-2 border-t border-outline-variant/40 pt-3">
-              <label className="text-xs font-bold text-primary">End Date & Time</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input 
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-white border border-outline-variant rounded-lg text-xs font-mono text-primary"
-                />
-                <input 
-                  type="time"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-white border border-outline-variant rounded-lg text-xs font-mono text-primary"
-                />
+            {/* End Window */}
+            <div className="border-2 border-ink p-5 bg-paper space-y-3">
+              <div className="flex items-center gap-2 border-b border-ink/20 pb-2">
+                <Calendar size={16} className="text-ink" />
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
+                  Polls Closing (Tally Ledger Seal)
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="font-mono text-[11px] font-bold text-ink-muted uppercase">Final Date</label>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-mono text-[11px] font-bold text-ink-muted uppercase flex items-center gap-1">
+                    <Clock size={12} /> Seal Time ({timezone})
+                  </label>
+                  <input
+                    type="time"
+                    value={endTime}
+                    onChange={(e) => setEndTime(e.target.value)}
+                    className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+                    required
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Bottom Buttons */}
-          <div className="flex justify-between items-center pt-2">
-            <button 
-              type="button" 
-              onClick={() => navigate('/admin/create-election/step-2')}
-              className="px-5 py-2.5 border border-outline-variant bg-white text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low transition-colors"
+            {/* Early Voting Attestation */}
+            <div
+              onClick={() => setAllowEarlyVoting(!allowEarlyVoting)}
+              className={`border-2 border-ink p-4 flex items-start gap-3 cursor-pointer transition-colors ${
+                allowEarlyVoting ? 'bg-paper' : 'bg-canvas'
+              }`}
             >
-              Back
-            </button>
-            <button 
-              type="submit" 
-              className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary active:scale-95 transition-all flex items-center gap-1.5 shadow-sm"
-            >
-              <span>Next: Eligibility</span>
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-            </button>
-          </div>
-        </form>
+              <div className={`w-5 h-5 border-2 border-ink flex items-center justify-center mt-0.5 ${
+                allowEarlyVoting ? 'bg-ink text-paper' : 'bg-paper'
+              }`}>
+                {allowEarlyVoting && <span className="text-xs font-bold">✓</span>}
+              </div>
+              <div>
+                <p className="font-mono text-xs font-bold uppercase text-ink">
+                  Enable Pre-Consensus Early Balloting Buffer
+                </p>
+                <p className="font-sans text-xs text-ink-secondary mt-0.5">
+                  Allows authenticated electors to queue zero-knowledge encrypted ballots 48 hours prior to genesis block window.
+                </p>
+              </div>
+            </div>
+
+            {/* Protocol Warning */}
+            <div className="bg-canvas border-2 border-ink p-4 flex items-start gap-3 text-xs">
+              <ShieldAlert size={18} className="text-ink flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-mono font-bold uppercase text-ink">Temporal Immutability Principle</span>
+                <p className="font-sans text-ink-secondary">
+                  Once consensus nodes ratify the election manifest at genesis block, schedule alterations require multi-signature quorum consensus by all governing trustees.
+                </p>
+              </div>
+            </div>
+
+            {/* Stepper Navigation */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/admin/create-election/step-2')}
+                icon={<ArrowLeft size={16} />}
+              >
+                BACK: VOTING TYPE
+              </BrutalistButton>
+              <BrutalistButton
+                type="submit"
+                variant="primary"
+                icon={<ArrowRight size={16} />}
+              >
+                PROCEED: ELIGIBILITY MATRIX
+              </BrutalistButton>
+            </div>
+          </form>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

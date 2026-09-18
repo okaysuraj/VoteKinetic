@@ -1,9 +1,16 @@
 import React, { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { MailCheck, ArrowRight, ShieldCheck, RefreshCw, AlertTriangle } from 'lucide-react';
 
-export const EmailVerification = () => {
+export const EmailVerification: React.FC = () => {
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const [isVerifying, setIsVerifying] = useState(false);
+  const [error, setError] = useState('');
   const inputRefs = [
     useRef<HTMLInputElement>(null),
     useRef<HTMLInputElement>(null),
@@ -17,7 +24,7 @@ export const EmailVerification = () => {
   const handleInput = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     const value = e.target.value.replace(/[^0-9]/g, '');
     const newCode = [...code];
-    newCode[index] = value;
+    newCode[index] = value ? value.slice(-1) : '';
     setCode(newCode);
     
     if (value && index < 5) {
@@ -35,120 +42,98 @@ export const EmailVerification = () => {
     const fullCode = code.join('');
     if (fullCode.length === 6) {
       setIsVerifying(true);
+      setError('');
       setTimeout(() => {
-        navigate('/login');
+        navigate('/verification');
       }, 1000);
     } else {
-      alert('Please enter the full 6-digit code.');
+      setError('Please input the complete 6-digit authentication token.');
     }
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col">
-      {/* TopAppBar */}
-      <header className="w-full top-0 sticky bg-surface border-b border-outline-variant z-50">
-        <div className="flex items-center justify-between px-4 md:px-margin-desktop py-4 max-w-container-max mx-auto">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-            <span className="material-symbols-outlined text-primary text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-            <h1 className="font-headline-md text-headline-md font-bold tracking-tight text-primary">VOTEKINETIC</h1>
-          </div>
-          <button className="p-2 transition-colors hover:bg-surface-container-high active:scale-95 duration-100 rounded-full text-on-surface-variant">
-            <span className="material-symbols-outlined">help_outline</span>
-          </button>
-        </div>
-      </header>
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper">
+      <CivicHeader />
 
-      {/* Main Content */}
-      <main className="flex-grow flex flex-col items-center justify-center px-4 py-8 md:py-stack-lg">
-        <div className="max-w-[480px] w-full">
-          {/* Institutional Minimalism Card */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-10 flex flex-col items-center text-center shadow-sm">
-            {/* Verification Animation/Icon Container */}
-            <div className="mb-6 relative w-20 h-20 md:w-24 md:h-24 flex items-center justify-center bg-secondary-container/20 rounded-full text-secondary">
-              <span className="material-symbols-outlined text-4xl md:text-5xl">mark_email_read</span>
+      <main className="flex-grow flex items-center justify-center px-4 py-12 md:py-16">
+        <div className="w-full max-w-md flex flex-col gap-6">
+          {/* Header Title Banner */}
+          <div className="text-left space-y-2">
+            <div className="flex items-center gap-2">
+              <StatusStamp status="pending" label="ATTESTATION CHALLENGE" size="sm" />
+              <span className="font-mono text-[11px] text-ink-muted uppercase">PROTOCOL VER-EMAIL</span>
             </div>
-            
-            <h2 className="text-2xl md:text-3xl font-bold text-primary mb-2">Check your inbox</h2>
-            <p className="text-xs md:text-sm text-on-surface-variant max-w-sm mb-6 leading-relaxed">
-              We have sent a 6-digit verification code to <span className="font-semibold text-on-surface">j.doe@example.gov</span>. Please enter the code below to secure your identity.
+            <h1 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-ink">
+              ELECTOR VERIFICATION
+            </h1>
+            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+              Enter the 6-digit cryptographic verification code dispatched to your institutional address.
             </p>
-
-            {/* 6-Digit Code Input Group */}
-            <div className="flex items-center gap-1.5 md:gap-2 mb-6">
-              {code.slice(0, 3).map((digit, i) => (
-                <input
-                  key={i}
-                  ref={inputRefs[i]}
-                  aria-label={`Digit ${i + 1}`}
-                  className="w-11 h-13 md:w-12 md:h-14 text-center border border-outline-variant text-xl md:text-2xl font-bold rounded-lg focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all bg-surface outline-none"
-                  maxLength={1}
-                  type="text"
-                  value={digit}
-                  onChange={(e) => handleInput(e, i)}
-                  onKeyDown={(e) => handleKeyDown(e, i)}
-                />
-              ))}
-              <span className="text-outline-variant font-bold px-0.5">—</span>
-              {code.slice(3, 6).map((digit, i) => (
-                <input
-                  key={i + 3}
-                  ref={inputRefs[i + 3]}
-                  aria-label={`Digit ${i + 4}`}
-                  className="w-11 h-13 md:w-12 md:h-14 text-center border border-outline-variant text-xl md:text-2xl font-bold rounded-lg focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all bg-surface outline-none"
-                  maxLength={1}
-                  type="text"
-                  value={digit}
-                  onChange={(e) => handleInput(e, i + 3)}
-                  onKeyDown={(e) => handleKeyDown(e, i + 3)}
-                />
-              ))}
-            </div>
-
-            <button 
-              onClick={handleVerify}
-              disabled={isVerifying}
-              className="w-full h-12 bg-primary text-on-primary font-label-md text-sm md:text-base rounded-lg hover:bg-secondary active:scale-[0.98] transition-all mb-4 flex items-center justify-center gap-2 shadow-md"
-            >
-              {isVerifying ? 'Verifying Hash...' : 'Verify Identity'}
-              <span className="material-symbols-outlined text-sm">lock</span>
-            </button>
-
-            <div className="flex flex-col items-center gap-1">
-              <p className="text-xs text-on-surface-variant">Didn't receive the email?</p>
-              <button className="text-xs md:text-sm font-semibold text-secondary hover:underline transition-all flex items-center gap-1 group">
-                <span className="material-symbols-outlined text-base group-hover:rotate-45 transition-transform">autorenew</span>
-                Resend Code
-              </button>
-            </div>
           </div>
 
-          {/* Security Footnote */}
-          <div className="mt-6 flex items-center justify-center gap-4 text-on-surface-variant opacity-70">
-            <div className="flex items-center gap-1 border-r border-outline-variant pr-4">
-              <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>security</span>
-              <span className="text-xs">256-bit Encrypted</span>
+          {/* Civic Card */}
+          <CivicCard
+            headerPrefix="// TOKEN VERIFICATION"
+            title="CHALLENGE RESPONSE"
+            shadow="lg"
+            className="w-full text-center"
+          >
+            <div className="space-y-6">
+              <p className="font-mono text-xs text-ink-secondary">
+                INPUT 6-DIGIT SINGLE-USE PIN (EXPIRES IN 10:00):
+              </p>
+
+              {/* 6 Mechanical Code Cylinders */}
+              <div className="flex justify-center gap-2 sm:gap-3">
+                {code.map((digit, idx) => (
+                  <input
+                    key={idx}
+                    ref={inputRefs[idx]}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={digit}
+                    onChange={(e) => handleInput(e, idx)}
+                    onKeyDown={(e) => handleKeyDown(e, idx)}
+                    className="w-11 sm:w-12 h-14 border-2 border-ink text-center font-mono font-extrabold text-2xl text-ink bg-paper focus:bg-canvas focus:border-civic-blue transition-all focus:outline-none"
+                  />
+                ))}
+              </div>
+
+              {error && (
+                <div className="p-3 bg-red-50 border-2 border-civic-red flex items-center justify-center gap-2 text-xs font-mono text-civic-red font-bold text-left">
+                  <AlertTriangle size={16} className="shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <BrutalistButton
+                variant="civic"
+                size="lg"
+                className="w-full"
+                onClick={handleVerify}
+                isLoading={isVerifying}
+                iconRight={<ArrowRight size={18} />}
+              >
+                CONFIRM ATTESTATION CODE
+              </BrutalistButton>
+
+              <div className="pt-2 border-t border-wire-hairline flex items-center justify-between text-xs font-mono">
+                <span className="text-ink-muted">Code not delivered?</span>
+                <button
+                  onClick={() => alert('Replacement verification code dispatched.')}
+                  className="text-civic-blue font-bold uppercase hover:underline flex items-center gap-1"
+                >
+                  <RefreshCw size={12} />
+                  <span>Resend Token</span>
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-1">
-              <span className="material-symbols-outlined text-sm">gpp_good</span>
-              <span className="text-xs">State-Grade Verification</span>
-            </div>
-          </div>
+          </CivicCard>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="w-full py-6 border-t border-outline-variant bg-surface-container-low mt-auto">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4 px-4 max-w-container-max mx-auto text-center">
-          <div className="space-y-0.5 md:text-left">
-            <p className="text-xs font-bold text-on-surface uppercase">VOTEKINETIC</p>
-            <p className="text-[11px] text-on-surface-variant">© 2024 VOTEKINETIC - Secured by State-Grade Encryption</p>
-          </div>
-          <nav className="flex gap-4 text-xs text-on-surface-variant">
-            <a href="#" className="hover:text-primary transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-primary transition-colors">Security Desk</a>
-          </nav>
-        </div>
-      </footer>
+      <CivicFooter />
     </div>
   );
 };

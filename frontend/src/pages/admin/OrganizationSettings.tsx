@@ -1,90 +1,157 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React, { useState } from 'react';
+import { useNavigate, Link, useParams } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, Building2, MapPin, ShieldCheck, Save, Users } from 'lucide-react';
 
-export const OrganizationSettings = () => {
+export const OrganizationSettings: React.FC = () => {
   const navigate = useNavigate();
+  const { orgId } = useParams();
   const [name, setName] = useState('Federal Democratic Council');
-  const [address, setAddress] = useState('1200 Federal Plaza, Washington D.C.');
+  const [address, setAddress] = useState('1200 Federal Plaza, Suite 400, Capital District');
+  const [officerEmail, setOfficerEmail] = useState('clerk@federaldemocratic.gov');
+  const [jurisdiction, setJurisdiction] = useState('State & Sovereign Municipality');
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    alert('Organization settings saved.');
+    navigate(-1);
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
+      <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to={orgId ? `/admin/organizations/${orgId}/overview` : '/admin/dashboard'}
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
+          >
+            <ArrowLeft size={14} />
+            <span>Return to Workspace</span>
+          </Link>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="text-ink-muted">WORKSPACE REF:</span>
+            <span className="bg-ink text-paper px-2 py-0.5 font-bold">#{orgId || 'VK-ORG-88293'}</span>
           </div>
-          <button onClick={() => navigate(-1)} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Organization Settings</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Manage organization identity, official address, and governance policies.
-          </p>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-4">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-primary">Organization Name</label>
-              <input 
-                type="text" 
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-outline-variant rounded-lg text-xs"
-              />
+        {/* Settings Card */}
+        <CivicCard
+          headerPrefix="// INSTITUTIONAL GOVERNANCE"
+          title="ORGANIZATION JURISDICTION PARAMETERS"
+          shadow="lg"
+        >
+          <form onSubmit={handleSave} className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                  Institutional Identity & Governance
+                </h2>
+                <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                  Configure corporate identity, sovereign jurisdiction, and designated compliance officers.
+                </p>
+              </div>
+              <StatusStamp status="verified" label="ACCREDITED WORKSPACE" />
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-primary">Headquarters Address</label>
-              <input 
-                type="text" 
-                required
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-outline-variant rounded-lg text-xs"
-              />
-            </div>
-          </div>
+            {/* Name & Jurisdiction */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold text-ink uppercase flex items-center gap-1">
+                  <Building2 size={13} /> Legal Entity Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+                />
+              </div>
 
-          <div className="flex justify-between items-center pt-2">
-            <button 
-              type="button" 
-              onClick={() => navigate(-1)}
-              className="px-5 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low"
-            >
-              Cancel
-            </button>
-            <button 
-              type="submit" 
-              className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary transition-all shadow-md"
-            >
-              Save Changes
-            </button>
-          </div>
-        </form>
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold text-ink uppercase">
+                  Sovereign Jurisdiction Level *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={jurisdiction}
+                  onChange={(e) => setJurisdiction(e.target.value)}
+                  className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+                />
+              </div>
+            </div>
+
+            {/* Address & Compliance Officer */}
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold text-ink uppercase flex items-center gap-1">
+                  <MapPin size={13} /> Headquarters Municipal Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs text-ink focus:outline-none focus:bg-paper"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold text-ink uppercase">
+                  Designated Compliance & Election Clerk Email *
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={officerEmail}
+                  onChange={(e) => setOfficerEmail(e.target.value)}
+                  className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs text-ink focus:outline-none focus:bg-paper"
+                />
+              </div>
+            </div>
+
+            {/* Trust Attestation */}
+            <div className="bg-canvas border-2 border-ink p-4 flex items-start gap-3 text-xs">
+              <ShieldCheck size={18} className="text-ink flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-mono font-bold uppercase text-ink">Institutional Signer Verification</span>
+                <p className="font-sans text-ink-secondary">
+                  Organization records govern the public metadata stamped into smart ballot genesis blocks. Changing the legal entity name requires multi-signature re-attestation.
+                </p>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate(-1)}
+                icon={<ArrowLeft size={16} />}
+              >
+                DISCARD
+              </BrutalistButton>
+              <BrutalistButton
+                type="submit"
+                variant="primary"
+                icon={<Save size={16} />}
+              >
+                SAVE JURISDICTION SETTINGS
+              </BrutalistButton>
+            </div>
+          </form>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

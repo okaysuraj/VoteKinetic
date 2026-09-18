@@ -52,7 +52,6 @@ Follow this guide to deploy the backend as a standard web service on **Render**,
 4. **Environment Variables**:
    Add the following variables in the Render dashboard:
    - `DATABASE_URL`: Your production PostgreSQL connection string (e.g., from Neon or Supabase).
-   - `REDIS_URL`: Your production Redis connection string (required for rate limiting and queues).
    - `FIREBASE_PROJECT_ID`: Your Firebase project ID.
    - `FIREBASE_CLIENT_EMAIL`: The client email from your Firebase Admin Service Account.
    - `FIREBASE_PRIVATE_KEY`: Your Firebase Admin private key. *(Note: Ensure the newlines `\n` are parsed correctly by Render, or parse them dynamically in your `index.ts`)*.

@@ -3,8 +3,8 @@ import { View, Text, TouchableOpacity, ScrollView, FlatList, ActivityIndicator, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { organizationApi } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { organizationApi } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 
 export const OrganizationMembersScreen = () => {
   const navigation = useNavigation<any>();
@@ -18,8 +18,8 @@ export const OrganizationMembersScreen = () => {
   useEffect(() => {
     if (user && orgId) {
       organizationApi.getMembers(user, orgId)
-        .then(res => setMembers(res.members || []))
-        .catch(err => {
+        .then((res: any) => setMembers(res.members || []))
+        .catch((err: any) => {
           console.error(err);
           Alert.alert('Error', 'Failed to load members.');
         })

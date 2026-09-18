@@ -2,7 +2,6 @@ import { Router } from 'express';
 import { requireAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 import { requireRole } from '../middleware/rbac.middleware';
 import { prisma } from '../db/prisma';
-import { redisClient } from '../config/redis';
 
 const router = Router();
 const requireSuperAdmin = requireRole(['SUPER_ADMIN']);
@@ -93,17 +92,9 @@ router.get('/health', requireAuth, requireSuperAdmin, async (req: AuthenticatedR
       dbConnection = 'CONNECTED';
     } catch { /* stays DISCONNECTED */ }
 
-    // Test Redis connection
-    let redisConnection = 'DISCONNECTED';
-    try {
-      await redisClient.ping();
-      redisConnection = 'CONNECTED';
-    } catch { /* stays DISCONNECTED */ }
-
     res.json({
       uptime: process.uptime(),
       dbConnection,
-      redisConnection,
       nodeVersion: process.version,
       memoryUsage: process.memoryUsage(),
     });

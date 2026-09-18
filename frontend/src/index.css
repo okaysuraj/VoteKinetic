@@ -3,94 +3,119 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --canvas: #F4F4F0;
+    --paper: #FFFFFF;
+    --ink: #09090B;
+    --wire: #09090B;
+    --wire-hairline: #E2E2DC;
+    --civic-blue: #0047FF;
+  }
+
   body {
-    background-color: #f9f9fc;
-    color: #1a1c1e;
-    font-family: 'Public Sans', sans-serif;
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.01em;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  code, pre, kbd, .font-mono {
+    font-family: 'Space Mono', monospace;
+  }
+
+  ::selection {
+    background: #09090B;
+    color: #FFFFFF;
   }
 }
 
-.material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-  vertical-align: middle;
+/* Mechanical Brutalist Button Tactile Physics */
+.btn-mechanical {
+  transition: transform 70ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 70ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 3px 3px 0px #09090B;
 }
 
-.security-scan-line {
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #659dfe, transparent);
-  animation: scan 3s linear infinite;
+.btn-mechanical:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #09090B;
 }
 
-@keyframes scan {
-  0% { transform: translateY(-20px); opacity: 0; }
-  50% { opacity: 1; }
-  100% { transform: translateY(180px); opacity: 0; }
+.btn-mechanical:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #09090B;
 }
 
-.shimmer-bg {
-  background: linear-gradient(90deg, #f3f3f6 25%, #e8e8ea 50%, #f3f3f6 75%);
-  background-size: 200% 100%;
-  animation: shimmer 2s infinite linear;
+.btn-mechanical-blue {
+  transition: transform 70ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 70ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 3px 3px 0px #0047FF;
 }
 
-@keyframes shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
+.btn-mechanical-blue:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #0047FF;
 }
 
-.receipt-tear {
-  background-image: radial-gradient(circle, transparent 70%, #eeeef0 70%);
+.btn-mechanical-blue:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #0047FF;
+}
+
+/* Architectural Grid Textures */
+.bg-civic-grid {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(9, 9, 11, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.05) 1px, transparent 1px);
+}
+
+.bg-civic-dots {
   background-size: 20px 20px;
-  background-position: 0 -10px;
+  background-image: radial-gradient(rgba(9, 9, 11, 0.12) 1px, transparent 1px);
+}
+
+/* Physical Perforated Receipt Teeth */
+.receipt-tear-top {
+  background-image: radial-gradient(circle at 10px 0px, transparent 6px, #ffffff 6.5px);
+  background-size: 16px 10px;
+  background-repeat: repeat-x;
   height: 10px;
   width: 100%;
 }
 
 .receipt-tear-bottom {
-  background-image: radial-gradient(circle, transparent 70%, #ffffff 70%);
-  background-size: 20px 20px;
-  background-position: 0 10px;
+  background-image: radial-gradient(circle at 10px 10px, transparent 6px, #ffffff 6.5px);
+  background-size: 16px 10px;
+  background-repeat: repeat-x;
   height: 10px;
   width: 100%;
 }
 
-@media print {
-  .no-print { display: none; }
-  .receipt-shadow { box-shadow: none !important; border: 1px solid #DDE2E5; }
+/* Civic Official Stamped Seal */
+.civic-stamp {
+  border: 2px dashed #09090B;
+  text-transform: uppercase;
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+  transform: rotate(-1deg);
 }
 
-.bento-card {
-  background-color: #ffffff;
-  border: 1px solid #c4c6d2; /* outline-variant */
-  transition: all 0.2s ease-in-out;
-}
-.bento-card:hover {
-  border-color: #747781; /* outline */
-}
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #f1f3f5;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #c4c6d2;
-  border-radius: 10px;
-}
-
-.settings-card {
-  border: 1px solid #DDE2E5;
-  transition: all 0.2s ease;
-}
-.settings-card:focus-within {
-  border-color: #115cb9;
-  box-shadow: 0 0 0 2px rgba(17, 92, 185, 0.1);
+/* High Precision Architectural Focus Rings */
+input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
+  outline: 2px solid #0047FF !important;
+  outline-offset: 2px !important;
 }
 
 /* Mobile Bottom Nav safe area */
 .mobile-page {
-  padding-bottom: 5rem; /* 80px clearance for fixed bottom nav */
+  padding-bottom: 5.5rem;
 }
 
 @media (min-width: 768px) {
@@ -99,21 +124,33 @@
   }
 }
 
-/* Safe area for devices with home indicator */
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Hide desktop sidebar on mobile */
-@media (max-width: 767px) {
-  .desktop-sidebar {
-    display: none !important;
-  }
-  .desktop-footer {
-    display: none !important;
-  }
-  /* Adjust main content when sidebar is hidden */
-  .sidebar-content {
-    margin-left: 0 !important;
+/* High Contrast Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #EAEAE5;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #09090B;
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background-color: #FFFFFF !important; color: #000000 !important; }
+  .receipt-card { box-shadow: none !important; border: 2px solid #000000 !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

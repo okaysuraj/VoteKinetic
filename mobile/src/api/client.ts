@@ -82,6 +82,7 @@ export interface ElectionSummary {
   status: string;
   type: string;
   publicKey: string;
+  createdAt?: string;
 }
 
 export interface ElectionDetail extends ElectionSummary {
@@ -274,6 +275,7 @@ export const adminApi = {
 export interface OrganizationSummary {
   id: string;
   name: string;
+  type?: string;
   domain?: string;
   timezone: string;
   currency: string;
@@ -398,7 +400,7 @@ export const systemApi = {
     request<{ isPlaceholder: boolean; currentCycle: any; plan: string; message: string }>('/system/billing', user),
 
   getHealth: (user: User) =>
-    request<{ uptime: number; dbConnection: string; redisConnection: string; nodeVersion: string; memoryUsage: any }>('/system/health', user),
+    request<{ uptime: number; dbConnection: string; nodeVersion: string; memoryUsage: any }>('/system/health', user),
 };
 
 // ============================================================
@@ -430,3 +432,5 @@ export const reminderApi = {
   delete: (user: User, id: string) =>
     request<{ success: boolean; message: string }>(`/reminders/${id}`, user, { method: 'DELETE' }),
 };
+
+

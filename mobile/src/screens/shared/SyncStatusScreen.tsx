@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { adminApi } from '../api/client';
+import { adminApi } from '../../api/client';
 
 export const SyncStatusScreen = () => {
   const navigation = useNavigation<any>();

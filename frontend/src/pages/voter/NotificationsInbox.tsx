@@ -1,51 +1,57 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { notificationApi, NotificationItem } from '../../api/client';
-import { Link, useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { useNavigate } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { Bell, ShieldAlert, Vote, Info, Check, ArrowRight, ArrowLeft } from 'lucide-react';
 
-export const NotificationsInbox = () => {
+export const NotificationsInbox: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState<'All' | 'Unread'>('All');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (user) {
-      fetchNotifications();
-    } else {
-      setLoading(false);
-    }
-  }, [user]);
-
   const defaultNotifications: NotificationItem[] = [
     {
       id: '1',
-      title: 'Security Alert: New Device Logged In',
-      content: 'A login to your voter identity from Chrome on macOS was verified.',
+      title: 'Security Alert: Hardware Enclave Authorized',
+      content: 'A cryptographic keypair binding was certified from Chrome on macOS.',
       type: 'SECURITY',
       isRead: false,
       createdAt: new Date().toISOString()
     },
     {
       id: '2',
-      title: '2024 Presidential Primary Voting is Live',
-      content: 'The digital polling window for your district is officially open until 8:00 PM EST.',
+      title: '2026 Sovereign Council Voting is Live',
+      content: 'The digital polling window for District 04 is officially open for casting ballots.',
       type: 'ELECTION',
       isRead: false,
       createdAt: new Date(Date.now() - 3600000).toISOString()
     },
     {
       id: '3',
-      title: 'Identity Document Level 4 Re-verified',
-      content: 'Your sovereign credentials have been verified by the State Election Registry.',
+      title: 'Precinct Clearance Level 3 Confirmed',
+      content: 'Your citizen identity credentials have been cross-checked by the Central Electoral Board.',
       type: 'SYSTEM',
       isRead: true,
       createdAt: new Date(Date.now() - 86400000).toISOString()
     }
   ];
+
+  useEffect(() => {
+    if (user) {
+      fetchNotifications();
+    } else {
+      setNotifications(defaultNotifications);
+      setLoading(false);
+    }
+  }, [user]);
 
   const fetchNotifications = async () => {
     try {
@@ -60,13 +66,14 @@ export const NotificationsInbox = () => {
   };
 
   const handleMarkAllRead = async () => {
-    if (!user) return;
-    try {
-      await notificationApi.markAllRead(user);
-      setNotifications(notifications.map(n => ({ ...n, isRead: true })));
-    } catch (err) {
-      console.error('Failed to mark all read', err);
+    if (user) {
+      try {
+        await notificationApi.markAllRead(user);
+      } catch (err) {
+        console.error('Failed to mark all read', err);
+      }
     }
+    setNotifications(notifications.map(n => ({ ...n, isRead: true })));
   };
 
   const filteredNotifications = notifications.filter(n => {
@@ -75,90 +82,126 @@ export const NotificationsInbox = () => {
   });
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Notifications</h1>
-            <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-              Official institutional broadcasts and security alerts
+      <main className="flex-grow max-w-4xl w-full mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
+        {/* Header Title Banner */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-ink pb-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <StatusStamp status="live" label="CIVIC DISPATCHES" size="sm" />
+              <span className="font-mono text-[11px] text-ink-muted uppercase">PRECINCT INBOX #04</span>
+            </div>
+            <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
+              NOTIFICATIONS & ALERTS
+            </h1>
+            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+              Official institutional broadcasts, precinct election schedules, and security enclave notifications.
             </p>
           </div>
-          <button 
+
+          <button
+            type="button"
             onClick={handleMarkAllRead}
-            className="text-xs font-bold text-secondary hover:underline"
+            className="font-mono text-xs font-bold uppercase underline hover:text-civic-blue transition-colors self-start sm:self-auto"
           >
-            Mark all as read
+            MARK ALL AS READ
           </button>
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex gap-2">
+        {/* Filter Bar */}
+        <div className="flex items-center gap-2">
           {(['All', 'Unread'] as const).map((filter) => (
             <button
               key={filter}
+              type="button"
               onClick={() => setActiveFilter(filter)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+              className={`px-4 py-1.5 font-mono text-xs font-bold uppercase border-2 border-ink transition-all ${
                 activeFilter === filter
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
+                  ? 'bg-ink text-paper shadow-brutal-sm'
+                  : 'bg-paper text-ink hover:bg-canvas'
               }`}
             >
-              {filter}
+              [{filter.toUpperCase()}]
             </button>
           ))}
         </div>
 
         {/* Notifications List */}
-        <div className="space-y-3">
-          {filteredNotifications.map((notification) => (
-            <div 
-              key={notification.id}
-              onClick={() => navigate(`/voter/notifications/${notification.id}`)}
-              className={`group bg-surface-container-lowest border border-outline-variant p-4 rounded-xl hover:shadow-sm transition-all cursor-pointer ${
-                !notification.isRead ? 'border-l-[4px] border-l-secondary bg-secondary-container/10' : ''
-              }`}
-            >
-              <div className="flex gap-3.5 items-start">
-                <div className="flex-shrink-0 w-10 h-10 bg-secondary-container/20 rounded-full flex items-center justify-center text-secondary mt-0.5">
-                  <span className="material-symbols-outlined text-[20px]">
-                    {notification.type === 'SECURITY' ? 'security' : (notification.type === 'ELECTION' ? 'how_to_vote' : 'notifications')}
-                  </span>
-                </div>
-                <div className="flex-grow">
-                  <div className="flex justify-between items-start mb-0.5">
-                    <h3 className="font-bold text-xs md:text-sm text-primary">{notification.title}</h3>
-                    <span className="text-[10px] text-on-surface-variant whitespace-nowrap ml-2">
-                      {new Date(notification.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-                  <p className="text-xs text-on-surface-variant leading-relaxed line-clamp-2">{notification.content}</p>
-                </div>
+        <CivicCard
+          headerPrefix="// BROADCAST FEED"
+          title="ELECTOR NOTIFICATIONS"
+          shadow="lg"
+          className="w-full"
+        >
+          <div className="space-y-3">
+            {filteredNotifications.length === 0 ? (
+              <div className="p-8 text-center font-mono text-xs text-ink-muted">
+                NO NOTIFICATIONS TO DISPLAY.
               </div>
-            </div>
-          ))}
+            ) : (
+              filteredNotifications.map((n) => (
+                <div
+                  key={n.id}
+                  onClick={() => navigate(`/voter/notifications/${n.id}`)}
+                  className={`p-4 border-2 border-ink cursor-pointer hover:bg-neutral-50 transition-all flex items-start justify-between gap-4 select-none ${
+                    !n.isRead ? 'bg-amber-50/40 shadow-brutal-sm' : 'bg-paper'
+                  }`}
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div className="w-10 h-10 border border-ink bg-canvas flex items-center justify-center text-ink shrink-0 mt-0.5">
+                      {n.type === 'SECURITY' ? (
+                        <ShieldAlert size={18} className="text-civic-red" />
+                      ) : n.type === 'ELECTION' ? (
+                        <Vote size={18} className="text-civic-blue" />
+                      ) : (
+                        <Bell size={18} />
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-display font-bold text-sm uppercase text-ink">
+                          {n.title}
+                        </h3>
+                        {!n.isRead && (
+                          <span className="font-mono text-[9px] font-bold px-1.5 py-0.2 bg-civic-red text-white uppercase">
+                            NEW
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-sans text-xs text-ink-secondary leading-relaxed line-clamp-2">
+                        {n.content}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <span className="font-mono text-[10px] text-ink-muted block">
+                      {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                    <ArrowRight size={14} className="ml-auto mt-2 text-ink-muted" />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </CivicCard>
+
+        <div className="pt-2">
+          <BrutalistButton
+            variant="outline"
+            size="md"
+            fullWidth
+            onClick={() => navigate('/dashboard')}
+            icon={<ArrowLeft size={16} />}
+          >
+            RETURN TO ELECTOR DASHBOARD
+          </BrutalistButton>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

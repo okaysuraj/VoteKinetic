@@ -1,15 +1,20 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { organizationApi } from '../../api/client';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, Building2, Users, Settings, Vote, ShieldCheck, ExternalLink } from 'lucide-react';
 
-export const OrganizationOverview = () => {
+export const OrganizationOverview: React.FC = () => {
   const navigate = useNavigate();
   const { orgId } = useParams();
   const { user } = useAuth();
-  
+
   const [org, setOrg] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -25,90 +30,115 @@ export const OrganizationOverview = () => {
         name: 'Federal Democratic Council',
         slug: 'federal-democratic',
         createdAt: '2023-01-15',
-        plan: 'Enterprise'
+        plan: 'Defense Enterprise FIPS-140'
       });
       setLoading(false);
     }
   }, [user, orgId]);
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'settings', onClick: () => navigate(`/admin/organizations/${orgId || '1'}/settings`) },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/admin/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-primary">{org?.name || 'Organization'}</h1>
-            <p className="text-xs text-on-surface-variant">Org ID: #{org?.id} • Plan: {org?.plan || 'Enterprise'}</p>
-          </div>
-          <button 
-            onClick={() => navigate(`/admin/organizations/${orgId || '1'}/settings`)}
-            className="w-full sm:w-auto px-4 py-2 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container flex items-center justify-center gap-1.5"
+      <main className="max-w-5xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to="/admin/organizations"
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
           >
-            <span className="material-symbols-outlined text-[16px]">settings</span>
-            <span>Settings</span>
-          </button>
-        </div>
-
-        {/* Bento Stats */}
-        <div className="grid grid-cols-2 gap-3.5">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">ELECTIONS HOSTED</span>
-            <p className="text-xl md:text-2xl font-black text-primary mt-1">24</p>
-          </div>
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">REGISTERED CITIZENS</span>
-            <p className="text-xl md:text-2xl font-black text-primary mt-1">1.8M</p>
+            <ArrowLeft size={14} />
+            <span>Switch Workspace</span>
+          </Link>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="text-ink-muted">STATUS:</span>
+            <span className="bg-ink text-paper px-2 py-0.5 font-bold">ACTIVE GOVERNANCE DOMAIN</span>
           </div>
         </div>
 
-        {/* Quick Links */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-3">
-          <h3 className="font-bold text-xs md:text-sm text-primary">Management Modules</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button 
-              onClick={() => navigate(`/admin/organizations/${orgId || '1'}/members`)}
-              className="p-3 border border-outline-variant rounded-lg text-left hover:border-primary transition-all flex items-center justify-between"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-secondary text-[20px]">groups</span>
-                <span className="text-xs font-bold text-primary">Team Members</span>
+        {/* Masthead Banner */}
+        <section className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-wire-hairline pb-4">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <StatusStamp status="verified" label="OFFICIALLY ACCREDITED" size="sm" />
+                <span className="font-mono text-xs text-ink-muted uppercase">
+                  // CIVIC WORKSPACE DOMAIN
+                </span>
               </div>
-              <span className="material-symbols-outlined text-[16px] text-on-surface-variant">chevron_right</span>
-            </button>
+              <h1 className="font-display font-extrabold text-2xl md:text-3xl uppercase tracking-tight text-ink">
+                {org?.name || 'Federal Democratic Council'}
+              </h1>
+              <p className="font-mono text-xs text-ink-secondary mt-1">
+                ORG ID: #{org?.id} • PLAN: {org?.plan || 'Enterprise FIPS 140-3'} • SLUG: /{org?.slug}
+              </p>
+            </div>
 
-            <button 
-              onClick={() => navigate('/admin/voters')}
-              className="p-3 border border-outline-variant rounded-lg text-left hover:border-primary transition-all flex items-center justify-between"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-secondary text-[20px]">how_to_reg</span>
-                <span className="text-xs font-bold text-primary">Voter Roster</span>
-              </div>
-              <span className="material-symbols-outlined text-[16px] text-on-surface-variant">chevron_right</span>
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <Link to={`/admin/organizations/${orgId || '1'}/members`}>
+                <BrutalistButton variant="outline" icon={<Users size={14} />}>
+                  PERSONNEL
+                </BrutalistButton>
+              </Link>
+              <Link to={`/admin/organizations/${orgId || '1'}/settings`}>
+                <BrutalistButton variant="primary" icon={<Settings size={14} />}>
+                  WORKSPACE SETTINGS
+                </BrutalistButton>
+              </Link>
+            </div>
           </div>
-        </div>
+
+          {/* Core Modules Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Link
+              to="/admin/dashboard"
+              className="border-2 border-ink p-4 bg-canvas hover:bg-paper hover:shadow-brutal-sm transition-all space-y-2 block"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
+                  <Vote size={15} /> Elections Console
+                </span>
+                <ExternalLink size={13} className="text-ink-secondary" />
+              </div>
+              <p className="font-sans text-xs text-ink-secondary">
+                Manage active voting measures, live turnout monitoring, and certified ledgers.
+              </p>
+            </Link>
+
+            <Link
+              to={`/admin/organizations/${orgId || '1'}/members`}
+              className="border-2 border-ink p-4 bg-canvas hover:bg-paper hover:shadow-brutal-sm transition-all space-y-2 block"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
+                  <Users size={15} /> Trustees & Staff
+                </span>
+                <ExternalLink size={13} className="text-ink-secondary" />
+              </div>
+              <p className="font-sans text-xs text-ink-secondary">
+                Assign threshold multi-signature key shards, auditors, and electoral staff.
+              </p>
+            </Link>
+
+            <Link
+              to={`/admin/organizations/${orgId || '1'}/settings`}
+              className="border-2 border-ink p-4 bg-canvas hover:bg-paper hover:shadow-brutal-sm transition-all space-y-2 block"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
+                  <Settings size={15} /> Jurisdiction Config
+                </span>
+                <ExternalLink size={13} className="text-ink-secondary" />
+              </div>
+              <p className="font-sans text-xs text-ink-secondary">
+                Manage municipal headquarters records, compliance officers, and audit endpoints.
+              </p>
+            </Link>
+          </div>
+        </section>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

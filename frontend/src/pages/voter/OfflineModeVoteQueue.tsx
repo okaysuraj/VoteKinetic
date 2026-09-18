@@ -1,113 +1,145 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { WifiOff, RefreshCw, Lock, ShieldCheck, ArrowLeft, Send } from 'lucide-react';
 
-export const OfflineModeVoteQueue = () => {
+export const OfflineModeVoteQueue: React.FC = () => {
   const navigate = useNavigate();
   const [isChecking, setIsChecking] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<string | null>(null);
 
   const handleCheckConnection = () => {
     setIsChecking(true);
+    setSyncStatus(null);
     setTimeout(() => {
       setIsChecking(false);
-      alert('Checking network nodes... Protocol status: OFFLINE. Handshake will resume automatically.');
-    }, 1500);
+      setSyncStatus('VALIDATOR HANDSHAKE FAILED: ZERO NETWORK PACKETS DETECTED. ENCRYPTED SPOOL REMAINS ARMORED.');
+    }, 1200);
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
-            VOTEKINETIC
+      <main className="flex-grow max-w-3xl w-full mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
+        {/* Header Title Banner */}
+        <div className="text-left space-y-2">
+          <div className="flex items-center gap-2">
+            <StatusStamp status="pending" label="LOCAL ENCRYPTED SPOOL" size="sm" />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">OFFLINE BUFFER</span>
           </div>
-          <nav className="flex gap-8 items-center text-sm font-medium">
-            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/dashboard">Dashboard</Link>
-            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/voter/elections">Ballots</Link>
-            <Link className="text-secondary border-b-2 border-secondary pb-1 font-semibold" to="/voter/offline-queue">Offline Queue</Link>
-          </nav>
-          <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-primary">account_circle</button>
+          <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
+            OFFLINE BALLOT QUEUE
+          </h1>
+          <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
+            When network nodes are unreachable, your blinded ballots are armored with AES-GCM 256-bit encryption and queued for automated broadcast.
+          </p>
         </div>
-      </header>
 
-      {/* Main Content Area */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        {/* Connectivity Warning Top Box */}
-        <div className="bg-[#fef2f2] border border-[#fecaca] rounded-xl p-4 md:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className="w-10 h-10 rounded-lg bg-[#dc2626] text-white flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[24px]">wifi_off</span>
+        {/* Offline Warning Box */}
+        <div className="p-4 bg-amber-50 border-2 border-ink flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 border-2 border-ink bg-paper flex items-center justify-center text-ink shrink-0">
+              <WifiOff size={20} />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-[#991b1b]">Offline Mode Active</h2>
-              <p className="text-xs text-[#7f1d1d]">Ballots encrypted locally and queued for auto-sync.</p>
+              <h2 className="font-display font-bold text-sm uppercase text-ink">
+                Network Transport Unreachable
+              </h2>
+              <p className="font-sans text-xs text-ink-secondary">
+                2 Ballots securely buffered in hardware sandbox. No data leakage possible.
+              </p>
             </div>
           </div>
-          <button 
+          <BrutalistButton
+            variant="primary"
+            size="sm"
             onClick={handleCheckConnection}
             disabled={isChecking}
-            className="w-full sm:w-auto px-4 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary transition-all flex items-center justify-center gap-2 active:scale-95 shadow-sm"
+            isLoading={isChecking}
+            icon={<RefreshCw size={14} className={isChecking ? 'animate-spin' : ''} />}
+            className="w-full sm:w-auto"
           >
-            <span className={`material-symbols-outlined text-[16px] ${isChecking ? 'animate-spin' : ''}`}>sync</span>
-            <span>{isChecking ? 'Checking...' : 'Check Signal'}</span>
-          </button>
+            PING PEER NODES
+          </BrutalistButton>
         </div>
 
-        {/* Queued Ballots List */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl md:text-2xl font-bold text-primary">Local Ballot Queue</h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-bold">
-              2 Pending Sync
-            </span>
+        {syncStatus && (
+          <div className="p-3 bg-canvas border border-wire-subtle font-mono text-xs text-ink-secondary">
+            {syncStatus}
           </div>
+        )}
 
-          {/* Ballot 1 */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 md:p-5 shadow-sm flex flex-col gap-3">
-            <div className="flex justify-between items-start">
-              <div>
-                <h3 className="text-sm md:text-base font-bold text-primary mb-0.5">2024 General Election</h3>
-                <p className="text-xs text-on-surface-variant font-mono">Encrypted Hash: 0x8a92...b4f1</p>
+        {/* Queued Dockets */}
+        <CivicCard
+          headerPrefix="// LOCAL CACHE"
+          title="QUEUED BALLOT COMMITMENTS"
+          shadow="md"
+        >
+          <div className="space-y-3">
+            {/* Docket 1 */}
+            <div className="p-4 bg-canvas border-2 border-ink space-y-2">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="font-display font-bold text-base uppercase text-ink">
+                    2026 Sovereign Council Election
+                  </h3>
+                  <p className="font-mono text-xs text-ink-muted">
+                    COMMITMENT HASH: 0x8a92...b4f1 // DOCKET #ELEC-01
+                  </p>
+                </div>
+                <span className="font-mono text-[10px] font-bold px-2 py-0.5 bg-amber-100 border border-amber-800 text-amber-900">
+                  [QUEUED]
+                </span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 bg-[#fef3c7] text-[#92400e] rounded uppercase tracking-wider">
-                QUEUED
-              </span>
+              <div className="font-mono text-[11px] text-ink-secondary border-t border-wire-subtle pt-2 flex items-center gap-2">
+                <Lock size={12} className="text-civic-blue" />
+                <span>HARDWARE-SEALED AES-256-GCM • TIMESTAMP: 14:02 UTC</span>
+              </div>
             </div>
-            <div className="flex items-center gap-2 text-xs text-secondary font-semibold border-t border-outline-variant/40 pt-2.5">
-              <span className="material-symbols-outlined text-[16px]">lock</span>
-              <span>AES-256 Encrypted on Device</span>
-            </div>
-          </div>
 
-          {/* Ballot 2 */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 md:p-5 shadow-sm flex flex-col gap-3">
-            <div className="flex justify-between items-start">
-              <div>
-                <h3 className="text-sm md:text-base font-bold text-primary mb-0.5">Municipal Council Proposition</h3>
-                <p className="text-xs text-on-surface-variant font-mono">Encrypted Hash: 0x3d11...f89c</p>
+            {/* Docket 2 */}
+            <div className="p-4 bg-canvas border-2 border-ink space-y-2">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="font-display font-bold text-base uppercase text-ink">
+                    Municipal Energy Proposition 4B
+                  </h3>
+                  <p className="font-mono text-xs text-ink-muted">
+                    COMMITMENT HASH: 0x3d11...f89c // DOCKET #PROP-04
+                  </p>
+                </div>
+                <span className="font-mono text-[10px] font-bold px-2 py-0.5 bg-amber-100 border border-amber-800 text-amber-900">
+                  [QUEUED]
+                </span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 bg-[#fef3c7] text-[#92400e] rounded uppercase tracking-wider">
-                QUEUED
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-secondary font-semibold border-t border-outline-variant/40 pt-2.5">
-              <span className="material-symbols-outlined text-[16px]">lock</span>
-              <span>AES-256 Encrypted on Device</span>
+              <div className="font-mono text-[11px] text-ink-secondary border-t border-wire-subtle pt-2 flex items-center gap-2">
+                <Lock size={12} className="text-civic-blue" />
+                <span>HARDWARE-SEALED AES-256-GCM • TIMESTAMP: 14:18 UTC</span>
+              </div>
             </div>
           </div>
+        </CivicCard>
+
+        <div className="pt-2">
+          <BrutalistButton
+            variant="outline"
+            size="md"
+            fullWidth
+            onClick={() => navigate('/dashboard')}
+            icon={<ArrowLeft size={16} />}
+          >
+            RETURN TO ELECTOR DASHBOARD
+          </BrutalistButton>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

@@ -1,69 +1,221 @@
-import { useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
-import { MobileBottomNav } from '../../components/MobileBottomNav';
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { 
+  ShieldAlert, 
+  ShieldCheck, 
+  ArrowLeft, 
+  AlertTriangle, 
+  Lock, 
+  Search, 
+  Radio, 
+  Zap,
+  Ban
+} from 'lucide-react';
 
-export const AbuseDetection = () => {
+export const AbuseDetection: React.FC = () => {
   const navigate = useNavigate();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [shieldActive, setShieldActive] = useState(true);
 
   const events = [
-    { time: '14:02:11', type: 'SQL Injection Probe', geo: '192.168.1.1', severity: 'CRITICAL', action: 'BLOCKED' },
-    { time: '14:01:45', type: 'XSS Sanitization', geo: '45.22.12.9', severity: 'HIGH', action: 'DROPPED' },
-    { time: '13:59:02', type: 'Rate Limit Burst', geo: '103.2.1.22', severity: 'MEDIUM', action: 'THROTTLED' }
+    { time: '14:02:11 UTC', type: 'Blinded Signature Replay Probe', geo: '192.168.1.104', severity: 'CRITICAL', action: 'BLOCKED', hash: '0x8f2a...390e' },
+    { time: '14:01:45 UTC', type: 'XSS Query Payload Sanitization', geo: '45.22.12.98', severity: 'HIGH', action: 'DROPPED', hash: '0x1c4d...88b1' },
+    { time: '13:59:02 UTC', type: 'Voter Registration Rate Limit Burst', geo: '103.2.1.22', severity: 'MEDIUM', action: 'THROTTLED', hash: '0x992b...fa32' },
+    { time: '13:45:19 UTC', type: 'SQL Injection in Docket Parameter', geo: '185.120.44.12', severity: 'CRITICAL', action: 'BLOCKED', hash: '0x334a...88e4' }
   ];
 
+  const filteredEvents = events.filter(e => 
+    e.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    e.geo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    e.action.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/super-admin')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/super-admin')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#16a34a] animate-pulse"></span>
-            <span className="text-[10px] font-bold text-[#16a34a] uppercase tracking-wider">DEFENSE ACTIVE</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Abuse & Intrusion Console</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Real-time threat detection and automated edge rate limiting.
-          </p>
+      <main className="max-w-6xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Breadcrumb */}
+        <div className="flex items-center gap-2 font-mono text-xs text-ink-muted">
+          <Link to="/super-admin" className="hover:text-ink hover:underline">
+            PLATFORM
+          </Link>
+          <span>/</span>
+          <span className="font-bold text-ink uppercase">
+            INTRUSION & THREAT DEFENSE
+          </span>
         </div>
 
-        {/* Threat Events */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 md:p-5 shadow-sm space-y-3">
-          <h3 className="font-bold text-xs md:text-sm text-primary">Intrusion Interceptions</h3>
-          <div className="space-y-2.5 text-xs">
-            {events.map((evt, idx) => (
-              <div key={idx} className="flex justify-between items-center border-b border-outline-variant/30 pb-2">
-                <div>
-                  <h4 className="font-bold text-primary">{evt.type}</h4>
-                  <p className="text-[10px] text-on-surface-variant font-mono">{evt.geo} • {evt.time}</p>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#fee2e2] text-[#991b1b]">
-                  {evt.action}
+        {/* Masthead Banner */}
+        <section className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <StatusStamp status="live" label="EDGE PERIMETER ACTIVE" size="sm" />
+                <span className="font-mono text-xs text-ink-muted uppercase">
+                  // REAL-TIME THREAT INTERCEPTION
                 </span>
               </div>
-            ))}
+              <h1 className="font-display font-extrabold text-2xl md:text-3xl uppercase tracking-tight text-ink">
+                ABUSE & INTRUSION DEFENSE
+              </h1>
+              <p className="font-sans text-xs md:text-sm text-ink-secondary max-w-2xl leading-relaxed">
+                Automated heuristic edge defenses against Sybil attacks, blinded signature replay probes, DDoS saturation bursts, and credential stuffing vectors.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5 shrink-0">
+              <BrutalistButton 
+                variant={shieldActive ? "primary" : "secondary"} 
+                size="md"
+                onClick={() => setShieldActive(!shieldActive)}
+              >
+                <ShieldAlert className="w-4 h-4 mr-1.5" />
+                {shieldActive ? 'SHIELD LOCKDOWN ACTIVE' : 'ENABLE SHIELD LOCKDOWN'}
+              </BrutalistButton>
+              <Link to="/super-admin">
+                <BrutalistButton variant="secondary" size="md">
+                  <ArrowLeft className="w-4 h-4 mr-1.5" />
+                  Root Console
+                </BrutalistButton>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Security Bento */}
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <CivicCard
+            headerPrefix="// INTERCEPTIONS"
+            title="THREATS BLOCKED (24H)"
+            shadow="default"
+          >
+            <div className="text-3xl font-display font-extrabold text-ink my-1">
+              1,492
+            </div>
+            <p className="font-mono text-xs text-emerald-800 font-bold mt-auto">
+              [ZERO PENETRATIONS]
+            </p>
+          </CivicCard>
+
+          <CivicCard
+            headerPrefix="// SYBIL DEFENSE"
+            title="IDENTITY INTEGRITY"
+            shadow="default"
+          >
+            <div className="text-3xl font-display font-extrabold text-ink my-1">
+              100.0%
+            </div>
+            <p className="font-mono text-xs text-civic-blue font-bold mt-auto">
+              [ZERO DUPLICATE PASSKEYS]
+            </p>
+          </CivicCard>
+
+          <CivicCard
+            headerPrefix="// EDGE RATE LIMIT"
+            title="REQUEST DEFENSE"
+            shadow="default"
+          >
+            <div className="text-3xl font-display font-extrabold text-ink my-1">
+              0.001%
+            </div>
+            <p className="font-mono text-xs text-emerald-800 font-bold mt-auto">
+              [AUTOMATICALLY THROTTLED]
+            </p>
+          </CivicCard>
+
+          <CivicCard
+            headerPrefix="// HSM INTEGRITY"
+            title="HARDWARE ENCLAVE"
+            shadow="default"
+          >
+            <div className="text-3xl font-display font-extrabold text-ink my-1">
+              SECURE
+            </div>
+            <p className="font-mono text-xs text-civic-blue font-bold mt-auto">
+              [TAMPER CIRCUITS ARMED]
+            </p>
+          </CivicCard>
+        </div>
+
+        {/* Threat Events Log Table */}
+        <div className="bg-paper border-2 border-ink shadow-brutal p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="font-display font-bold text-base uppercase text-ink flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4" />
+                Live Edge Threat Interceptions Log
+              </h2>
+              <p className="font-sans text-xs text-ink-secondary">
+                Intrusion attempts dropped at edge CDN before reaching validator nodes.
+              </p>
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <input 
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search threat type or IP..."
+                className="w-full pl-9 pr-3 py-1.5 bg-canvas border border-ink font-mono text-xs focus:outline-none focus:ring-1 focus:ring-ink"
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left font-mono text-xs border-collapse">
+              <thead>
+                <tr className="border-b-2 border-ink bg-canvas text-[11px] font-bold uppercase tracking-wider text-ink">
+                  <th className="p-3">Timestamp</th>
+                  <th className="p-3">Attack Classification</th>
+                  <th className="p-3">Source Origin</th>
+                  <th className="p-3">Severity</th>
+                  <th className="p-3 text-right">Edge Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink/10">
+                {filteredEvents.map((evt, idx) => (
+                  <tr key={idx} className="hover:bg-canvas/60 transition-colors">
+                    <td className="p-3 text-ink font-bold">
+                      {evt.time}
+                    </td>
+                    <td className="p-3 text-ink font-sans font-medium">
+                      {evt.type}
+                    </td>
+                    <td className="p-3 text-civic-blue font-bold">
+                      {evt.geo}
+                    </td>
+                    <td className="p-3">
+                      <span className={`px-2 py-0.5 font-bold text-[10px] ${
+                        evt.severity === 'CRITICAL' 
+                          ? 'bg-rose-100 text-rose-800' 
+                          : evt.severity === 'HIGH' 
+                          ? 'bg-amber-100 text-amber-900' 
+                          : 'bg-canvas text-ink-muted border border-ink/30'
+                      }`}>
+                        {evt.severity}
+                      </span>
+                    </td>
+                    <td className="p-3 text-right">
+                      <span className="px-2.5 py-0.5 bg-ink text-paper font-bold text-[10px] uppercase">
+                        {evt.action}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNav role="super-admin" />
+      <CivicFooter />
     </div>
   );
 };

@@ -1,9 +1,14 @@
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React, { useState } from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { Fingerprint, CheckCircle2, ArrowRight, ShieldCheck, Key } from 'lucide-react';
 
-export const BiometricUnlock = () => {
+export const BiometricUnlock: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [status, setStatus] = useState<'idle' | 'scanning' | 'verified'>('idle');
@@ -13,82 +18,88 @@ export const BiometricUnlock = () => {
     setTimeout(() => {
       setStatus('verified');
       setTimeout(() => {
-        navigate(id ? `/voter/elections/${id}/identity-verified` : '/voter/dashboard');
-      }, 600);
-    }, 1500);
+        navigate(id ? `/voter/elections/${id}/identity-verified` : '/dashboard');
+      }, 700);
+    }, 1200);
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'help_outline', onClick: () => alert('Biometric authentication assistance.') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop Top Bar */}
-      <header className="w-full bg-surface border-b border-outline-variant py-4 px-6 md:px-10 hidden md:block">
-        <div className="max-w-[1440px] mx-auto flex justify-between items-center">
-          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/')}>
-            VOTEKINETIC
+      <main className="max-w-md mx-auto px-4 md:px-8 py-12 md:py-16 w-full flex-grow flex flex-col gap-6">
+        {/* Header Title Banner */}
+        <div className="text-left space-y-2">
+          <div className="flex items-center gap-2">
+            <StatusStamp status="live" label="HARDWARE ENCLAVE" size="sm" />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">SECURE SESSION UNLOCK</span>
           </div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
-            <span className="material-symbols-outlined text-[16px]">lock</span>
-            <span>Encrypted Session</span>
-          </div>
+          <h1 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-ink">
+            DEVICE UNLOCK
+          </h1>
+          <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+            Touch device biometric sensor to release your blinded voter signature.
+          </p>
         </div>
-      </header>
 
-      {/* Main Canvas */}
-      <main className="flex-grow flex flex-col items-center justify-center px-4 py-8 md:py-12 mobile-page">
-        <div className="max-w-[440px] w-full flex flex-col items-center gap-6">
-          {/* Card Container */}
-          <div className="w-full bg-surface-container-lowest border border-outline-variant rounded-2xl p-6 md:p-10 shadow-sm flex flex-col items-center text-center">
-            <h1 className="text-2xl md:text-3xl font-bold text-primary mb-2">Unlock with Biometrics</h1>
-            <p className="text-xs md:text-sm text-on-surface-variant max-w-xs mb-6 md:mb-8 leading-relaxed">
-              Verify your identity to access your encrypted voting dashboard
-            </p>
-
-            {/* Fingerprint Box */}
-            <div className="w-24 h-24 md:w-28 md:h-28 rounded-2xl bg-surface-container flex items-center justify-center text-primary mb-6 md:mb-8 border border-outline-variant/60 shadow-inner">
-              <span className="material-symbols-outlined text-[48px] md:text-[54px]" style={{ fontVariationSettings: "'wght' 300" }}>fingerprint</span>
+        {/* Civic Card */}
+        <CivicCard
+          headerPrefix="// TERMINAL ACCESS"
+          title="BIOMETRIC VERIFICATION"
+          shadow="lg"
+          className="w-full text-center"
+        >
+          <div className="space-y-6 flex flex-col items-center">
+            {/* Fingerprint Sensor Graphic */}
+            <div className={`w-24 h-24 border-2 border-ink flex items-center justify-center transition-all ${
+              status === 'verified'
+                ? 'bg-emerald-100 text-emerald-900 border-emerald-800'
+                : 'bg-canvas text-ink'
+            }`}>
+              {status === 'verified' ? (
+                <CheckCircle2 size={48} strokeWidth={2.5} className="text-emerald-700" />
+              ) : (
+                <Fingerprint size={48} strokeWidth={1.5} className={status === 'scanning' ? 'animate-pulse text-civic-blue' : ''} />
+              )}
             </div>
 
-            {/* Actions */}
-            <div className="w-full flex flex-col gap-3">
-              <button 
+            <div className="space-y-1">
+              <span className="font-display font-bold text-lg text-ink uppercase">
+                {status === 'verified'
+                  ? "SIGNATURE AUTHENTICATED"
+                  : status === 'scanning'
+                  ? "CHALLENGING HARDWARE ENCLAVE..."
+                  : "PROMPT BIOMETRIC KEY"}
+              </span>
+              <p className="font-mono text-xs text-ink-secondary">
+                {status === 'verified' ? "REDIRECTING TO VOTING STATION..." : "TOUCH FINGERPRINT OR USE FACIAL SENSOR"}
+              </p>
+            </div>
+
+            {status !== 'verified' && (
+              <BrutalistButton
+                variant="civic"
+                size="lg"
+                className="w-full"
                 onClick={handleScan}
-                disabled={status !== 'idle'}
-                className="w-full h-12 bg-primary hover:bg-secondary text-white font-bold text-xs md:text-sm rounded-lg transition-all flex items-center justify-center gap-2 shadow-sm active:scale-95 disabled:opacity-60"
+                isLoading={status === 'scanning'}
+                iconRight={<ArrowRight size={18} />}
               >
-                <span className="material-symbols-outlined text-[18px]">sensors</span>
-                <span>{status === 'scanning' ? 'Scanning Biometrics...' : (status === 'verified' ? 'Verified!' : 'Scan Biometrics')}</span>
-              </button>
+                TOUCH TO UNLOCK
+              </BrutalistButton>
+            )}
 
-              <button 
-                onClick={() => alert('Passcode entry mode enabled.')}
-                className="w-full h-12 border border-outline-variant bg-white text-on-surface hover:bg-surface-container-low font-bold text-xs md:text-sm rounded-lg transition-all flex items-center justify-center gap-2"
-              >
-                <span className="material-symbols-outlined text-[18px]">password</span>
-                <span>Use Passcode</span>
-              </button>
+            <div className="pt-2 border-t border-wire-hairline w-full flex justify-between items-center text-xs font-mono text-ink-muted">
+              <Link to="/login" className="text-ink hover:underline font-bold">
+                [USE PASSPHRASE INSTEAD]
+              </Link>
+              <span>SESSION TIMEOUT: 15:00</span>
             </div>
-
-            <a className="text-xs text-secondary hover:underline mt-4 md:mt-6 font-medium" href="#">
-              Trouble with verification?
-            </a>
           </div>
-
-          {/* Sub-card State Grade Security Badge */}
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-on-surface-variant opacity-70">
-            <span className="material-symbols-outlined text-[16px] text-secondary">verified_user</span>
-            <span>State-Grade Security</span>
-          </div>
-        </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

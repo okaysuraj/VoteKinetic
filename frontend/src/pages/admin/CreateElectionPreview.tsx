@@ -1,126 +1,270 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, CheckCircle2, ShieldAlert, Cpu, Calendar, Users, Key, Stamp, X, FileText } from 'lucide-react';
 
-export const CreateElectionPreview = () => {
+export const CreateElectionPreview: React.FC = () => {
   const navigate = useNavigate();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [isDeploying, setIsDeploying] = useState(false);
+
+  const manifestHash = '0x8b3e9411d9f48512aa641df57b4919cb531980af459203a58e23924df089e1b2';
 
   const handleLaunch = () => {
     setShowConfirmModal(true);
   };
 
   const handleConfirmLaunch = () => {
-    setShowConfirmModal(false);
-    alert('Election Launched & Written to Immutable Ledger Successfully!');
-    navigate('/admin/dashboard');
+    setIsDeploying(true);
+    setTimeout(() => {
+      setShowConfirmModal(false);
+      navigate('/admin/dashboard');
+    }, 1200);
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'close', onClick: () => navigate('/admin/dashboard') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
+      <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Step Header */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="bg-ink text-paper px-2.5 py-1 font-bold">
+              STEP 06 / 06
+            </span>
+            <span className="font-bold text-ink uppercase">
+              FINAL DOCKET RATIFICATION & DEPLOYMENT
+            </span>
           </div>
-          <button onClick={() => navigate('/admin/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-10 flex flex-col gap-6 mobile-page">
-        <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-secondary mb-1 block">
-            STEP 6 OF 6
-          </span>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Final Review & Deployment</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Verify all parameters before signing and deploying the smart ballot contract to the ledger.
-          </p>
+          <Link to="/admin/dashboard" className="font-mono text-xs text-ink-muted hover:text-ink flex items-center gap-1">
+            <X size={14} />
+            <span>Cancel</span>
+          </Link>
         </div>
 
-        {/* Summary Bento Cards */}
-        <div className="space-y-4">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-3">
-            <h3 className="text-xs font-bold text-secondary uppercase tracking-wider">Election Metadata</h3>
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between border-b border-outline-variant/40 pb-2">
-                <span className="text-on-surface-variant">Title</span>
-                <span className="font-bold text-primary">2024 Presidential Primary</span>
+        {/* Docket Dossier Card */}
+        <CivicCard
+          headerPrefix="// IMMUTABLE BALLOT DOCKET"
+          title="GENESIS CONTRACT PRE-FLIGHT DOSSIER"
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                  Genesis Block Ratification
+                </h2>
+                <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                  Inspect the immutable manifest before broadcasting this election contract to consensus validator nodes.
+                </p>
               </div>
-              <div className="flex justify-between border-b border-outline-variant/40 pb-2">
-                <span className="text-on-surface-variant">Voting Model</span>
-                <span className="font-bold text-primary">Ranked Choice (Instant Runoff)</span>
+              <StatusStamp status="active" label="READY FOR GENESIS" />
+            </div>
+
+            {/* Manifest Hash Voucher */}
+            <div className="bg-canvas border-2 border-ink p-4 space-y-2">
+              <div className="flex items-center justify-between font-mono text-xs">
+                <span className="font-bold text-ink flex items-center gap-1.5 uppercase">
+                  <FileText size={14} />
+                  Calculated Manifest SHA-256 Digest
+                </span>
+                <span className="text-[10px] bg-paper border border-ink px-2 py-0.5 font-bold">
+                  UNALTERABLE
+                </span>
               </div>
-              <div className="flex justify-between border-b border-outline-variant/40 pb-2">
-                <span className="text-on-surface-variant">Window</span>
-                <span className="font-bold text-primary">Nov 05, 08:00 EST — Nov 06, 20:00 EST</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Security Protocol</span>
-                <span className="font-bold text-primary">AES-256 / Groth16 ZKP Active</span>
+              <div className="bg-paper border-2 border-ink p-2.5 font-mono text-xs text-ink break-all select-all font-bold">
+                {manifestHash}
               </div>
             </div>
+
+            {/* Summary Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Pillar 1: Basic Parameters */}
+              <div className="border-2 border-ink p-4 bg-paper space-y-3">
+                <span className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5 border-b border-ink/20 pb-2">
+                  <FileText size={14} />
+                  Election Parameters
+                </span>
+                <div className="space-y-2 font-mono text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">TITLE:</span>
+                    <span className="font-bold text-ink">2026 Civic Council Election</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">ALGORITHM:</span>
+                    <span className="font-bold text-ink">Ranked-Choice (IRV)</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">ORGANIZATION:</span>
+                    <span className="font-bold text-ink">Global Democratic Initiative</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Pillar 2: Schedule */}
+              <div className="border-2 border-ink p-4 bg-paper space-y-3">
+                <span className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5 border-b border-ink/20 pb-2">
+                  <Calendar size={14} />
+                  Temporal Window
+                </span>
+                <div className="space-y-2 font-mono text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">POLLS OPEN:</span>
+                    <span className="font-bold text-ink">2026-11-05 08:00 UTC</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">POLLS CLOSE:</span>
+                    <span className="font-bold text-ink">2026-11-06 20:00 UTC</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">DURATION:</span>
+                    <span className="font-bold text-ink">36 Hours Total</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Pillar 3: Eligibility Rules */}
+              <div className="border-2 border-ink p-4 bg-paper space-y-3">
+                <span className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5 border-b border-ink/20 pb-2">
+                  <Users size={14} />
+                  Electorate Policy
+                </span>
+                <div className="space-y-2 font-mono text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">ROLL TYPE:</span>
+                    <span className="font-bold text-ink">Closed White-List</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">MIN QUORUM:</span>
+                    <span className="font-bold text-ink">50% Statutory</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">AUTH ENCLAVE:</span>
+                    <span className="font-bold text-ink">Dual-Factor + Passkey</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Pillar 4: Cryptographic Primitives */}
+              <div className="border-2 border-ink p-4 bg-paper space-y-3">
+                <span className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5 border-b border-ink/20 pb-2">
+                  <Cpu size={14} />
+                  Enclave Architecture
+                </span>
+                <div className="space-y-2 font-mono text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">CIPHER:</span>
+                    <span className="font-bold text-ink">Kyber-1024 / Dilithium</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">PRIVACY:</span>
+                    <span className="font-bold text-ink">Groth16 ZKP + Blinded</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-ink-muted">CUSTODY:</span>
+                    <span className="font-bold text-ink">3-of-5 TSS Shamir</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Immutability Warning */}
+            <div className="bg-canvas border-2 border-ink p-4 flex items-start gap-3 text-xs">
+              <ShieldAlert size={18} className="text-ink flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-mono font-bold uppercase text-ink">Genesis Commitment Advisory</span>
+                <p className="font-sans text-ink-secondary">
+                  Upon clicking <strong>DEPLOY & SIGN CONTRACT</strong>, this election docket will be signed with your administrative keypair and submitted to all active ledger consensus nodes.
+                </p>
+              </div>
+            </div>
+
+            {/* Stepper Navigation */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/admin/create-election/step-5')}
+                icon={<ArrowLeft size={16} />}
+              >
+                BACK: SECURITY
+              </BrutalistButton>
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                onClick={handleLaunch}
+                icon={<Stamp size={16} />}
+              >
+                DEPLOY & SIGN ELECTION
+              </BrutalistButton>
+            </div>
           </div>
-        </div>
+        </CivicCard>
 
-        {/* Bottom Action Buttons */}
-        <div className="flex justify-between items-center pt-2">
-          <button 
-            type="button" 
-            onClick={() => navigate('/admin/create-election/step-5')}
-            className="px-5 py-2.5 border border-outline-variant bg-white text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low transition-colors"
-          >
-            Back
-          </button>
-          <button 
-            type="button" 
-            onClick={handleLaunch}
-            className="px-8 py-3 bg-primary text-white font-bold text-xs md:text-sm rounded-lg hover:bg-secondary active:scale-95 transition-all flex items-center gap-2 shadow-md"
-          >
-            <span className="material-symbols-outlined text-[18px]">rocket_launch</span>
-            <span>Deploy & Sign Election</span>
-          </button>
-        </div>
-
-        {/* Modal */}
+        {/* Confirmation Modal */}
         {showConfirmModal && (
-          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
-              <span className="material-symbols-outlined text-primary text-[44px]">verified</span>
-              <h2 className="text-lg font-bold text-primary">Deploy to Ledger?</h2>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                This will deploy the election instance onto the distributed network nodes. This action cannot be reverted.
-              </p>
-              <div className="flex gap-2 pt-2">
-                <button 
+          <div className="fixed inset-0 bg-ink/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-paper border-4 border-ink max-w-md w-full p-6 shadow-brutal-lg space-y-5 animate-in fade-in zoom-in duration-150">
+              <div className="flex items-center gap-2 border-b-2 border-ink pb-3">
+                <ShieldAlert size={20} className="text-ink" />
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
+                  ADMINISTRATIVE KEY SIGNATURE CHALLENGE
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="font-display font-extrabold text-xl text-ink uppercase">
+                  Broadcast Genesis Block?
+                </h3>
+                <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                  You are about to sign and commit <strong>2026 Civic Council Election</strong> to the distributed ledger. This will mint genesis ballot contracts and notify registered electors.
+                </p>
+              </div>
+
+              <div className="bg-canvas border-2 border-ink p-3 font-mono text-xs space-y-1 text-ink-secondary">
+                <div className="flex justify-between">
+                  <span>Signer:</span>
+                  <span className="font-bold text-ink">Admin #ADM-9842</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Key Hash:</span>
+                  <span className="font-bold text-ink">0x4a9b...f812</span>
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <BrutalistButton
+                  type="button"
+                  variant="outline"
+                  fullWidth
                   onClick={() => setShowConfirmModal(false)}
-                  className="w-1/2 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg"
+                  disabled={isDeploying}
                 >
-                  Cancel
-                </button>
-                <button 
+                  ABORT
+                </BrutalistButton>
+                <BrutalistButton
+                  type="button"
+                  variant="primary"
+                  fullWidth
                   onClick={handleConfirmLaunch}
-                  className="w-1/2 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary"
+                  disabled={isDeploying}
+                  icon={<CheckCircle2 size={16} />}
                 >
-                  Confirm Deploy
-                </button>
+                  {isDeploying ? 'BROADCASTING...' : 'CONFIRM & DEPLOY'}
+                </BrutalistButton>
               </div>
             </div>
           </div>
         )}
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

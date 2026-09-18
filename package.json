@@ -1,15 +1,6 @@
 {
-  "name": "votekinetic-monorepo",
+  "name": "votekinetic",
   "version": "1.0.0",
   "private": true,
-  "workspaces": [
-    "backend",
-    "frontend",
-    "mobile"
-  ],
-  "scripts": {
-    "dev:backend": "npm run dev --workspace=backend",
-    "dev:frontend": "npm run dev --workspace=frontend",
-    "dev:mobile": "npm run start --workspace=mobile"
-  }
+  "description": "VoteKinetic — backend/, frontend/, and mobile/ are independent projects. Run npm install inside each folder separately."
 }

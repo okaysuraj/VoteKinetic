@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
+import { CivicHeader } from '../components/CivicHeader';
+import { CivicFooter } from '../components/CivicFooter';
+import { BrutalistButton } from '../components/ui/BrutalistButton';
+import { BrutalistInput } from '../components/ui/BrutalistInput';
+import { CivicCard } from '../components/ui/CivicCard';
+import { StatusStamp } from '../components/ui/StatusStamp';
+import { UserPlus, ArrowRight, Shield, AlertTriangle, CheckSquare, Square } from 'lucide-react';
 
 export const Register: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [confirmId, setConfirmId] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -18,7 +24,12 @@ export const Register: React.FC = () => {
     setError('');
     
     if (!confirmId) {
-      setError('Please confirm your identity by checking the declaration box.');
+      setError('You must confirm your legal electoral identity declaration before proceeding.');
+      return;
+    }
+
+    if (password.length < 8) {
+      setError('Passphrase must be at least 8 characters long.');
       return;
     }
 
@@ -27,163 +38,113 @@ export const Register: React.FC = () => {
       await register(email, password);
       navigate('/verification');
     } catch (err: any) {
-      setError(err.message || 'An error occurred during registration.');
+      setError(err.message || 'Registration failed. Please review your submission.');
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-body-md text-body-md">
-      {/* TopAppBar */}
-      <header className="w-full top-0 sticky bg-surface border-b border-outline-variant z-50">
-        <div className="flex items-center justify-between px-4 md:px-margin-desktop py-4 max-w-container-max mx-auto">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-            <span className="material-symbols-outlined text-primary text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-            <h1 className="font-headline-md text-headline-md font-bold tracking-tight text-primary">VOTEKINETIC</h1>
-          </div>
-          <button className="material-symbols-outlined text-on-surface-variant hover:bg-surface-container-high transition-colors p-2 rounded-full active:scale-95 duration-100">help_outline</button>
-        </div>
-      </header>
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper">
+      <CivicHeader />
 
-      <main className="flex-grow flex items-center justify-center py-8 md:py-stack-lg px-4">
-        <div className="w-full max-w-[480px] space-y-6 md:space-y-stack-lg">
-          {/* Branding/Security Anchor */}
-          <div className="text-center space-y-2">
-            <div className="inline-flex items-center justify-center p-3 rounded-full bg-secondary-container/10 mb-2">
-              <span className="material-symbols-outlined text-secondary scale-125" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span>
+      <main className="flex-grow flex items-center justify-center px-4 py-12 md:py-16">
+        <div className="w-full max-w-md flex flex-col gap-6">
+          {/* Header Title Banner */}
+          <div className="text-left space-y-2">
+            <div className="flex items-center gap-2">
+              <StatusStamp status="pending" label="ACCREDITATION PORTAL" size="sm" />
+              <span className="font-mono text-[11px] text-ink-muted uppercase">PROTOCOL REG-V2</span>
             </div>
-            <h2 className="text-[32px] md:text-[40px] leading-tight font-bold text-primary tracking-tight">
-              Begin Verification
-            </h2>
-            <p className="text-on-surface-variant font-body-md text-sm md:text-base">Create your digital voting identity on our encrypted sovereign network.</p>
+            <h1 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-ink">
+              VOTER REGISTRATION
+            </h1>
+            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+              Create your cryptographic voting credentials. Your identity will be verified against the official precinct registry.
+            </p>
           </div>
 
-          {/* Form Card */}
-          <div className="bg-surface-container-lowest border border-outline-variant p-6 md:p-10 rounded-xl shadow-sm">
+          {/* Civic Registration Card */}
+          <CivicCard
+            headerPrefix="// FORM REG-01"
+            title="CREDENTIAL ISSUANCE"
+            shadow="lg"
+            className="w-full"
+          >
             <form className="space-y-5" onSubmit={handleSubmit}>
-              {/* Email Field */}
-              <div className="space-y-1.5">
-                <label className="font-label-md text-label-md text-on-surface block" htmlFor="email">Official Email Address</label>
-                <div className="relative">
-                  <input 
-                    className="w-full h-12 bg-surface px-4 rounded-lg border border-outline-variant text-on-surface placeholder:text-outline focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-all text-sm" 
-                    id="email" 
-                    name="email" 
-                    placeholder="name@organization.gov" 
-                    required 
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-                <p className="text-xs text-on-surface-variant">Use your registered institution email for immediate vetting.</p>
-              </div>
+              <BrutalistInput
+                label="Official Email Address"
+                type="email"
+                required
+                placeholder="citizen@organization.org"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                helperText="Must match your official institutional or electoral roster."
+              />
 
-              {/* Password Field */}
-              <div className="space-y-1.5">
-                <label className="font-label-md text-label-md text-on-surface block" htmlFor="password">Security Phrase</label>
-                <div className="relative">
-                  <input 
-                    className="w-full h-12 bg-surface px-4 pr-10 rounded-lg border border-outline-variant text-on-surface placeholder:text-outline focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-all text-sm" 
-                    id="password" 
-                    name="password" 
-                    placeholder="••••••••••••" 
-                    required 
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <button 
-                    type="button" 
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-on-surface-variant hover:text-primary text-[20px]"
-                  >
-                    {showPassword ? 'visibility_off' : 'visibility'}
-                  </button>
-                </div>
-                <div className="flex gap-1 mt-2">
-                  <div className={`h-1 flex-1 rounded-full ${password.length > 0 ? 'bg-secondary' : 'bg-outline-variant'}`}></div>
-                  <div className={`h-1 flex-1 rounded-full ${password.length >= 8 ? 'bg-secondary' : 'bg-outline-variant'}`}></div>
-                  <div className={`h-1 flex-1 rounded-full ${password.length >= 12 ? 'bg-secondary' : 'bg-outline-variant'}`}></div>
-                  <div className={`h-1 flex-1 rounded-full ${password.length >= 16 ? 'bg-secondary' : 'bg-outline-variant'}`}></div>
-                </div>
-              </div>
+              <BrutalistInput
+                label="Cryptographic Passphrase"
+                type="password"
+                required
+                placeholder="Minimum 8 characters"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                helperText="Used to derive your zero-knowledge ballot encryption keys."
+              />
 
-              {/* Terms Checkbox */}
-              <div className="flex items-start gap-3 pt-1">
-                <input 
-                  className="mt-1 w-4 h-4 rounded border-outline-variant text-secondary focus:ring-secondary cursor-pointer" 
-                  id="terms" 
-                  name="terms" 
-                  required 
-                  type="checkbox"
-                  checked={confirmId}
-                  onChange={(e) => setConfirmId(e.target.checked)}
-                />
-                <label className="text-xs text-on-surface-variant leading-relaxed" htmlFor="terms">
-                  I acknowledge that my identity will be cryptographically hashed and verified against the national voter registry.
-                </label>
-              </div>
-
-              {error && <p className="text-error text-xs font-semibold">{error}</p>}
-
-              {/* CTA Button */}
-              <button 
-                className="w-full h-[52px] bg-primary text-on-primary font-label-md text-sm md:text-base rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 group shadow-md"
-                type="submit"
-                disabled={isLoading}
+              {/* Legal Declaration */}
+              <div 
+                onClick={() => setConfirmId(!confirmId)}
+                className={`p-3.5 border-2 transition-all cursor-pointer select-none flex items-start gap-3 ${
+                  confirmId
+                    ? 'border-ink bg-zinc-100 shadow-brutal-sm'
+                    : 'border-wire-hairline bg-paper hover:border-ink'
+                }`}
               >
-                {isLoading ? (
-                  <span>Encrypting Credentials...</span>
-                ) : (
-                  <>
-                    <span>Create Account</span>
-                    <span className="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
-                  </>
-                )}
-              </button>
+                <div className="mt-0.5 shrink-0 text-ink">
+                  {confirmId ? <CheckSquare size={18} /> : <Square size={18} />}
+                </div>
+                <div className="text-xs font-sans text-ink leading-relaxed">
+                  <span className="font-bold uppercase font-mono text-[11px] block text-ink mb-0.5">
+                    Civic Declaration:
+                  </span>
+                  I solemnly declare under penalty of perjury and institutional governance regulations that I am an accredited eligible voter and hold sole custody of these credentials.
+                </div>
+              </div>
+
+              {error && (
+                <div className="p-3 bg-red-50 border-2 border-civic-red flex items-start gap-2 text-xs font-mono text-civic-red">
+                  <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <BrutalistButton
+                type="submit"
+                variant="civic"
+                size="lg"
+                className="w-full"
+                isLoading={isLoading}
+                iconRight={<ArrowRight size={18} />}
+              >
+                GENERATE VOTER IDENTITY
+              </BrutalistButton>
             </form>
+          </CivicCard>
 
-            <div className="mt-6 pt-6 border-t border-outline-variant text-center">
-              <p className="text-xs md:text-sm text-on-surface-variant">
-                Already have a verified ID?{' '}
-                <Link to="/login" className="text-secondary hover:underline font-bold transition-all">Sign In</Link>
-              </p>
-            </div>
-          </div>
-
-          {/* Trust Badges */}
-          <div className="flex flex-wrap justify-center items-center gap-4 md:gap-gutter opacity-60">
-            <div className="flex items-center gap-1.5 text-on-surface-variant text-xs">
-              <span className="material-symbols-outlined text-[16px]">security</span>
-              AES-256 Encrypted
-            </div>
-            <div className="flex items-center gap-1.5 text-on-surface-variant text-xs">
-              <span className="material-symbols-outlined text-[16px]">gavel</span>
-              Compliant Framework
-            </div>
-            <div className="flex items-center gap-1.5 text-on-surface-variant text-xs">
-              <span className="material-symbols-outlined text-[16px]">public</span>
-              Sovereign Node Network
-            </div>
+          {/* Login Redirect */}
+          <div className="border-2 border-ink bg-paper p-4 text-center font-mono text-xs flex flex-col sm:flex-row items-center justify-between gap-2 shadow-brutal-sm">
+            <span className="text-ink-secondary">Already hold accredited credentials?</span>
+            <Link 
+              to="/login" 
+              className="text-civic-blue font-bold uppercase tracking-wider hover:underline"
+            >
+              Access Voting Station →
+            </Link>
           </div>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="w-full py-6 border-t border-outline-variant bg-surface-container-low mt-auto">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4 px-4 max-w-container-max mx-auto text-center">
-          <div className="space-y-0.5 md:text-left">
-            <p className="text-xs font-bold text-on-surface uppercase">VOTEKINETIC</p>
-            <p className="text-[11px] text-on-surface-variant">© 2024 VOTEKINETIC - Secured by State-Grade Encryption</p>
-          </div>
-          <nav className="flex gap-4 text-xs text-on-surface-variant">
-            <a href="#" className="hover:text-primary transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-primary transition-colors">Terms of Service</a>
-            <a href="#" className="hover:text-primary transition-colors">Security Disclosure</a>
-          </nav>
-        </div>
-      </footer>
+      <CivicFooter />
     </div>
   );
 };

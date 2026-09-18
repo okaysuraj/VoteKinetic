@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Ima
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useElection } from '../hooks/useElections';
+import { useElection } from '../../hooks/useElections';
 
 export const BallotScreen = () => {
   const navigation = useNavigation<any>();
@@ -24,7 +24,7 @@ export const BallotScreen = () => {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-4">
         <Text className="text-error mb-4">{error || 'Election not found'}</Text>
-        <TouchableOpacity className="bg-primary px-6 py-2 rounded-lg" onPress={refresh}>
+        <TouchableOpacity className="bg-primary px-6 py-2 rounded-lg" onPress={() => refresh()}>
           <Text className="text-white font-bold">Retry</Text>
         </TouchableOpacity>
       </SafeAreaView>

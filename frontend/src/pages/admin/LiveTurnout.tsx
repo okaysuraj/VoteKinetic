@@ -1,79 +1,195 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { Activity, ArrowLeft, BarChart3, Users, Clock, ShieldCheck, RefreshCw } from 'lucide-react';
 
-export const LiveTurnout = () => {
+export const LiveTurnout: React.FC = () => {
   const navigate = useNavigate();
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const districts = [
-    { name: 'North Sector A', rate: '84.2%' },
-    { name: 'Eastern Marches', rate: '79.1%' },
-    { name: 'Metro-South', rate: '76.8%' },
-    { name: 'Lake District', rate: '71.5%' },
-    { name: 'Highland Center', rate: '68.3%' }
+    { code: 'SEC-01', name: 'North Sector A (Urban Core)', rate: '84.2%', votes: '312,490', quorumMet: true },
+    { code: 'SEC-02', name: 'Eastern Marches (Metropolitan)', rate: '79.1%', votes: '284,102', quorumMet: true },
+    { code: 'SEC-03', name: 'Metro-South Precinct', rate: '76.8%', votes: '241,890', quorumMet: true },
+    { code: 'SEC-04', name: 'Lake District & Harbor', rate: '71.5%', votes: '219,300', quorumMet: true },
+    { code: 'SEC-05', name: 'Highland Center & Rural', rate: '68.3%', votes: '190,617', quorumMet: true }
   ];
 
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    setTimeout(() => setIsRefreshing(false), 600);
+  };
+
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'analytics', onClick: () => navigate('/admin/turnout/analytics') },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
+      <main className="max-w-5xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to="/admin/dashboard"
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
+          >
+            <ArrowLeft size={14} />
+            <span>Return to Admin Console</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/admin/turnout/analytics"
+              className="font-mono text-xs font-bold text-ink hover:underline flex items-center gap-1"
+            >
+              <BarChart3 size={13} />
+              <span>[HISTORICAL ANALYTICS]</span>
+            </Link>
+            <button
+              onClick={handleRefresh}
+              className={`p-1 border border-ink hover:bg-ink hover:text-paper transition-colors ${isRefreshing ? 'animate-spin' : ''}`}
+              title="Refresh Stream"
+            >
+              <RefreshCw size={13} />
+            </button>
           </div>
-          <button onClick={() => navigate('/admin/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626] animate-pulse"></span>
-            <span className="text-[10px] font-bold text-[#dc2626] uppercase tracking-wider">LIVE PARTICIPATION</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary">Turnout Telemetry</h1>
-          <p className="text-xs text-on-surface-variant">Real-time tracking of verified voter turnout</p>
-        </div>
-
-        {/* Big Turnout Card */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-3">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">TOTAL VOTES CAST</span>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl md:text-4xl font-black text-primary">1,248,399</span>
-            <span className="text-xs font-bold text-[#16a34a]">+4.2% vs 2020</span>
-          </div>
-
-          <div className="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
-            <div className="bg-primary h-full w-[73%] rounded-full"></div>
-          </div>
-          <p className="text-xs text-on-surface-variant font-medium">Overall Turnout Rate: <strong>73.4%</strong></p>
         </div>
 
-        {/* District Breakdown */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-3">
-          <h3 className="font-bold text-xs md:text-sm text-primary">Participation by Sector</h3>
-          <div className="space-y-2.5">
-            {districts.map((d, i) => (
-              <div key={i} className="flex justify-between items-center text-xs border-b border-outline-variant/30 pb-2">
-                <span className="text-on-surface font-medium">{d.name}</span>
-                <span className="font-bold text-primary font-mono">{d.rate}</span>
+        {/* Master Telemetry Masthead */}
+        <section className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-wire-hairline pb-4">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <StatusStamp status="live" label="CONSENSUS STREAM ACTIVE" size="sm" />
+                <span className="font-mono text-xs text-ink-muted uppercase">
+                  // REAL-TIME ELECTOR PARTICIPATION
+                </span>
               </div>
-            ))}
+              <h1 className="font-display font-extrabold text-2xl md:text-3xl uppercase tracking-tight text-ink">
+                LIVE TURNOUT TELEMETRY
+              </h1>
+              <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                Real-time cryptographic ingestion rate and statutory quorum tracking across all 5 municipal sectors.
+              </p>
+            </div>
+
+            <div className="flex flex-col items-start md:items-end font-mono text-xs bg-canvas border-2 border-ink p-3">
+              <span className="text-ink-muted">THROUGHPUT:</span>
+              <span className="text-base font-black text-ink">42.8 TX / SEC</span>
+              <span className="text-[10px] text-ink-secondary">BLOCK HEIGHT: #8,914,022</span>
+            </div>
           </div>
-        </div>
+
+          {/* Core Metrics Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="border-2 border-ink p-4 bg-canvas space-y-1">
+              <span className="font-mono text-[11px] font-bold uppercase text-ink-muted block">
+                Total Ballots Verified
+              </span>
+              <span className="font-display font-black text-2xl md:text-3xl text-ink">
+                1,248,399
+              </span>
+              <span className="font-mono text-[10px] text-green-700 block font-bold">
+                +4.2% OVER PRIOR STATUTORY CYCLE
+              </span>
+            </div>
+
+            <div className="border-2 border-ink p-4 bg-canvas space-y-1">
+              <span className="font-mono text-[11px] font-bold uppercase text-ink-muted block">
+                Global Quorum Attainment
+              </span>
+              <span className="font-display font-black text-2xl md:text-3xl text-ink">
+                73.4%
+              </span>
+              <span className="font-mono text-[10px] text-ink-secondary block font-bold">
+                QUORUM THRESHOLD: 50.0% (MET)
+              </span>
+            </div>
+
+            <div className="border-2 border-ink p-4 bg-canvas space-y-1">
+              <span className="font-mono text-[11px] font-bold uppercase text-ink-muted block">
+                Active Precinct Terminals
+              </span>
+              <span className="font-display font-black text-2xl md:text-3xl text-ink">
+                48 / 48
+              </span>
+              <span className="font-mono text-[10px] text-green-700 block font-bold">
+                100% NODES REPORTING
+              </span>
+            </div>
+          </div>
+
+          {/* Turnout Progress Bar */}
+          <div className="space-y-2">
+            <div className="flex justify-between font-mono text-xs font-bold text-ink">
+              <span>QUORUM THRESHOLD PROGRESSION</span>
+              <span>73.4% ATTAINED // 1,248,399 OF 1,700,000 REGISTERED</span>
+            </div>
+            <div className="h-6 border-2 border-ink bg-canvas p-0.5 overflow-hidden">
+              <div
+                className="h-full bg-ink transition-all duration-500"
+                style={{ width: '73.4%' }}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Sector Ledger Card */}
+        <CivicCard
+          headerPrefix="// SECTOR PARTICIPATION LEDGER"
+          title="PRECINCT QUORUM MATRIX"
+          shadow="lg"
+        >
+          <div className="space-y-4">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse font-mono text-xs">
+                <thead>
+                  <tr className="border-b-2 border-ink bg-canvas text-left">
+                    <th className="p-3 font-bold uppercase">Precinct Sector</th>
+                    <th className="p-3 font-bold uppercase">Sector Code</th>
+                    <th className="p-3 font-bold uppercase text-right">Ballots Ingested</th>
+                    <th className="p-3 font-bold uppercase text-right">Turnout Rate</th>
+                    <th className="p-3 font-bold uppercase text-center">Quorum Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y border-b-2 border-ink">
+                  {districts.map((d, idx) => (
+                    <tr key={idx} className="hover:bg-bone transition-colors">
+                      <td className="p-3 font-bold text-ink flex items-center gap-2">
+                        <span className="w-5 h-5 bg-ink text-paper text-[10px] flex items-center justify-center font-bold">
+                          {idx + 1}
+                        </span>
+                        <span>{d.name}</span>
+                      </td>
+                      <td className="p-3 text-ink-secondary">{d.code}</td>
+                      <td className="p-3 text-right font-bold text-ink">{d.votes}</td>
+                      <td className="p-3 text-right font-bold text-ink">{d.rate}</td>
+                      <td className="p-3 text-center">
+                        <StatusStamp status="verified" label="QUORUM RATIFIED" size="sm" />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex justify-between items-center pt-2">
+              <span className="font-mono text-xs text-ink-secondary">
+                Consensus snapshot updated every 15 seconds from gossip protocol.
+              </span>
+              <Link to="/admin/turnout/analytics">
+                <BrutalistButton variant="primary" icon={<BarChart3 size={14} />}>
+                  VIEW COMPREHENSIVE ANALYTICS
+                </BrutalistButton>
+              </Link>
+            </div>
+          </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

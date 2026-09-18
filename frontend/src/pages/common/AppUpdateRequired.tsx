@@ -1,53 +1,107 @@
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ShieldAlert, Download, RefreshCw, Cpu } from 'lucide-react';
 
-export const AppUpdateRequired = () => {
+export const AppUpdateRequired: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/')}>
-            VOTEKINETIC
-          </div>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant">
-            <span className="material-symbols-outlined text-[16px]">lock</span>
-            <span>SYSTEM LOCKED</span>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow flex items-center justify-center px-4 py-8 md:py-12 mobile-page">
-        <div className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 shadow-sm text-center space-y-5">
-          <div className="w-14 h-14 bg-secondary-container/20 text-secondary rounded-2xl flex items-center justify-center mx-auto">
-            <span className="material-symbols-outlined text-[32px]">phonelink_setup</span>
-          </div>
-
-          <div className="space-y-1">
-            <h1 className="text-xl md:text-2xl font-bold text-primary">App Update Required</h1>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              Version <strong>2.5.0</strong> is required to maintain zero-knowledge cryptographic compliance.
+      <main className="flex-grow flex items-center justify-center px-4 py-12 md:py-16">
+        <div className="w-full max-w-md flex flex-col gap-6">
+          {/* Header Title Banner */}
+          <div className="text-left space-y-2">
+            <div className="flex items-center gap-2">
+              <StatusStamp status="pending" label="PROTOCOL MISMATCH" size="sm" />
+              <span className="font-mono text-[11px] text-ink-muted uppercase">SYSTEM LOCKED</span>
+            </div>
+            <h1 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-ink">
+              UPDATE REQUIRED
+            </h1>
+            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+              Consensus protocol version 2.5.0 is mandated to ensure zero-knowledge cryptographic ballot verification.
             </p>
           </div>
 
-          <button 
-            onClick={() => alert('Redirecting to secure application update store...')}
-            className="w-full h-11 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm"
+          {/* Civic Card */}
+          <CivicCard
+            headerPrefix="// RUNTIME COMPLIANCE"
+            title="SECURITY SPECIFICATION CHECK"
+            shadow="lg"
+            className="w-full"
           >
-            <span className="material-symbols-outlined text-[16px]">download</span>
-            <span>Update VOTEKINETIC Core</span>
-          </button>
+            <div className="space-y-6">
+              <div className="border-b-2 border-ink pb-5 flex items-start gap-4">
+                <div className="w-12 h-12 border-2 border-ink bg-amber-100 text-amber-900 flex items-center justify-center shrink-0">
+                  <Cpu size={24} />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="font-display font-bold text-lg uppercase text-ink">
+                    Enclave Upgrade Mandate
+                  </h2>
+                  <p className="font-mono text-xs text-ink-muted">
+                    ACTIVE: 2.4.1 // MINIMUM: 2.5.0-FIPS
+                  </p>
+                </div>
+              </div>
+
+              {/* Version Comparison Box */}
+              <div className="p-4 bg-canvas border-2 border-ink font-mono text-xs space-y-2">
+                <div className="flex justify-between border-b border-wire-subtle pb-1.5">
+                  <span className="text-ink-muted">INSTALLED CLIENT:</span>
+                  <span className="font-bold text-civic-red">v2.4.1 (DEPRECATED)</span>
+                </div>
+                <div className="flex justify-between border-b border-wire-subtle pb-1.5">
+                  <span className="text-ink-muted">REQUIRED LEDGER:</span>
+                  <span className="font-bold text-emerald-700">v2.5.0 (BLS12-381)</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-ink-muted">SECURITY LEVEL:</span>
+                  <span className="font-bold text-ink">POST-QUANTUM ROUND 4</span>
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-canvas border border-wire-subtle text-xs font-mono text-ink-secondary leading-relaxed flex items-start gap-2.5">
+                <ShieldAlert size={16} className="text-civic-blue shrink-0 mt-0.5" />
+                <span>
+                  Ballot submissions made with outdated protocol binaries cannot be validated by sovereign audit nodes.
+                </span>
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <BrutalistButton
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  onClick={() => alert('Initiating secure package update via signed cryptographic CDN...')}
+                  icon={<Download size={16} />}
+                >
+                  DOWNLOAD VOTEKINETIC CORE 2.5.0
+                </BrutalistButton>
+                <BrutalistButton
+                  variant="outline"
+                  size="md"
+                  fullWidth
+                  onClick={() => window.location.reload()}
+                  icon={<RefreshCw size={16} />}
+                >
+                  RECHECK CLIENT INTEGRITY
+                </BrutalistButton>
+              </div>
+            </div>
+          </CivicCard>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

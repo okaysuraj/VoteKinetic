@@ -1,95 +1,131 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, Plus, Radio, Search, CheckCircle2, FileText } from 'lucide-react';
 
-export const BroadcastHistory = () => {
+export const BroadcastHistory: React.FC = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
 
   const broadcasts = [
     {
       id: 'BC-90210-A',
-      title: '2024 Presidential Primary - Ballot Notification',
+      title: '2026 Sovereign Municipal Assembly - Genesis Poll Activation',
       status: 'DELIVERED',
-      recipients: '452,000 Voters',
-      dateSent: 'Oct 24, 2024 • 09:00 AM'
+      recipients: '452,000 Accredited Electors',
+      dateSent: '2026-10-24 · 09:00 UTC',
+      hash: '0x889a...210f'
     },
     {
       id: 'BC-88432-F',
-      title: 'State-Wide Security Protocol Update',
+      title: 'Jurisdiction-Wide FIPS 140-3 Hardware Enclave Advisory',
       status: 'DELIVERED',
-      recipients: '890,231 Voters',
-      dateSent: 'Oct 20, 2024 • 04:15 PM'
+      recipients: '890,231 Registered Electors',
+      dateSent: '2026-10-20 · 16:15 UTC',
+      hash: '0x12bb...901a'
     },
     {
       id: 'BC-77610-X',
-      title: 'Special Referendum Announcement',
+      title: 'Emergency Quorum & Precinct Polling Window Clarification',
       status: 'DELIVERED',
-      recipients: '44,002 Voters',
-      dateSent: 'Oct 18, 2024 • 11:30 AM'
+      recipients: '44,002 District Electors',
+      dateSent: '2026-10-18 · 11:30 UTC',
+      hash: '0x77fa...33d1'
     }
   ];
 
+  const filtered = broadcasts.filter(b =>
+    b.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    b.id.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'add', onClick: () => navigate('/admin/broadcasts/new') },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/admin/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-primary">Broadcast History</h1>
-            <p className="text-xs text-on-surface-variant">Archived system communications & voter notices</p>
-          </div>
-          <button 
-            onClick={() => navigate('/admin/broadcasts/new')}
-            className="w-full sm:w-auto px-4 py-2 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary flex items-center justify-center gap-1.5 shadow-sm"
+      <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to="/admin/dashboard"
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
           >
-            <span className="material-symbols-outlined text-[16px]">add</span>
-            <span>New Broadcast</span>
-          </button>
+            <ArrowLeft size={14} />
+            <span>Return to Admin Console</span>
+          </Link>
+          <Link to="/admin/broadcasts/new">
+            <BrutalistButton variant="primary" size="sm" icon={<Plus size={13} />}>
+              NEW BROADCAST
+            </BrutalistButton>
+          </Link>
         </div>
 
-        {/* Broadcast Items */}
-        <div className="space-y-3">
-          {broadcasts.map((bc) => (
-            <div 
-              key={bc.id}
-              className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm hover:border-primary transition-all"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-xs md:text-sm text-primary">{bc.title}</h3>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#dcfce7] text-[#166534]">
-                    {bc.status}
-                  </span>
-                </div>
-                <p className="text-[11px] text-on-surface-variant">{bc.recipients} • {bc.dateSent}</p>
-                <code className="font-mono text-[10px] text-secondary">{bc.id}</code>
-              </div>
-            </div>
-          ))}
+        {/* Search Bar */}
+        <div className="bg-paper border-2 border-ink p-3 flex items-center gap-3">
+          <Search size={16} className="text-ink-secondary flex-shrink-0" />
+          <input
+            type="text"
+            placeholder="Search broadcasts by reference ID or subject keywords..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full font-mono text-xs bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
+          />
         </div>
+
+        {/* Broadcasts List Card */}
+        <CivicCard
+          headerPrefix="// IMMUTABLE DISPATCH LOG"
+          title={`DELIVERED CIVIC NOTICES (${filtered.length})`}
+          shadow="lg"
+        >
+          <div className="space-y-4">
+            {filtered.map((bc) => (
+              <div
+                key={bc.id}
+                className="border-2 border-ink p-4 bg-paper space-y-2.5 shadow-brutal-sm hover:translate-x-0.5 transition-transform"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-ink/20 pb-2">
+                  <div className="flex items-center gap-2">
+                    <Radio size={15} className="text-ink flex-shrink-0" />
+                    <h3 className="font-display font-extrabold text-sm md:text-base text-ink uppercase">
+                      {bc.title}
+                    </h3>
+                  </div>
+                  <StatusStamp status="verified" label="DELIVERED" size="sm" />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-ink-secondary">
+                  <span>AUDIENCE: {bc.recipients}</span>
+                  <span>DISPATCHED: {bc.dateSent}</span>
+                </div>
+
+                <div className="bg-canvas border border-ink p-2 font-mono text-[11px] flex items-center justify-between">
+                  <span className="text-ink">BROADCAST REF: {bc.id}</span>
+                  <span className="text-ink-muted">TX: {bc.hash}</span>
+                </div>
+              </div>
+            ))}
+
+            <div className="flex justify-between items-center pt-2">
+              <span className="font-mono text-xs text-ink-secondary">
+                All transmissions authenticated with Ed25519 municipal keys.
+              </span>
+              <Link to="/admin/broadcasts/new">
+                <BrutalistButton variant="primary" icon={<Plus size={14} />}>
+                  COMPOSE NOTICE
+                </BrutalistButton>
+              </Link>
+            </div>
+          </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

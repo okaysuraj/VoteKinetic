@@ -4,8 +4,6 @@ import { prisma } from '../db/prisma';
 import crypto from 'crypto';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
-import RedisStore from 'rate-limit-redis';
-import { redisClient } from '../config/redis';
 
 const router = Router();
 
@@ -14,9 +12,6 @@ const voteLimiter = rateLimit({
   max: 10, // 10 requests per minute
   standardHeaders: true,
   legacyHeaders: false,
-  store: new RedisStore({
-    sendCommand: (...args: string[]) => redisClient.call(args[0], ...args.slice(1)) as any,
-  }),
   message: { error: 'Too many voting requests, please try again later.' }
 });
 

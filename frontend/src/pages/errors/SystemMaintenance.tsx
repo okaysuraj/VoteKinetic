@@ -1,57 +1,100 @@
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { RefreshCw, Wrench, ArrowLeft, ShieldCheck, Activity } from 'lucide-react';
 
-export const SystemMaintenance = () => {
+export const SystemMaintenance: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/')}>
-            VOTEKINETIC
-          </div>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant">
-            <span className="material-symbols-outlined text-[16px]">build</span>
-            <span>MAINTENANCE WINDOW</span>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow flex items-center justify-center px-4 py-8 md:py-12 mobile-page">
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 max-w-md w-full shadow-sm text-center space-y-5">
-          <div className="w-14 h-14 bg-surface-container text-primary rounded-2xl flex items-center justify-center mx-auto">
-            <span className="material-symbols-outlined text-[32px]">construction</span>
-          </div>
-
-          <div className="space-y-1">
-            <h1 className="text-xl md:text-2xl font-bold text-primary">Scheduled Maintenance</h1>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              Consensus ledger nodes are currently performing scheduled cryptographic key rollover and database indexing.
+      <main className="flex-grow flex items-center justify-center px-4 py-12 md:py-16">
+        <div className="w-full max-w-md flex flex-col gap-6">
+          {/* Header Title Banner */}
+          <div className="text-left space-y-2">
+            <div className="flex items-center gap-2">
+              <StatusStamp status="pending" label="CONSENSUS UPGRADE" size="sm" />
+              <span className="font-mono text-[11px] text-ink-muted uppercase">WINDOW: 15:30 - 16:00 UTC</span>
+            </div>
+            <h1 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-ink">
+              MAINTENANCE WINDOW
+            </h1>
+            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+              Consensus validator nodes are executing scheduled zero-knowledge cryptographic key rollover and Merkle tree compaction.
             </p>
           </div>
 
-          <div className="bg-surface-container p-3 rounded-lg text-xs font-mono text-on-surface-variant">
-            Estimated Resumption: <strong>16:00 UTC</strong>
-          </div>
-
-          <button 
-            onClick={() => window.location.reload()}
-            className="w-full h-11 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm"
+          {/* Civic Card */}
+          <CivicCard
+            headerPrefix="// NODE SYNCHRONIZATION"
+            title="INFRASTRUCTURE STATUS"
+            shadow="lg"
+            className="w-full"
           >
-            <span className="material-symbols-outlined text-[16px]">refresh</span>
-            <span>Check Node Status</span>
-          </button>
+            <div className="space-y-6">
+              <div className="border-b-2 border-ink pb-5 flex items-start gap-4">
+                <div className="w-12 h-12 border-2 border-ink bg-amber-100 text-amber-900 flex items-center justify-center shrink-0">
+                  <Wrench size={24} />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="font-display font-bold text-lg uppercase text-ink">
+                    Ledger Compaction Active
+                  </h2>
+                  <p className="font-mono text-xs text-ink-muted">
+                    NODES: 12/16 SYNCHRONIZING // RESUMPTION: 16:00 UTC
+                  </p>
+                </div>
+              </div>
+
+              {/* Telemetry Status Box */}
+              <div className="p-4 bg-canvas border-2 border-ink font-mono text-xs space-y-2">
+                <div className="flex justify-between border-b border-wire-subtle pb-1.5">
+                  <span className="text-ink-muted">KEY EXCHANGE:</span>
+                  <span className="font-bold text-ink">BLS12-381 ITERATION 4</span>
+                </div>
+                <div className="flex justify-between border-b border-wire-subtle pb-1.5">
+                  <span className="text-ink-muted">NODE CONSENSUS:</span>
+                  <span className="font-bold text-amber-700">75% SYNCED</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-ink-muted">DATA INTEGRITY:</span>
+                  <span className="font-bold text-emerald-700">100% PRESERVED</span>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <BrutalistButton
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  onClick={() => window.location.reload()}
+                  icon={<RefreshCw size={16} />}
+                >
+                  RECHECK VALIDATOR STATUS
+                </BrutalistButton>
+                <BrutalistButton
+                  variant="outline"
+                  size="md"
+                  fullWidth
+                  onClick={() => navigate('/')}
+                  icon={<ArrowLeft size={16} />}
+                >
+                  RETURN TO PUBLIC PORTAL
+                </BrutalistButton>
+              </div>
+            </div>
+          </CivicCard>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

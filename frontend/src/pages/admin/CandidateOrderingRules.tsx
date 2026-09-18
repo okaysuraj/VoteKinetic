@@ -1,114 +1,156 @@
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React, { useState } from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, Shuffle, ArrowDownAZ, SlidersHorizontal, CheckCircle2, ShieldCheck, Save } from 'lucide-react';
 
-export const CandidateOrderingRules = () => {
+export const CandidateOrderingRules: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [selectedRule, setSelectedRule] = useState<'randomized' | 'alphabetical' | 'manual'>('randomized');
 
+  const rules = [
+    {
+      id: 'randomized',
+      name: 'Rotational Latin-Square Shuffle (Recommended)',
+      icon: <Shuffle size={20} />,
+      tag: 'ANTI-PRIMACY BIAS',
+      status: 'verified' as const,
+      desc: 'Rotates candidate ordering per voting terminal using deterministic pseudo-random seeds. Completely eliminates position advantage.'
+    },
+    {
+      id: 'alphabetical',
+      name: 'Strict Alphabetical Ordering (By Surname)',
+      icon: <ArrowDownAZ size={20} />,
+      tag: 'STANDARD REGULATORY',
+      status: 'active' as const,
+      desc: 'Candidates are listed in strict lexicographical order matching accredited municipal identity records.'
+    },
+    {
+      id: 'manual',
+      name: 'Fixed Administrative Ledger Docket Order',
+      icon: <SlidersHorizontal size={20} />,
+      tag: 'MANUAL CONSENSUS',
+      status: 'draft' as const,
+      desc: 'Candidates are presented in the explicit registration sequence ratified by the municipal election board.'
+    }
+  ];
+
   const handleApply = () => {
-    alert('Candidate ordering rules applied.');
-    navigate(id ? `/admin/elections/${id}/candidates` : '/admin/candidates');
+    navigate(id ? `/admin/elections/${id}/edit` : '/admin/dashboard');
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'close', onClick: () => navigate(-1) },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate(-1)} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Candidate Ordering Rules</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Determine the presentation order of candidates on the digital ballot.
-          </p>
-        </div>
-
-        {/* Rule Options */}
-        <div className="space-y-3">
-          <div 
-            onClick={() => setSelectedRule('randomized')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all shadow-sm flex items-center justify-between ${
-              selectedRule === 'randomized' ? 'border-2 border-primary bg-secondary-container/10' : 'border-outline-variant bg-surface-container-lowest'
-            }`}
+      <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to={id ? `/admin/elections/${id}/edit` : '/admin/dashboard'}
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
           >
-            <div>
-              <h3 className="font-bold text-xs md:text-sm text-primary mb-0.5">Randomized (Rotational Shuffle)</h3>
-              <p className="text-xs text-on-surface-variant">Randomize candidate order uniquely per voter session to eliminate primacy bias.</p>
+            <ArrowLeft size={14} />
+            <span>Return to Election Slate</span>
+          </Link>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="text-ink-muted">DOCKET:</span>
+            <span className="bg-ink text-paper px-2 py-0.5 font-bold">#{id || 'EL-2026-004'}</span>
+          </div>
+        </div>
+
+        {/* Ordering Card */}
+        <CivicCard
+          headerPrefix="// BALLOT PRESENTATION LOGIC"
+          title="CANDIDATE SLATE ORDERING POLICY"
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                  Presentation Algorithm
+                </h2>
+                <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                  Establish the algorithmic sequence in which candidates appear on citizen digital ballots.
+                </p>
+              </div>
+              <StatusStamp status="active" label="ALGORITHM READY" />
             </div>
-            {selectedRule === 'randomized' && (
-              <span className="material-symbols-outlined text-secondary text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-            )}
-          </div>
 
-          <div 
-            onClick={() => setSelectedRule('alphabetical')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all shadow-sm flex items-center justify-between ${
-              selectedRule === 'alphabetical' ? 'border-2 border-primary bg-secondary-container/10' : 'border-outline-variant bg-surface-container-lowest'
-            }`}
-          >
-            <div>
-              <h3 className="font-bold text-xs md:text-sm text-primary mb-0.5">Alphabetical (A - Z)</h3>
-              <p className="text-xs text-on-surface-variant">Sort by last name alphabetically.</p>
+            {/* Rules Selector */}
+            <div className="space-y-3">
+              {rules.map((rule) => (
+                <div
+                  key={rule.id}
+                  onClick={() => setSelectedRule(rule.id as any)}
+                  className={`border-2 border-ink p-4 cursor-pointer transition-all ${
+                    selectedRule === rule.id
+                      ? 'bg-paper shadow-brutal-sm'
+                      : 'bg-canvas hover:bg-bone'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-2.5">
+                      <div className={`w-4 h-4 rounded-full border-2 border-ink flex items-center justify-center ${
+                        selectedRule === rule.id ? 'bg-ink' : 'bg-transparent'
+                      }`}>
+                        {selectedRule === rule.id && <div className="w-1.5 h-1.5 bg-paper rounded-full" />}
+                      </div>
+                      <span className="font-mono text-xs font-bold text-ink uppercase flex items-center gap-1.5">
+                        {rule.icon}
+                        {rule.name}
+                      </span>
+                    </div>
+                    <StatusStamp status={rule.status} label={rule.tag} />
+                  </div>
+                  <p className="font-sans text-xs text-ink-secondary pl-7">
+                    {rule.desc}
+                  </p>
+                </div>
+              ))}
             </div>
-            {selectedRule === 'alphabetical' && (
-              <span className="material-symbols-outlined text-secondary text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-            )}
-          </div>
 
-          <div 
-            onClick={() => setSelectedRule('manual')}
-            className={`p-4 rounded-xl border cursor-pointer transition-all shadow-sm flex items-center justify-between ${
-              selectedRule === 'manual' ? 'border-2 border-primary bg-secondary-container/10' : 'border-outline-variant bg-surface-container-lowest'
-            }`}
-          >
-            <div>
-              <h3 className="font-bold text-xs md:text-sm text-primary mb-0.5">Manual Static Order</h3>
-              <p className="text-xs text-on-surface-variant">Fixed order defined by the administrator in the registry.</p>
+            {/* Security Advisory */}
+            <div className="bg-canvas border-2 border-ink p-4 flex items-start gap-3 text-xs">
+              <ShieldCheck size={18} className="text-ink flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-mono font-bold uppercase text-ink">Electoral Fairness Ratification</span>
+                <p className="font-sans text-ink-secondary">
+                  Randomized rotational ordering eliminates up to 4.2% ballot primacy bias. The shuffle seed is derived from each voter's blinded zero-knowledge session proof.
+                </p>
+              </div>
             </div>
-            {selectedRule === 'manual' && (
-              <span className="material-symbols-outlined text-secondary text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-            )}
-          </div>
-        </div>
 
-        {/* Action Button */}
-        <div className="flex justify-between items-center pt-2">
-          <button 
-            type="button" 
-            onClick={() => navigate(-1)}
-            className="px-5 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low"
-          >
-            Cancel
-          </button>
-          <button 
-            type="button" 
-            onClick={handleApply}
-            className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary transition-all shadow-md"
-          >
-            Apply Ordering Rule
-          </button>
-        </div>
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate(-1)}
+                icon={<ArrowLeft size={16} />}
+              >
+                CANCEL
+              </BrutalistButton>
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                onClick={handleApply}
+                icon={<Save size={16} />}
+              >
+                ENFORCE ORDERING POLICY
+              </BrutalistButton>
+            </div>
+          </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

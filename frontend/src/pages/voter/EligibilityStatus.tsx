@@ -1,9 +1,14 @@
-import { useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React, { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { Fingerprint, MapPin, ShieldCheck, CheckCircle2, ArrowRight, Lock, Key, RefreshCw } from 'lucide-react';
 
-export const EligibilityStatus = () => {
+export const EligibilityStatus: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [isLoading, setIsLoading] = useState(false);
@@ -13,118 +18,135 @@ export const EligibilityStatus = () => {
     setTimeout(() => {
       setIsLoading(false);
       navigate(id ? `/voter/ballot/${id}` : '/voter/elections');
-    }, 1500);
+    }, 1200);
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'notifications', onClick: () => navigate('/voter/notifications') },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopAppBar */}
-      <header className="w-full top-0 sticky z-50 bg-white border-b border-outline-variant hidden md:block">
-        <div className="flex justify-between items-center px-4 md:px-10 py-4 max-w-[1200px] mx-auto">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/dashboard')}>
-            <span className="material-symbols-outlined text-primary text-[28px]">account_balance</span>
-            <h1 className="text-xl md:text-2xl font-bold tracking-tight text-primary">VOTEKINETIC</h1>
+      <main className="flex-grow w-full max-w-3xl mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
+        {/* Verification Stepper Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-ink pb-4">
+          <div className="flex items-center gap-2">
+            <span className="bg-ink text-paper font-mono text-xs font-bold px-2 py-0.5">
+              STEP 01 / 03
+            </span>
+            <span className="font-mono text-xs text-ink-muted uppercase">
+              PRE-BALLOT QUORUM VERIFICATION
+            </span>
           </div>
-          <div className="flex items-center gap-6">
-            <nav className="flex gap-8 items-center">
-              <Link to="/dashboard" className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors">Dashboard</Link>
-              <Link to="/voter/elections" className="text-sm font-bold text-primary border-b-2 border-primary py-1">Elections</Link>
-              <Link to="/voter/profile" className="text-sm font-bold text-on-surface-variant hover:text-primary transition-colors">Profile</Link>
-            </nav>
-            <button onClick={() => navigate('/voter/security')} className="material-symbols-outlined text-primary text-[24px]">security</button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content Area */}
-      <main className="flex-grow w-full max-w-[800px] mx-auto px-4 py-6 md:py-12 mobile-page">
-        {/* Progress Indicator */}
-        <div className="mb-6 md:mb-10">
-          <div className="flex justify-between items-center mb-2 md:mb-3">
-            <span className="text-[10px] font-bold text-primary uppercase tracking-widest">Step 1 of 3: Verification</span>
-            <span className="text-xs font-bold text-on-surface-variant">33% Complete</span>
-          </div>
-          <div className="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
-            <div className="w-1/3 h-full bg-secondary transition-all duration-700 ease-out rounded-full"></div>
+          <div className="flex items-center gap-2">
+            <StatusStamp status="verified" label="ELIGIBILITY ATTESTED" size="sm" />
           </div>
         </div>
 
-        {/* Status Hero Section */}
-        <section className="bg-surface-container-lowest border border-outline-variant p-6 md:p-12 text-center mb-6 md:mb-10 rounded-xl shadow-sm">
-          <div className="mb-4 md:mb-6 flex justify-center">
-            <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-[#f0fdf4] flex items-center justify-center border-4 border-[#22c55e] shadow-sm">
-              <span className="material-symbols-outlined text-[40px] md:text-[48px] text-[#16a34a]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-            </div>
-          </div>
-          <h2 className="text-2xl md:text-3xl font-bold text-primary mb-2 md:mb-3 tracking-tight">ELIGIBLE TO VOTE</h2>
-          <p className="text-xs md:text-sm font-medium text-on-surface-variant max-w-md mx-auto leading-relaxed">
-            Your identity and residency records have been successfully cross-referenced with the 2024 General Election database.
+        {/* Title Block */}
+        <div className="text-left space-y-2">
+          <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
+            ELECTOR ELIGIBILITY
+          </h1>
+          <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
+            Your cryptographic credentials and residency registration have been evaluated against sovereign ledger criteria for this election cycle.
           </p>
-        </section>
-
-        {/* Criteria Bento Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-10">
-          {/* Bento Item 1: Identity */}
-          <div className="bg-surface-container-lowest border border-outline-variant p-5 md:p-6 rounded-xl flex flex-col gap-3 md:gap-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 bg-secondary-container/20 rounded-lg flex items-center justify-center text-secondary">
-                <span className="material-symbols-outlined text-[20px]">fingerprint</span>
-              </div>
-              <span className="text-[#166534] text-xs font-bold flex items-center gap-1 uppercase tracking-wider">
-                <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-                Verified
-              </span>
-            </div>
-            <div>
-              <h3 className="text-sm md:text-base font-bold text-primary mb-1">Verified Identity</h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">Biometric and government ID match confirmed via secure node-encryption.</p>
-            </div>
-          </div>
-
-          {/* Bento Item 2: Residency */}
-          <div className="bg-surface-container-lowest border border-outline-variant p-5 md:p-6 rounded-xl flex flex-col gap-3 md:gap-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 bg-secondary-container/20 rounded-lg flex items-center justify-center text-secondary">
-                <span className="material-symbols-outlined text-[20px]">location_on</span>
-              </div>
-              <span className="text-[#166534] text-xs font-bold flex items-center gap-1 uppercase tracking-wider">
-                <span className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-                Verified
-              </span>
-            </div>
-            <div>
-              <h3 className="text-sm md:text-base font-bold text-primary mb-1">Residency Verified</h3>
-              <p className="text-xs text-on-surface-variant leading-relaxed">Current address matches District 04 residential requirements.</p>
-            </div>
-          </div>
         </div>
 
-        {/* Action Button */}
-        <button 
-          onClick={handleProceed}
-          disabled={isLoading}
-          className="w-full h-12 bg-primary text-white font-bold text-xs md:text-sm rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-60"
+        {/* Hero Attestation Card */}
+        <CivicCard
+          headerPrefix="// DOCKET ELIG-2026"
+          title="ELECTOR ELIGIBILITY CERTIFICATE"
+          shadow="lg"
+          className="w-full"
         >
-          {isLoading ? (
-            <span>Generating Cryptographic Token...</span>
-          ) : (
-            <>
-              <span>Proceed to Digital Ballot</span>
-              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-            </>
-          )}
-        </button>
+          <div className="space-y-6">
+            <div className="border-b-2 border-ink pb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 bg-emerald-100 border-2 border-emerald-800 text-emerald-900 flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={34} strokeWidth={2.5} />
+                </div>
+                <div>
+                  <h2 className="font-display font-bold text-xl md:text-2xl uppercase text-ink">
+                    ELIGIBLE TO VOTE
+                  </h2>
+                  <p className="font-mono text-xs text-ink-muted">
+                    RECORD KEY: #VK-REC-892410-04 // QUORUM VALIDATED
+                  </p>
+                </div>
+              </div>
+              <span className="font-mono text-xs px-3 py-1 bg-ink text-paper font-bold uppercase shrink-0">
+                AUTHORIZED
+              </span>
+            </div>
+
+            {/* Criteria Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Criterion 1: Identity & Keypair */}
+              <div className="p-4 bg-canvas border-2 border-ink space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 border border-ink bg-paper flex items-center justify-center text-ink">
+                    <Fingerprint size={20} />
+                  </div>
+                  <span className="font-mono text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 border border-emerald-800 flex items-center gap-1">
+                    <CheckCircle2 size={12} /> [VERIFIED]
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-display font-bold text-sm uppercase text-ink">
+                    Cryptographic Identity
+                  </h3>
+                  <p className="font-sans text-xs text-ink-secondary mt-1 leading-relaxed">
+                    Ed25519 citizen signing key authenticated against the jurisdiction root certifier.
+                  </p>
+                </div>
+              </div>
+
+              {/* Criterion 2: Precinct & Residency */}
+              <div className="p-4 bg-canvas border-2 border-ink space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 border border-ink bg-paper flex items-center justify-center text-ink">
+                    <MapPin size={20} />
+                  </div>
+                  <span className="font-mono text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 border border-emerald-800 flex items-center gap-1">
+                    <CheckCircle2 size={12} /> [VERIFIED]
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-display font-bold text-sm uppercase text-ink">
+                    Precinct Jurisdiction
+                  </h3>
+                  <p className="font-sans text-xs text-ink-secondary mt-1 leading-relaxed">
+                    Accredited residency match confirmed within District 04 voting roll perimeter.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Security Guarantee Banner */}
+            <div className="p-4 bg-canvas border border-wire-subtle font-mono text-xs text-ink-secondary flex items-start gap-3">
+              <Lock size={16} className="text-civic-blue shrink-0 mt-0.5" />
+              <span>
+                Proceeding will generate an ephemeral zero-knowledge voting token. Your ballot selections remain strictly confidential and cryptographically blinded.
+              </span>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="pt-2">
+              <BrutalistButton
+                variant="primary"
+                size="lg"
+                fullWidth
+                onClick={handleProceed}
+                disabled={isLoading}
+                icon={isLoading ? <RefreshCw className="animate-spin" size={18} /> : <ArrowRight size={18} />}
+              >
+                {isLoading ? 'GENERATING CRYPTOGRAPHIC TOKEN...' : 'PROCEED TO DIGITAL BALLOT'}
+              </BrutalistButton>
+            </div>
+          </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

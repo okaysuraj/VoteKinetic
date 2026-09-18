@@ -1,109 +1,257 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
-import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { useNavigate, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { 
+  Building2, 
+  ShieldCheck, 
+  Key, 
+  ArrowLeft, 
+  CheckCircle2, 
+  Cpu, 
+  AlertTriangle,
+  Server,
+  FileCheck
+} from 'lucide-react';
 
-export const CreateOrganizationSuperAdmin = () => {
+export const CreateOrganizationSuperAdmin: React.FC = () => {
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [sector, setSector] = useState('Governmental Agency');
   const [email, setEmail] = useState('');
+  const [tier, setTier] = useState('SOVEREIGN ENTERPRISE');
+  const [nodeCount, setNodeCount] = useState(16);
+  const [rootKey, setRootKey] = useState('ed25519_pk_0x8f2a9914c1e028b8d4f09281a8b417c80214ef');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    alert(`Organization "${name}" provisioned.`);
-    navigate('/super-admin/orgs');
+    setSubmitting(true);
+    setTimeout(() => {
+      setSubmitting(false);
+      navigate('/super-admin/orgs');
+    }, 1000);
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'close', onClick: () => navigate('/super-admin/orgs') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/super-admin')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/super-admin/orgs')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Provision Tenant Organization</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Create an isolated sovereign workspace with root governance keys.
-          </p>
+      <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Breadcrumb */}
+        <div className="flex items-center gap-2 font-mono text-xs text-ink-muted">
+          <Link to="/super-admin/orgs" className="hover:text-ink hover:underline">
+            TENANT ORGANIZATIONS
+          </Link>
+          <span>/</span>
+          <span className="font-bold text-ink uppercase">
+            PROVISION NEW WORKSPACE
+          </span>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-primary">Organization Legal Name *</label>
-              <input 
-                type="text" 
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Federal Department of Justice"
-                className="w-full px-3.5 py-2.5 bg-white border border-outline-variant rounded-lg text-xs"
-              />
+        {/* Masthead Banner */}
+        <section className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <StatusStamp status="active" label="PROVISIONING PROTOCOL" size="sm" />
+                <span className="font-mono text-xs text-ink-muted uppercase">
+                  // ROOT SHARD ALLOCATION
+                </span>
+              </div>
+              <h1 className="font-display font-extrabold text-2xl md:text-3xl uppercase tracking-tight text-ink">
+                PROVISION TENANT WORKSPACE
+              </h1>
+              <p className="font-sans text-xs md:text-sm text-ink-secondary max-w-xl leading-relaxed">
+                Initialize an isolated institutional voting instance. Automatically generates genesis smart contracts, provisions dedicated validator clusters, and enclaves root administrator certificates.
+              </p>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-primary">Institutional Sector</label>
-              <select 
-                value={sector}
-                onChange={(e) => setSector(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white border border-outline-variant rounded-lg text-xs font-medium"
+            <Link to="/super-admin/orgs">
+              <BrutalistButton variant="secondary" size="md">
+                <ArrowLeft className="w-4 h-4 mr-1.5" />
+                Return to Directory
+              </BrutalistButton>
+            </Link>
+          </div>
+        </section>
+
+        {/* Provisioning Dossier Form */}
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8 space-y-6">
+            <div className="border-b-2 border-ink pb-3 flex items-center justify-between">
+              <h2 className="font-display font-bold text-base uppercase text-ink flex items-center gap-2">
+                <Building2 className="w-4 h-4" />
+                Institutional Dossier Parameters
+              </h2>
+              <span className="font-mono text-xs text-ink-muted">
+                SECTION 01 / 03
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="font-mono text-xs font-bold text-ink uppercase block">
+                  Organization Legal Entity Name *
+                </label>
+                <input 
+                  type="text" 
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Federal Department of Justice"
+                  className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-sans text-sm focus:outline-none focus:ring-1 focus:ring-ink"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold text-ink uppercase block">
+                  Governance Sector *
+                </label>
+                <select 
+                  value={sector}
+                  onChange={(e) => setSector(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-sans text-xs focus:outline-none focus:ring-1 focus:ring-ink"
+                >
+                  <option>Governmental Agency</option>
+                  <option>State Electoral Commission</option>
+                  <option>Labor & Collective Bargaining</option>
+                  <option>Corporate Shareholder Assembly</option>
+                  <option>Academic Governance & Senate</option>
+                  <option>Non-Governmental Organization</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold text-ink uppercase block">
+                  Authorized Officer Email *
+                </label>
+                <input 
+                  type="email" 
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="e.g. governance@justice.gov"
+                  className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-sans text-sm focus:outline-none focus:ring-1 focus:ring-ink"
+                />
+              </div>
+            </div>
+
+            {/* Architecture & Tier */}
+            <div className="border-t-2 border-ink pt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display font-bold text-sm uppercase text-ink flex items-center gap-2">
+                  <Server className="w-4 h-4" />
+                  Cluster Tier & Node Enclave
+                </h3>
+                <span className="font-mono text-xs text-ink-muted">
+                  SECTION 02 / 03
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  { tier: 'SOVEREIGN ENTERPRISE', nodes: '32-64 Nodes', rate: 'Dedicated Hardware Enclave' },
+                  { tier: 'INSTITUTIONAL', nodes: '16 Nodes', rate: 'Dedicated Shard Partition' },
+                  { tier: 'STANDARD', nodes: '8 Nodes', rate: 'Shared Quorum Pool' }
+                ].map((item) => (
+                  <div 
+                    key={item.tier}
+                    onClick={() => setTier(item.tier)}
+                    className={`p-4 border-2 cursor-pointer transition-all ${
+                      tier === item.tier 
+                        ? 'border-ink bg-canvas shadow-brutal' 
+                        : 'border-ink/40 bg-paper hover:border-ink'
+                    }`}
+                  >
+                    <span className="font-display font-bold text-xs uppercase block text-ink">
+                      {item.tier}
+                    </span>
+                    <span className="font-mono text-xs font-bold text-civic-blue block mt-1">
+                      {item.nodes}
+                    </span>
+                    <span className="font-sans text-[11px] text-ink-secondary block mt-0.5">
+                      {item.rate}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-1.5 pt-2">
+                <label className="font-mono text-xs font-bold text-ink uppercase block">
+                  Dedicated Validator Nodes Allocation ({nodeCount} Nodes)
+                </label>
+                <input 
+                  type="range"
+                  min="4"
+                  max="64"
+                  step="4"
+                  value={nodeCount}
+                  onChange={(e) => setNodeCount(Number(e.target.value))}
+                  className="w-full accent-ink cursor-pointer"
+                />
+                <div className="flex justify-between font-mono text-[10px] text-ink-muted">
+                  <span>4 Minimal Nodes</span>
+                  <span>16 Standard</span>
+                  <span>64 High-Throughput Fault-Tolerant</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Root Cryptographic Certificates */}
+            <div className="border-t-2 border-ink pt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display font-bold text-sm uppercase text-ink flex items-center gap-2">
+                  <Key className="w-4 h-4" />
+                  Root Administrator Key Ceremony
+                </h3>
+                <span className="font-mono text-xs text-ink-muted">
+                  SECTION 03 / 03
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold text-ink uppercase block">
+                  Administrator Ed25519 Public Key Digest *
+                </label>
+                <input 
+                  type="text" 
+                  required
+                  value={rootKey}
+                  onChange={(e) => setRootKey(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-mono text-xs text-ink focus:outline-none focus:ring-1 focus:ring-ink"
+                />
+                <span className="font-mono text-[10px] text-ink-muted block">
+                  // This public key will sign genesis block genesis-receipt.json
+                </span>
+              </div>
+            </div>
+
+            {/* Submit Actions */}
+            <div className="border-t-2 border-ink pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-xs font-mono text-ink-secondary">
+                <FileCheck className="w-4 h-4 text-emerald-800 shrink-0" />
+                <span>NIST SP 800-53 / FIPS 140-3 Compliant Protocol</span>
+              </div>
+
+              <BrutalistButton 
+                type="submit" 
+                variant="primary" 
+                size="lg"
+                disabled={submitting}
+                className="w-full sm:w-auto"
               >
-                <option>Governmental Agency</option>
-                <option>University / Higher Ed</option>
-                <option>Trade Union & Labor</option>
-                <option>Corporate Board</option>
-              </select>
+                {submitting ? 'ALLOCATING SHARD...' : 'PROVISION SOVEREIGN TENANT'}
+              </BrutalistButton>
             </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-primary">Primary Administrator Email *</label>
-              <input 
-                type="email" 
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. admin@justice.gov"
-                className="w-full px-3.5 py-2.5 bg-white border border-outline-variant rounded-lg text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-between items-center pt-2">
-            <button 
-              type="button" 
-              onClick={() => navigate('/super-admin/orgs')}
-              className="px-5 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low"
-            >
-              Cancel
-            </button>
-            <button 
-              type="submit" 
-              className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary transition-all shadow-md"
-            >
-              Provision Workspace
-            </button>
           </div>
         </form>
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNav role="super-admin" />
+      <CivicFooter />
     </div>
   );
 };

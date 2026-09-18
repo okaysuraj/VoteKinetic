@@ -1,74 +1,105 @@
-import { useNavigate, useParams } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React, { useState } from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ShieldAlert, ArrowLeft, Ban, AlertTriangle } from 'lucide-react';
 
-export const BlockVoterConfirmation = () => {
+export const BlockVoterConfirmation: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const [reason, setReason] = useState('precinct_transfer');
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const handleConfirmBlock = () => {
-    alert(`Access permanently restricted for voter ${id || 'VK-4511-Y'}. Audit record created.`);
-    navigate('/admin/voters');
+    setIsProcessing(true);
+    setTimeout(() => {
+      setIsProcessing(false);
+      navigate('/admin/voters');
+    }, 1000);
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'close', onClick: () => navigate('/admin/voters') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/admin/voters')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
+      <main className="max-w-xl mx-auto px-4 md:px-8 py-12 w-full flex-grow flex items-center justify-center">
+        <CivicCard
+          headerPrefix="// IMMUTABLE REVOCATION PROTOCOL"
+          title="DISQUALIFY ROSTER ACCREDITATION"
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="flex items-center gap-3 border-b border-wire-hairline pb-4">
+              <div className="w-12 h-12 border-2 border-ink bg-red-600 text-paper flex items-center justify-center flex-shrink-0">
+                <Ban size={24} />
+              </div>
+              <div>
+                <h2 className="font-display font-extrabold text-xl text-ink uppercase">
+                  Restrict Voter Credentials
+                </h2>
+                <p className="font-mono text-xs text-ink-secondary mt-0.5">
+                  TARGET ELECTOR: <span className="font-bold text-ink">#{id || 'VK-4511-Y'}</span>
+                </p>
+              </div>
+            </div>
 
-      {/* Main Container */}
-      <main className="flex-grow flex items-center justify-center px-4 py-8 md:py-12 mobile-page">
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl max-w-md w-full p-6 md:p-8 shadow-sm space-y-5">
-          <div className="flex justify-center">
-            <div className="w-12 h-12 rounded-xl bg-[#fee2e2] text-[#dc2626] flex items-center justify-center">
-              <span className="material-symbols-outlined text-[24px]">block</span>
+            <div className="bg-red-50 border-2 border-red-600 p-4 space-y-2 text-xs text-red-950">
+              <div className="flex items-center gap-2 font-mono font-bold uppercase text-red-900">
+                <AlertTriangle size={15} />
+                Cryptographic Revocation Finality
+              </div>
+              <p className="font-sans leading-relaxed">
+                Revoking credentials will immediately invalidate active blinded session tokens, revoke cryptographic enclave signature authority, and publish a disqualification attestation to ledger validator nodes.
+              </p>
+            </div>
+
+            {/* Reason Selection */}
+            <div className="space-y-2">
+              <label className="font-mono text-xs font-bold text-ink uppercase">
+                Statutory Justification for Disqualification
+              </label>
+              <select
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+              >
+                <option value="precinct_transfer">Precinct Jurisdiction Relocation</option>
+                <option value="duplicate_credential">Duplicate Identity Record Detected</option>
+                <option value="judicial_order">Judicial Invalidation Order</option>
+                <option value="deceased_record">Official Vital Statistics Inscription</option>
+                <option value="voluntary_purge">Citizen Voluntary Withdrawal</option>
+              </select>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/admin/voters')}
+                icon={<ArrowLeft size={16} />}
+              >
+                ABORT & RETURN
+              </BrutalistButton>
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                disabled={isProcessing}
+                onClick={handleConfirmBlock}
+                icon={<Ban size={16} />}
+              >
+                {isProcessing ? 'REVOKING KEYPAIR...' : 'CONFIRM & REVOKE CREDENTIALS'}
+              </BrutalistButton>
             </div>
           </div>
-
-          <div className="text-center space-y-1">
-            <h2 className="text-xl md:text-2xl font-bold text-primary">Restrict Voter Access</h2>
-            <p className="text-xs text-on-surface-variant font-mono">
-              Target ID: <span className="font-bold text-primary">{id || 'VK-4511-Y'}</span>
-            </p>
-          </div>
-
-          <p className="text-xs text-on-surface-variant text-center leading-relaxed">
-            You are about to forcibly restrict this voter's credentials. All active sessions will be revoked.
-          </p>
-
-          <div className="space-y-2 pt-2">
-            <button 
-              onClick={handleConfirmBlock}
-              className="w-full h-11 bg-[#dc2626] text-white font-bold text-xs rounded-lg hover:bg-[#b91c1c] active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm"
-            >
-              <span>Confirm & Revoke Credentials</span>
-              <span className="material-symbols-outlined text-[16px]">block</span>
-            </button>
-            <button 
-              onClick={() => navigate('/admin/voters')}
-              className="w-full h-10 bg-white border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

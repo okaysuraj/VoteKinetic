@@ -1,122 +1,205 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { Smartphone, Laptop, ShieldCheck, Key, Lock, LogOut, CheckCircle2, ShieldAlert } from 'lucide-react';
 
-export const SecuritySessionManagement = () => {
+export const SecuritySessionManagement: React.FC = () => {
   const navigate = useNavigate();
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const [biometricEnabled, setBiometricEnabled] = useState(true);
+  const [revokedNotice, setRevokedNotice] = useState(false);
+
+  const handleRevokeAll = () => {
+    setRevokedNotice(true);
+    setTimeout(() => setRevokedNotice(false), 3000);
+  };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'notifications', onClick: () => navigate('/voter/notifications') },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
-            VOTEKINETIC
+      <main className="flex-grow max-w-4xl w-full mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
+        {/* Header Title Banner */}
+        <div className="text-left space-y-2">
+          <div className="flex items-center gap-2">
+            <StatusStamp status="live" label="ENCLAVE INTEGRITY: HIGH" size="sm" />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">PROTOCOL SEC-KEY-09</span>
           </div>
-          <nav className="flex gap-8 items-center text-sm font-medium">
-            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/dashboard">Dashboard</Link>
-            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/voter/elections">Ballots</Link>
-            <Link className="text-secondary border-b-2 border-secondary pb-1 font-semibold" to="/voter/security">Security</Link>
-          </nav>
-          <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-primary">account_circle</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-10 flex flex-col gap-6 mobile-page">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Security & Sessions</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant">Monitor your active devices and manage institutional-grade security protocols for your voter profile.</p>
+          <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
+            SECURITY & SESSIONS
+          </h1>
+          <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
+            Manage authenticated hardware enclaves, cryptographic signing tokens, and active voter sessions.
+          </p>
         </div>
 
-        {/* 2-Column Bento: Active Sessions & Security Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Active Sessions */}
-          <div>
-            <h3 className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2">Active Devices</h3>
-            <div className="bg-surface-container-lowest border-2 border-primary rounded-xl p-4 shadow-sm flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[20px]">smartphone</span>
-                </div>
-                <div>
-                  <h4 className="text-xs md:text-sm font-bold text-primary">iPhone 15 Pro Max</h4>
-                  <p className="text-[11px] text-on-surface-variant">Current Device • Authenticated</p>
-                  <p className="text-[10px] text-secondary font-semibold mt-0.5">Active Session</p>
-                </div>
-              </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 bg-[#dcfce7] text-[#166534] rounded uppercase tracking-wider">
-                VERIFIED
-              </span>
-            </div>
+        {revokedNotice && (
+          <div className="p-4 bg-emerald-100 border-2 border-emerald-800 text-emerald-900 font-mono text-xs flex items-center gap-2">
+            <CheckCircle2 size={16} />
+            <span>ALL DISPERSED SESSIONS REVOKED. ACTIVE HARDWARE PASSKEYS REMAIN ISOLATED.</span>
           </div>
+        )}
 
-          {/* Security Toggles */}
-          <div>
-            <h3 className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-2">Security Controls</h3>
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-secondary text-[20px]">phonelink_lock</span>
-                  <div>
-                    <p className="text-xs font-bold text-primary">2-Factor Auth</p>
-                    <p className="text-[10px] text-on-surface-variant">Extra layer via SMS/App</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => setTwoFactorEnabled(!twoFactorEnabled)}
-                  className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${twoFactorEnabled ? 'bg-primary' : 'bg-surface-container-highest'}`}
-                >
-                  <div className={`w-4 h-4 rounded-full bg-white transition-transform ${twoFactorEnabled ? 'translate-x-5' : 'translate-x-0'}`}></div>
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-outline-variant/40 pt-2.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="material-symbols-outlined text-secondary text-[20px]">fingerprint</span>
-                  <div>
-                    <p className="text-xs font-bold text-primary">Biometrics</p>
-                    <p className="text-[10px] text-on-surface-variant">Hardware-level passkey</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => setBiometricEnabled(!biometricEnabled)}
-                  className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${biometricEnabled ? 'bg-primary' : 'bg-surface-container-highest'}`}
-                >
-                  <div className={`w-4 h-4 rounded-full bg-white transition-transform ${biometricEnabled ? 'translate-x-5' : 'translate-x-0'}`}></div>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Global Security Clear CTA */}
-        <div className="p-4 bg-surface-container-low border border-outline-variant rounded-xl flex flex-col sm:flex-row justify-between items-center gap-3">
-          <div className="flex items-center gap-3 text-xs text-on-surface-variant">
-            <span className="material-symbols-outlined text-error text-[20px]">lock_reset</span>
-            <span>Sign out of all other active sessions and revoke temporary tokens.</span>
-          </div>
-          <button 
-            onClick={() => alert('All other sessions revoked successfully.')}
-            className="w-full sm:w-auto px-4 py-2 border border-error text-error text-xs font-bold rounded-lg hover:bg-error-container/20 transition-all shrink-0"
+        {/* 2-Column Bento: Active Devices & Security Controls */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Active Devices */}
+          <CivicCard
+            headerPrefix="// ENCLAVE REGISTRY"
+            title="AUTHENTICATED DEVICES"
+            shadow="md"
           >
-            Revoke Other Sessions
-          </button>
+            <div className="space-y-4">
+              {/* Primary Active Device */}
+              <div className="p-4 bg-canvas border-2 border-ink space-y-3">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 border border-ink bg-paper flex items-center justify-center text-ink shrink-0">
+                      <Smartphone size={20} />
+                    </div>
+                    <div>
+                      <h4 className="font-display font-bold text-sm uppercase text-ink">
+                        Primary Mobile Enclave
+                      </h4>
+                      <p className="font-mono text-[11px] text-ink-muted">
+                        FIPS 140-3 LEVEL 3 • THIS DEVICE
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono text-[10px] font-bold px-2 py-0.5 bg-emerald-100 border border-emerald-800 text-emerald-800">
+                    [ACTIVE]
+                  </span>
+                </div>
+                <div className="font-mono text-[11px] text-ink-secondary border-t border-wire-subtle pt-2 flex justify-between">
+                  <span>LAST ACTIVE: JUST NOW</span>
+                  <span>IP: 192.0.2.14</span>
+                </div>
+              </div>
+
+              {/* Secondary Authorized Hardware */}
+              <div className="p-4 bg-canvas border border-wire-subtle space-y-3 opacity-80">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 border border-ink bg-paper flex items-center justify-center text-ink shrink-0">
+                      <Laptop size={20} />
+                    </div>
+                    <div>
+                      <h4 className="font-display font-bold text-sm uppercase text-ink">
+                        Workstation Browser
+                      </h4>
+                      <p className="font-mono text-[11px] text-ink-muted">
+                        CHROME 124 (MACOS) • HARDWARE KEY
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono text-[10px] font-bold px-2 py-0.5 bg-neutral-200 text-neutral-800">
+                    IDLE
+                  </span>
+                </div>
+                <div className="font-mono text-[11px] text-ink-secondary border-t border-wire-subtle pt-2 flex justify-between">
+                  <span>LAST ACTIVE: 4 HOURS AGO</span>
+                  <span>PARIS, FR</span>
+                </div>
+              </div>
+            </div>
+          </CivicCard>
+
+          {/* Security Controls */}
+          <CivicCard
+            headerPrefix="// ACCESS POLICIES"
+            title="AUTHENTICATION POLICIES"
+            shadow="md"
+          >
+            <div className="space-y-4">
+              {/* Toggle 1: 2-Factor Auth */}
+              <div className="p-4 bg-canvas border-2 border-ink flex items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Key size={16} className="text-civic-blue" />
+                    <span className="font-display font-bold text-sm uppercase text-ink">
+                      Dual-Factor Cryptography
+                    </span>
+                  </div>
+                  <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                    Require TOTP authentication token alongside sovereign passphrase.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTwoFactorEnabled(!twoFactorEnabled)}
+                  className={`w-14 h-7 border-2 border-ink transition-colors relative flex items-center px-0.5 ${
+                    twoFactorEnabled ? 'bg-ink text-paper' : 'bg-neutral-200 text-ink'
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 bg-paper border border-ink transition-transform ${
+                      twoFactorEnabled ? 'translate-x-7 bg-white' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Toggle 2: Biometrics */}
+              <div className="p-4 bg-canvas border-2 border-ink flex items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck size={16} className="text-emerald-700" />
+                    <span className="font-display font-bold text-sm uppercase text-ink">
+                      Hardware Biometrics
+                    </span>
+                  </div>
+                  <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                    Authorize local device biometric enclave (WebAuthn / TouchID).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBiometricEnabled(!biometricEnabled)}
+                  className={`w-14 h-7 border-2 border-ink transition-colors relative flex items-center px-0.5 ${
+                    biometricEnabled ? 'bg-ink text-paper' : 'bg-neutral-200 text-ink'
+                  }`}
+                >
+                  <div
+                    className={`w-5 h-5 bg-paper border border-ink transition-transform ${
+                      biometricEnabled ? 'translate-x-7 bg-white' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          </CivicCard>
+        </div>
+
+        {/* Global Session Revocation Block */}
+        <div className="p-5 bg-paper border-2 border-ink shadow-brutal flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="flex items-start gap-3">
+            <ShieldAlert size={20} className="text-civic-red shrink-0 mt-0.5" />
+            <div>
+              <h3 className="font-display font-bold text-sm uppercase text-ink">
+                Emergency Session Evacuation
+              </h3>
+              <p className="font-sans text-xs text-ink-secondary mt-0.5 leading-relaxed">
+                Immediately invalidate all active cookies, bearer tokens, and session credentials on all other terminals.
+              </p>
+            </div>
+          </div>
+          <BrutalistButton
+            variant="danger"
+            size="md"
+            onClick={handleRevokeAll}
+            icon={<LogOut size={16} />}
+            className="shrink-0 w-full sm:w-auto"
+          >
+            REVOKE ALL SESSIONS
+          </BrutalistButton>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

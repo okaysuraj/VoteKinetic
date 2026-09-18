@@ -55,7 +55,7 @@ export const CreateElectionVotingTypeScreen = () => {
             <Text className={`font-bold text-lg ${type === 'RANKED_CHOICE' ? 'text-primary' : 'text-on-surface'}`}>Ranked Choice (IRV)</Text>
           </View>
           <Text className="text-on-surface-variant ml-9">
-            Instant-runoff voting. Voters rank candidates by preference. Requires >50% majority to win.
+            Instant-runoff voting. Voters rank candidates by preference. Requires {'>'}50% majority to win.
           </Text>
           {type === 'RANKED_CHOICE' && (
             <View className="ml-9 mt-3 p-2 bg-secondary-container rounded">

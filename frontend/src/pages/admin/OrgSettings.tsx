@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { organizationApi } from '../../api/client';
+import { Loader2 } from 'lucide-react';
 
 export const OrgSettings: React.FC = () => {
   const navigate = useNavigate();
@@ -15,23 +16,23 @@ export const OrgSettings: React.FC = () => {
         if (res.organizations && res.organizations.length > 0) {
           navigate(`/admin/organizations/${res.organizations[0].id}/settings`, { replace: true });
         } else {
-          // If no org found, maybe redirect to a selection or show message
-          alert('No organization found for your account.');
-          navigate('/admin');
+          navigate('/admin/dashboard');
         }
       } catch (err) {
         console.error('Failed to load organizations', err);
-        navigate('/admin');
+        navigate('/admin/dashboard');
       }
     };
     fetchOrgAndRedirect();
   }, [user, navigate]);
 
   return (
-    <div className="flex h-screen items-center justify-center bg-background">
-      <div className="text-on-surface-variant flex flex-col items-center">
-        <span className="material-symbols-outlined animate-spin text-4xl mb-4">progress_activity</span>
-        <p>Loading organization settings...</p>
+    <div className="flex h-screen items-center justify-center bg-canvas font-sans selection:bg-ink selection:text-paper">
+      <div className="border-2 border-ink p-8 bg-paper text-ink shadow-brutal flex flex-col items-center gap-3">
+        <Loader2 className="animate-spin text-ink" size={28} />
+        <span className="font-mono text-xs font-bold uppercase tracking-wider">
+          RESOLVING CIVIC WORKSPACE AUTHORITY...
+        </span>
       </div>
     </div>
   );

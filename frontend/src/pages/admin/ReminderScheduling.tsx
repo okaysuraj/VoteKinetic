@@ -1,76 +1,156 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, Bell, Clock, Plus, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 export const ReminderScheduling: React.FC = () => {
   const navigate = useNavigate();
-  const [selectedChannel, setSelectedChannel] = useState<'email' | 'sms' | 'push'>('email');
 
-  const triggers = [
-    { title: '24-Hour Polling Window Warning', time: '24h before close', status: 'ACTIVE' },
-    { title: 'Ballot Final 2-Hour Alert', time: '2h before close', status: 'ACTIVE' },
-    { title: 'Initial Poll Opening Broadcast', time: 'At poll opening', status: 'PAUSED' }
-  ];
+  const [triggers, setTriggers] = useState([
+    {
+      id: 'TR-01',
+      title: 'Polls Opening Genesis Broadcast',
+      time: 'At Poll Genesis (08:00 UTC)',
+      channels: 'SMS + EMAIL + IN-APP',
+      status: 'active' as const,
+      enabled: true
+    },
+    {
+      id: 'TR-02',
+      title: '24-Hour Ballot Window Closing Alert',
+      time: '24 Hours Prior to Window Closure',
+      channels: 'EMAIL + PUSH',
+      status: 'active' as const,
+      enabled: true
+    },
+    {
+      id: 'TR-03',
+      title: 'Final 2-Hour Quorum Urgency Reminder',
+      time: '2 Hours Prior to Window Closure',
+      channels: 'SMS + PUSH NOTIFICATION',
+      status: 'active' as const,
+      enabled: true
+    },
+    {
+      id: 'TR-04',
+      title: 'Quorum Deficit Escalation Notice',
+      time: 'Triggered if Turnout < 50% at T-6h',
+      channels: 'HIGH URGENCY SMS BROADCAST',
+      status: 'draft' as const,
+      enabled: false
+    }
+  ]);
+
+  const toggleTrigger = (id: string) => {
+    setTriggers(triggers.map(t =>
+      t.id === id ? { ...t, enabled: !t.enabled, status: !t.enabled ? 'active' : 'draft' } : t
+    ));
+  };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'add', onClick: () => alert('New automated trigger created.') },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/admin/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-primary">Reminder Scheduling</h1>
-            <p className="text-xs text-on-surface-variant">Automated communication triggers for milestones</p>
-          </div>
-          <button 
-            onClick={() => alert('New reminder trigger created.')}
-            className="w-full sm:w-auto px-4 py-2 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary flex items-center justify-center gap-1.5 shadow-sm"
+      <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to="/admin/dashboard"
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
           >
-            <span className="material-symbols-outlined text-[16px]">add</span>
-            <span>Create Trigger</span>
-          </button>
+            <ArrowLeft size={14} />
+            <span>Return to Admin Console</span>
+          </Link>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="text-ink-muted">ENGINE:</span>
+            <span className="bg-ink text-paper px-2 py-0.5 font-bold">AUTOMATED CRON TRIGGERS</span>
+          </div>
         </div>
 
-        {/* Trigger List Cards */}
-        <div className="space-y-3">
-          {triggers.map((trig, idx) => (
-            <div 
-              key={idx}
-              className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center justify-between shadow-sm hover:border-primary transition-all"
-            >
+        {/* Reminders Card */}
+        <CivicCard
+          headerPrefix="// PROTOCOL MILESTONE DISPATCHES"
+          title="AUTOMATED REMINDER TRIGGER SCHEDULING"
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
-                <h3 className="font-bold text-xs md:text-sm text-primary">{trig.title}</h3>
-                <p className="text-[11px] text-on-surface-variant">{trig.time}</p>
+                <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                  Automated Civic Reminders
+                </h2>
+                <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                  Configure automated cryptographic reminder alerts dispatched to registered electors as key deadlines approach.
+                </p>
               </div>
-              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                trig.status === 'ACTIVE' ? 'bg-[#dcfce7] text-[#166534]' : 'bg-surface-container text-on-surface-variant'
-              }`}>
-                {trig.status}
-              </span>
+              <StatusStamp status="active" label="SCHEDULER RUNNING" />
             </div>
-          ))}
-        </div>
+
+            {/* Triggers List */}
+            <div className="space-y-3">
+              {triggers.map((trig) => (
+                <div
+                  key={trig.id}
+                  onClick={() => toggleTrigger(trig.id)}
+                  className={`border-2 border-ink p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-all ${
+                    trig.enabled ? 'bg-paper shadow-brutal-sm' : 'bg-canvas opacity-70'
+                  }`}
+                >
+                  <div className="flex items-start sm:items-center gap-3">
+                    <div className={`w-5 h-5 border-2 border-ink flex items-center justify-center mt-0.5 sm:mt-0 flex-shrink-0 ${
+                      trig.enabled ? 'bg-ink text-paper' : 'bg-canvas'
+                    }`}>
+                      {trig.enabled && <span className="text-xs font-bold">✓</span>}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-display font-extrabold text-sm md:text-base text-ink uppercase">
+                          {trig.title}
+                        </h3>
+                        <StatusStamp status={trig.status} label={trig.enabled ? 'ACTIVE' : 'PAUSED'} size="sm" />
+                      </div>
+                      <p className="font-mono text-xs text-ink-secondary mt-0.5">
+                        {trig.time} • {trig.channels}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="font-mono text-xs font-bold text-ink hover:underline self-end sm:self-auto">
+                    [{trig.enabled ? 'DISABLE' : 'ENABLE'}]
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Actions */}
+            <div className="flex justify-between items-center pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/admin/dashboard')}
+                icon={<ArrowLeft size={16} />}
+              >
+                RETURN TO DASHBOARD
+              </BrutalistButton>
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                onClick={() => alert('New automated trigger modal')}
+                icon={<Plus size={16} />}
+              >
+                ADD NEW AUTOMATED TRIGGER
+              </BrutalistButton>
+            </div>
+          </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

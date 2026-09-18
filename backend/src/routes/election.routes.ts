@@ -4,7 +4,6 @@ import { requireRole } from '../middleware/rbac.middleware';
 import { prisma } from '../db/prisma';
 import { EncryptionService } from '../services/encryption.service';
 import { z } from 'zod';
-import { redisClient } from '../config/redis';
 
 const router = Router();
 const requireAdmin = requireRole(['SUPER_ADMIN', 'ORG_ADMIN']);
@@ -55,13 +54,6 @@ router.patch('/:id/status', requireAuth, requireAdmin, async (req: Authenticated
 // List active elections (Voter scoped)
 router.get('/', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const cacheKey = 'elections:active';
-    const cached = await redisClient.get(cacheKey);
-    
-    if (cached) {
-      return res.json({ elections: JSON.parse(cached) });
-    }
-
     const elections = await prisma.election.findMany({
       where: { status: 'ACTIVE' },
       select: {
@@ -75,9 +67,6 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res) => {
         publicKey: true
       }
     });
-
-    // Cache for 60 seconds
-    await redisClient.set(cacheKey, JSON.stringify(elections), 'EX', 60);
 
     res.json({ elections });
   } catch (error) {
@@ -197,7 +186,6 @@ router.delete('/:id', requireAuth, requireAdmin, async (req: AuthenticatedReques
   try {
     const { id } = req.params;
     await prisma.election.delete({ where: { id } });
-    await redisClient.del('elections:active');
     res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ error: 'Failed to delete election' });
@@ -233,8 +221,6 @@ router.patch('/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest
       }
     });
     
-    await redisClient.del('elections:active');
-    
     res.json({ election });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
@@ -255,9 +241,6 @@ router.patch('/:id/status', requireAuth, requireAdmin, async (req: Authenticated
       where: { id },
       data: { status }
     });
-    
-    // Clear cache
-    await redisClient.del('elections:active');
     
     res.json({ election });
   } catch (error: any) {
@@ -281,9 +264,6 @@ router.post('/:id/candidates', requireAuth, requireAdmin, async (req: Authentica
       }
     });
 
-    // Invalidate caches
-    await redisClient.del('elections:active');
-    
     res.status(201).json(candidate);
   } catch (error) {
     res.status(500).json({ error: 'Failed to create candidate' });
@@ -305,7 +285,6 @@ router.patch('/:id/candidates/:candidateId', requireAuth, requireAdmin, async (r
       }
     });
 
-    await redisClient.del('elections:active');
     res.json(candidate);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update candidate' });
@@ -321,7 +300,6 @@ router.delete('/:id/candidates/:candidateId', requireAuth, requireAdmin, async (
       where: { id: candidateId, electionId: id }
     });
 
-    await redisClient.del('elections:active');
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete candidate' });
@@ -347,9 +325,6 @@ router.post('/:id/candidates/reorder', requireAuth, requireAdmin, async (req: Au
         })
       )
     );
-
-    // Invalidate caches
-    await redisClient.del('elections:active');
 
     res.json({ success: true, message: 'Candidates reordered successfully' });
   } catch (error) {

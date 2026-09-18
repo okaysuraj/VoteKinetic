@@ -1,20 +1,36 @@
 import React, { useState } from 'react';
-import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { MobileTopBar } from '../components/MobileTopBar';
-import { MobileBottomNav } from '../components/MobileBottomNav';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { CivicHeader } from '../components/CivicHeader';
+import { CivicFooter } from '../components/CivicFooter';
+import { BrutalistButton } from '../components/ui/BrutalistButton';
+import { StatusStamp } from '../components/ui/StatusStamp';
+import { 
+  CheckCircle2, 
+  Printer, 
+  Copy, 
+  Check, 
+  ShieldCheck, 
+  ArrowRight, 
+  QrCode,
+  Lock,
+  ExternalLink
+} from 'lucide-react';
 
 export const VoteReceipt: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [toastVisible, setToastVisible] = useState(false);
-  const receiptId = location.state?.receiptId || 'VK-8842-X-99';
-  const electionTitle = location.state?.electionTitle || '2024 Federal General Assembly';
+  const [copied, setCopied] = useState(false);
+  const receiptId = location.state?.receiptId || 'VK-2026-8842-XQ7Z-4421-PR90';
+  const electionTitle = location.state?.electionTitle || '2026 Institutional General Assembly';
+
+  const blockHeight = '#14,892,105';
+  const ledgerHash = '0x8a92b4f177c19de34aa890124ec678912345bcda90ef101824aa901c890124';
+  const timestamp = new Date().toUTCString();
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(receiptId).then(() => {
-      setToastVisible(true);
-      setTimeout(() => setToastVisible(false), 2000);
-    });
+    navigator.clipboard.writeText(`${receiptId} | HASH: ${ledgerHash}`);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const handlePrint = () => {
@@ -22,103 +38,159 @@ export const VoteReceipt: React.FC = () => {
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader currentElectionTitle={electionTitle} />
 
-      {/* Desktop TopNavBar */}
-      <header className="w-full top-0 bg-surface border-b border-outline-variant z-50 sticky hidden md:block no-print">
-        <div className="flex justify-between items-center w-full px-margin-desktop py-4 max-w-[800px] mx-auto">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/dashboard')}>
-            <span className="material-symbols-outlined text-primary text-[24px]">verified_user</span>
-            <span className="font-headline-md text-headline-md font-bold tracking-tight text-primary uppercase">VOTEKINETIC</span>
+      <main className="max-w-2xl mx-auto px-4 md:px-8 py-10 w-full flex-grow flex flex-col items-center gap-6">
+        {/* Step Indicator Header */}
+        <div className="w-full flex items-center justify-between border-b-2 border-ink pb-3 no-print">
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="bg-civic-green text-paper px-2.5 py-1 font-bold">
+              STEP 03 / 03
+            </span>
+            <span className="font-bold text-ink uppercase">
+              OFFICIAL RECEIPT ISSUED
+            </span>
           </div>
-          <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-on-surface-variant">account_circle</button>
+          <StatusStamp status="verified" label="BALLOT SEALED" size="sm" />
         </div>
-      </header>
 
-      {/* Main Content Canvas */}
-      <main className="flex-grow flex flex-col items-center px-4 md:px-margin-desktop py-6 md:py-stack-lg mobile-page w-full">
-        <div className="w-full max-w-[600px] flex flex-col gap-6">
-          {/* Success Status */}
-          <div className="flex flex-col items-center text-center gap-2 no-print">
-            <div className="w-14 h-14 md:w-16 md:h-16 bg-[#dcfce7] rounded-full flex items-center justify-center text-[#166534] mb-1">
-              <span className="material-symbols-outlined text-[36px] md:text-[40px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+        {/* Physical Cryptographic Paper Receipt Card */}
+        <div className="w-full relative shadow-brutal-lg receipt-card">
+          {/* Jagged Perforation Top */}
+          <div className="receipt-tear-top" />
+
+          {/* Receipt Body */}
+          <div className="bg-paper border-x-2 border-ink px-6 md:px-10 py-8 space-y-6">
+            {/* Header Voucher Brand */}
+            <div className="border-b-2 border-dashed border-ink pb-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 bg-ink text-paper font-display font-bold text-xs flex items-center justify-center">
+                    VK
+                  </div>
+                  <span className="font-display font-extrabold text-lg uppercase tracking-tight text-ink">
+                    VOTEKINETIC
+                  </span>
+                </div>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-ink-muted block">
+                  IMMUTABLE CIVIC BALLOT VOUCHER
+                </span>
+              </div>
+
+              {/* Official Seal Stamp */}
+              <div className="civic-stamp px-3 py-1.5 bg-canvas text-center text-xs text-ink shrink-0">
+                [RECORDED]
+              </div>
             </div>
-            <h1 className="text-2xl md:text-3xl font-bold text-primary">Vote Cast Successfully</h1>
-            <p className="text-xs md:text-sm text-on-surface-variant">Your ballot has been encrypted and recorded on the ledger.</p>
+
+            {/* Election & Timestamp Info */}
+            <div className="space-y-3 text-xs font-mono">
+              <div className="flex flex-col sm:flex-row sm:justify-between border-b border-wire-hairline pb-2 gap-1">
+                <span className="text-ink-muted uppercase">ELECTION DOCKET:</span>
+                <span className="font-bold text-ink uppercase">{electionTitle}</span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:justify-between border-b border-wire-hairline pb-2 gap-1">
+                <span className="text-ink-muted uppercase">TIMESTAMP (UTC):</span>
+                <span className="font-bold text-ink">{timestamp}</span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:justify-between border-b border-wire-hairline pb-2 gap-1">
+                <span className="text-ink-muted uppercase">LEDGER MERKLE BLOCK:</span>
+                <span className="font-bold text-ink">{blockHeight}</span>
+              </div>
+            </div>
+
+            {/* Primary Serial Voucher ID */}
+            <div className="p-4 bg-canvas border-2 border-ink space-y-2">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-ink-muted block">
+                OFFICIAL CRYPTOGRAPHIC RECEIPT SERIAL:
+              </span>
+              <div className="flex items-center justify-between gap-2">
+                <code className="font-mono font-bold text-sm sm:text-base text-ink break-all">
+                  {receiptId}
+                </code>
+                <button
+                  onClick={handleCopy}
+                  className="p-1.5 border border-wire-subtle bg-paper hover:bg-canvas text-ink shrink-0 no-print"
+                  title="Copy receipt ID"
+                >
+                  {copied ? <Check size={16} className="text-civic-green" /> : <Copy size={16} />}
+                </button>
+              </div>
+            </div>
+
+            {/* Ledger Hash & QR Code Verification Section */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center pt-2">
+              <div className="sm:col-span-8 space-y-2">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-ink-muted block">
+                  SHA-256 COMMITMENT HASH:
+                </span>
+                <div className="p-2.5 bg-canvas border border-wire-subtle font-mono text-[11px] text-ink break-all leading-tight">
+                  {ledgerHash}
+                </div>
+                <p className="font-sans text-[11px] text-ink-muted leading-relaxed">
+                  Keep this voucher. Anyone holding this receipt can independently verify inclusion in the final election tally via the public observer audit interface without disclosing candidate choice.
+                </p>
+              </div>
+
+              {/* High Contrast Machine Readable Verification Matrix */}
+              <div className="sm:col-span-4 flex flex-col items-center justify-center p-3 border-2 border-ink bg-canvas">
+                <QrCode size={72} strokeWidth={1.5} className="text-ink" />
+                <span className="font-mono text-[9px] uppercase tracking-wider text-ink-muted mt-1 text-center font-bold">
+                  SCAN TO AUDIT
+                </span>
+              </div>
+            </div>
+
+            {/* Micro Legal Strip */}
+            <div className="border-t-2 border-dashed border-ink pt-4 text-[10px] font-mono text-ink-muted text-center uppercase tracking-wider">
+              END-TO-END VERIFIABLE (E2EV) PROTOCOL // DO NOT DISCARD
+            </div>
           </div>
 
-          {/* Receipt Document Card */}
-          <div className="bg-surface-container-lowest border border-outline-variant p-6 md:p-10 rounded-xl shadow-sm flex flex-col gap-6 relative">
-            {/* Header Info */}
-            <div className="flex flex-col md:flex-row justify-between items-start gap-4 border-b border-outline-variant pb-4">
-              <div>
-                <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">Election Name</span>
-                <p className="font-bold text-sm md:text-base text-primary">{electionTitle}</p>
-              </div>
-              <div className="md:text-right">
-                <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">Timestamp</span>
-                <p className="text-xs md:text-sm font-semibold text-on-surface">{new Date().toLocaleString()}</p>
-              </div>
-            </div>
+          {/* Jagged Perforation Bottom */}
+          <div className="receipt-tear-bottom" />
+        </div>
 
-            {/* Main IDs */}
-            <div className="flex flex-col gap-4">
-              <div className="bg-surface-container-low p-4 rounded-lg border border-outline-variant/40">
-                <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">Cryptographic Receipt ID</span>
-                <div className="flex justify-between items-center gap-2">
-                  <code className="font-mono text-sm md:text-base text-primary font-bold break-all">{receiptId}</code>
-                  <button onClick={handleCopy} className="p-1 text-on-surface-variant hover:text-primary no-print" title="Copy to clipboard">
-                    <span className="material-symbols-outlined text-[18px]">{toastVisible ? 'done' : 'content_copy'}</span>
-                  </button>
-                </div>
-              </div>
+        {/* Action Controls */}
+        <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 no-print">
+          <div className="flex gap-2 w-full sm:w-auto">
+            <BrutalistButton
+              variant="secondary"
+              size="md"
+              onClick={handlePrint}
+              iconLeft={<Printer size={16} />}
+              className="flex-1 sm:flex-none"
+            >
+              PRINT VOUCHER
+            </BrutalistButton>
 
-              <div className="bg-surface-container-low p-4 rounded-lg border border-outline-variant/40">
-                <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1">Block Height / Hash</span>
-                <div className="flex justify-between items-center">
-                  <code className="font-mono text-xs text-on-surface font-semibold truncate">#14,892,104 • 0x8a92...b4f1</code>
-                  <span className="material-symbols-outlined text-secondary text-[18px]">lock</span>
-                </div>
-              </div>
-            </div>
-
-            {/* QR Verification Placeholder */}
-            <div className="flex flex-col items-center pt-2 text-center">
-              <div className="w-28 h-28 bg-surface-container p-3 rounded-xl border border-outline-variant flex items-center justify-center mb-2">
-                <span className="material-symbols-outlined text-[54px] text-primary">qr_code_2</span>
-              </div>
-              <p className="text-[11px] text-on-surface-variant">Scan QR code to independently verify block inclusion.</p>
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-outline-variant no-print">
-              <button 
-                onClick={handlePrint}
-                className="w-full sm:w-1/2 py-3 bg-primary text-white font-bold text-xs md:text-sm rounded-lg hover:bg-secondary transition-all flex items-center justify-center gap-2 shadow-sm"
-              >
-                <span className="material-symbols-outlined text-[18px]">print</span>
-                <span>Print Official Record</span>
-              </button>
-              <button 
-                onClick={() => navigate('/dashboard')}
-                className="w-full sm:w-1/2 py-3 border border-outline-variant text-on-surface font-bold text-xs md:text-sm rounded-lg hover:bg-surface-container-low transition-colors flex items-center justify-center gap-2"
-              >
-                <span>Return to Dashboard</span>
-                <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-              </button>
-            </div>
+            <BrutalistButton
+              variant="secondary"
+              size="md"
+              onClick={handleCopy}
+              iconLeft={copied ? <Check size={16} className="text-civic-green" /> : <Copy size={16} />}
+              className="flex-1 sm:flex-none"
+            >
+              {copied ? "COPIED" : "COPY HASH"}
+            </BrutalistButton>
           </div>
+
+          <BrutalistButton
+            variant="civic"
+            size="md"
+            onClick={() => navigate('/dashboard')}
+            iconRight={<ArrowRight size={16} />}
+            className="w-full sm:w-auto"
+          >
+            RETURN TO DASHBOARD
+          </BrutalistButton>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNav role="voter" />
+      <CivicFooter />
     </div>
   );
 };

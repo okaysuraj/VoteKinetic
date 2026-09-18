@@ -2,8 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { userApi } from '../../api/client';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { User, Key, Mail, ShieldCheck, Copy, Check, Lock, Bell, ArrowRight, ShieldAlert } from 'lucide-react';
 
 export const VoterProfile: React.FC = () => {
   const { user } = useAuth();
@@ -19,161 +24,162 @@ export const VoterProfile: React.FC = () => {
     }
   }, [user]);
 
+  const voterId = user?.uid ? `VK-${user.uid.slice(0, 8).toUpperCase()}-04` : 'VK-8842-91A-04';
+
   const handleCopyId = () => {
-    navigator.clipboard.writeText(user?.uid || 'VK-8842-X');
+    navigator.clipboard.writeText(voterId);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <div className="bg-background text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'notifications', onClick: () => navigate('/voter/notifications') },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopAppBar */}
-      <header className="w-full top-0 sticky bg-surface border-b border-outline-variant z-50 hidden md:block">
-        <div className="max-w-[1440px] mx-auto px-4 md:px-10 flex justify-between items-center h-16">
-          <div className="flex items-center gap-6 cursor-pointer" onClick={() => navigate('/dashboard')}>
-            <span className="font-headline-md text-headline-md font-bold text-primary">VOTEKINETIC</span>
+      <main className="flex-grow max-w-4xl w-full mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
+        {/* Header Title Banner */}
+        <div className="text-left space-y-2">
+          <div className="flex items-center gap-2">
+            <StatusStamp status="verified" label="ELECTOR IDENTITY ACTIVE" size="sm" />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">PRECINCT DISTRICT 04</span>
           </div>
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate('/voter/notifications')} className="material-symbols-outlined text-primary cursor-pointer hover:text-secondary transition-colors">notifications</button>
-            <button onClick={() => navigate('/voter/security')} className="material-symbols-outlined text-primary cursor-pointer hover:text-secondary transition-colors">security</button>
-            <div className="w-8 h-8 rounded-full border border-outline-variant bg-surface-container flex items-center justify-center ml-2">
-              <span className="material-symbols-outlined text-on-surface-variant text-sm">person</span>
-            </div>
-          </div>
+          <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
+            VOTER CREDENTIAL DOSSIER
+          </h1>
+          <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
+            Immutable citizen registration record, cryptographic key bindings, and sovereign precinct access levels.
+          </p>
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="max-w-[800px] mx-auto px-4 md:px-margin-desktop py-6 md:py-stack-lg flex-grow w-full mobile-page">
-        {/* Profile Header Section */}
-        <section className="flex flex-col items-center text-center mb-6 md:mb-stack-lg">
-          <div className="relative mb-3 group">
-            <div className="w-24 h-24 md:w-32 md:h-32 rounded-full bg-surface-container-high border-2 border-outline-variant flex items-center justify-center overflow-hidden">
-              <span className="material-symbols-outlined text-outline text-5xl md:text-7xl" style={{ fontVariationSettings: "'FILL' 1" }}>shield</span>
+        {/* Master Voter Keycard */}
+        <div className="p-6 bg-paper border-2 border-ink shadow-brutal flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="flex items-center gap-5">
+            <div className="w-16 h-16 border-2 border-ink bg-canvas flex items-center justify-center text-ink shrink-0">
+              <User size={36} strokeWidth={2} />
             </div>
-            <button className="absolute bottom-0 right-0 p-2 bg-primary text-white rounded-full shadow-lg hover:bg-secondary transition-all">
-              <span className="material-symbols-outlined text-sm">edit</span>
-            </button>
-          </div>
-          <h2 className="text-2xl md:text-3xl font-bold text-primary">{user?.displayName || 'Jane Doe'}</h2>
-          <p className="text-xs md:text-sm text-on-surface-variant">Institutional Administrator</p>
-        </section>
-
-        {/* Profile Information Bento Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Identity Card */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col gap-3 shadow-sm">
-            <div className="flex items-center gap-2 text-primary">
-              <span className="material-symbols-outlined text-sm">badge</span>
-              <span className="text-[11px] font-bold uppercase tracking-wider">Identity Details</span>
-            </div>
-            <div>
-              <label className="text-xs text-on-surface-variant block mb-0.5">Full Name</label>
-              <p className="text-base font-semibold text-on-surface">{user?.displayName || 'Jane Doe'}</p>
-            </div>
-            <div>
-              <label className="text-xs text-on-surface-variant block mb-0.5">Voter Registration ID</label>
+            <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <code className="font-mono bg-surface-container-highest px-2 py-1 rounded text-primary text-xs font-bold">
-                  {user?.uid?.slice(0, 12) || 'VK-8842-X'}
-                </code>
-                <button 
-                  onClick={handleCopyId}
-                  className="material-symbols-outlined text-secondary text-base hover:opacity-80 transition-opacity"
-                >
-                  {copied ? 'done' : 'content_copy'}
-                </button>
+                <h2 className="font-display font-extrabold text-2xl uppercase text-ink">
+                  {user?.displayName || 'Accredited Citizen'}
+                </h2>
+                <span className="font-mono text-[10px] font-bold px-2 py-0.5 bg-ink text-paper uppercase">
+                  LEVEL 3 ACCREDITED
+                </span>
               </div>
+              <p className="font-mono text-xs text-ink-secondary">
+                REGISTRAR: DISTRICT 04 METROPOLITAN BOARD
+              </p>
             </div>
           </div>
 
-          {/* Contact Card */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col gap-3 shadow-sm">
-            <div className="flex items-center gap-2 text-primary">
-              <span className="material-symbols-outlined text-sm">alternate_email</span>
-              <span className="text-[11px] font-bold uppercase tracking-wider">System Communication</span>
+          {/* Copyable Voter Key */}
+          <div className="flex items-center gap-2 border-2 border-ink bg-canvas p-2 shrink-0 self-stretch sm:self-auto justify-between">
+            <div className="px-2">
+              <span className="font-mono text-[10px] text-ink-muted uppercase block">
+                CITIZEN ID
+              </span>
+              <code className="font-mono text-xs font-bold text-ink tracking-wider">
+                {voterId}
+              </code>
             </div>
-            <div>
-              <label className="text-xs text-on-surface-variant block mb-0.5">Institutional Email</label>
-              <p className="text-base font-semibold text-on-surface truncate">{user?.email || 'j.doe@agency.gov'}</p>
-            </div>
-            <div className="flex items-center gap-2 text-[#166534] bg-[#dcfce7] w-fit px-2.5 py-1 rounded-full border border-[#bbf7d0]">
-              <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
-              <span className="text-[10px] font-bold uppercase tracking-wide">Verified Agency Personnel</span>
-            </div>
-          </div>
-
-          {/* Security Status Card (Full-width on desktop) */}
-          <div className="md:col-span-2 bg-primary text-white rounded-xl p-4 md:p-5 flex items-center justify-between border border-primary shadow-sm">
-            <div className="flex items-center gap-4">
-              <div className="bg-white/10 p-2.5 rounded-lg text-white">
-                <span className="material-symbols-outlined text-[24px]">security</span>
-              </div>
-              <div>
-                <h4 className="text-sm font-bold">Encrypted Session Active</h4>
-                <p className="text-xs text-white/70">Last login: Today, 09:42 AM from 192.168.1.1</p>
-              </div>
-            </div>
-            <span className="material-symbols-outlined hidden md:block text-white/60">chevron_right</span>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="mt-6 flex flex-col gap-3">
-          <button className="w-full h-12 bg-primary text-white rounded-lg font-bold text-sm hover:bg-secondary transition-all flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]">
-            <span className="material-symbols-outlined text-[18px]">edit_square</span>
-            <span>Edit Profile</span>
-          </button>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <button 
-              onClick={() => navigate('/reset-password')}
-              className="w-full h-12 bg-white border border-outline-variant text-on-surface rounded-lg font-bold text-sm hover:bg-surface-container-low transition-all flex items-center justify-center gap-2"
+            <button
+              type="button"
+              onClick={handleCopyId}
+              className="p-2 border border-ink bg-paper hover:bg-neutral-100 active:translate-x-[1px] active:translate-y-[1px] transition-all font-mono text-xs font-bold flex items-center gap-1"
             >
-              <span className="material-symbols-outlined text-[18px]">lock_reset</span>
-              <span>Change Password</span>
-            </button>
-            <button 
-              onClick={() => navigate('/voter/notifications')}
-              className="w-full h-12 bg-white border border-outline-variant text-on-surface rounded-lg font-bold text-sm hover:bg-surface-container-low transition-all flex items-center justify-center gap-2"
-            >
-              <span className="material-symbols-outlined text-[18px]">notifications</span>
-              <span>Notification Preferences</span>
+              {copied ? (
+                <>
+                  <Check size={14} className="text-emerald-700" />
+                  <span className="text-emerald-700">COPIED</span>
+                </>
+              ) : (
+                <>
+                  <Copy size={14} />
+                  <span>COPY</span>
+                </>
+              )}
             </button>
           </div>
         </div>
 
-        {/* Security Disclaimer */}
-        <div className="mt-6 p-4 bg-surface-container-low rounded-lg border border-outline-variant/50">
-          <div className="flex gap-3 items-start">
-            <span className="material-symbols-outlined text-secondary text-[20px] mt-0.5">info</span>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              Personal data is encrypted and stored in compliance with VK-Institutional security protocols. Changes to your full name or registration ID may require manual verification by the central board.
-            </p>
-          </div>
+        {/* Bento Grid Details */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Identity & Enclave */}
+          <CivicCard
+            headerPrefix="// ENCLAVE SPECS"
+            title="AUTHENTICATION BINDINGS"
+            shadow="md"
+          >
+            <div className="space-y-4 font-mono text-xs">
+              <div className="flex justify-between border-b border-wire-subtle pb-2">
+                <span className="text-ink-muted">ELECTOR EMAIL:</span>
+                <span className="font-bold text-ink truncate max-w-[220px]">
+                  {user?.email || 'citizen@sovereign.gov'}
+                </span>
+              </div>
+              <div className="flex justify-between border-b border-wire-subtle pb-2">
+                <span className="text-ink-muted">KEYPAIR ALGORITHM:</span>
+                <span className="font-bold text-ink">Ed25519-Curve25519</span>
+              </div>
+              <div className="flex justify-between border-b border-wire-subtle pb-2">
+                <span className="text-ink-muted">HARDWARE BACKED:</span>
+                <span className="font-bold text-emerald-700">YES (FIPS 140-3 L3)</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted">QUORUM CLEARANCE:</span>
+                <span className="font-bold text-ink">GENERAL & MUNICIPAL</span>
+              </div>
+            </div>
+          </CivicCard>
+
+          {/* Quick Actions & Security */}
+          <CivicCard
+            headerPrefix="// CREDENTIAL ACTIONS"
+            title="SECURITY MANAGEMENT"
+            shadow="md"
+          >
+            <div className="space-y-3">
+              <BrutalistButton
+                variant="outline"
+                size="md"
+                fullWidth
+                onClick={() => navigate('/reset-password')}
+                icon={<Key size={16} />}
+              >
+                RE-MINT PASSPHRASE
+              </BrutalistButton>
+              <BrutalistButton
+                variant="outline"
+                size="md"
+                fullWidth
+                onClick={() => navigate('/voter/security')}
+                icon={<Lock size={16} />}
+              >
+                HARDWARE SESSIONS & ENCLAVES
+              </BrutalistButton>
+              <BrutalistButton
+                variant="outline"
+                size="md"
+                fullWidth
+                onClick={() => navigate('/voter/logs')}
+                icon={<ShieldCheck size={16} />}
+              >
+                INSPECT CRYPTOGRAPHIC AUDIT LOGS
+              </BrutalistButton>
+            </div>
+          </CivicCard>
+        </div>
+
+        {/* Legal Disclaimer */}
+        <div className="p-4 bg-canvas border border-wire-subtle text-xs font-mono text-ink-secondary leading-relaxed flex items-start gap-2.5">
+          <ShieldAlert size={16} className="text-civic-blue shrink-0 mt-0.5" />
+          <span>
+            Citizen registration records are mathematically attested. Changes to voter precinct assignments require verified in-person signature validation with your local municipal board.
+          </span>
         </div>
       </main>
 
-      {/* Desktop Footer */}
-      <footer className="w-full py-6 border-t border-outline-variant bg-surface-container-low mt-auto hidden md:block">
-        <div className="max-w-[1440px] mx-auto px-10 flex justify-between items-center text-xs text-on-surface-variant">
-          <span>© 2024 VOTEKINETIC. State-Grade Encryption Active.</span>
-          <div className="flex gap-4">
-            <a href="#" className="hover:text-primary">Privacy Policy</a>
-            <a href="#" className="hover:text-primary">Security Desk</a>
-          </div>
-        </div>
-      </footer>
-
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

@@ -3,8 +3,8 @@ import { View, Text, TouchableOpacity, ScrollView, TextInput, ActivityIndicator,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { organizationApi } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { organizationApi } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 
 export const OrganizationSettingsScreen = () => {
   const navigation = useNavigation<any>();
@@ -21,12 +21,12 @@ export const OrganizationSettingsScreen = () => {
   useEffect(() => {
     if (user && orgId) {
       organizationApi.getById(user, orgId)
-        .then(res => {
+        .then((res: any) => {
           setOrg(res.organization);
           setName(res.organization?.name || '');
           setType(res.organization?.type || '');
         })
-        .catch(err => {
+        .catch((err: any) => {
           console.error(err);
           Alert.alert('Error', 'Failed to load organization settings.');
         })
@@ -93,7 +93,7 @@ export const OrganizationSettingsScreen = () => {
         </View>
 
         <TouchableOpacity 
-          className={h-14 rounded-xl flex-row items-center justify-center shadow-sm mb-6 }
+          className="bg-primary h-14 rounded-xl flex-row items-center justify-center shadow-sm mb-6"
           onPress={handleSave}
           disabled={saving}
         >

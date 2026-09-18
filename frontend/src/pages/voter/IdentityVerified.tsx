@@ -1,115 +1,93 @@
-import { useNavigate, useParams } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ShieldCheck, ArrowRight, CheckCircle2, Lock, FileCheck } from 'lucide-react';
 
-export const IdentityVerified = () => {
+export const IdentityVerified: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
 
   return (
-    <div className="bg-background text-on-surface font-body-md min-h-screen flex flex-col">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'notifications', onClick: () => navigate('/voter/notifications') },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop Top Navigation Bar */}
-      <header className="bg-surface w-full top-0 border-b border-outline-variant justify-between items-center px-4 md:px-margin-desktop py-4 max-w-full mx-auto z-50 hidden md:flex">
-        <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/voter/dashboard')}>
-          <span className="text-headline-md font-headline-md font-bold tracking-tight text-primary">VOTEKINETIC</span>
-        </div>
-        <div className="flex items-center gap-stack-lg">
-          <div className="flex items-center gap-2 text-on-surface-variant">
-            <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-            <span className="font-label-md text-label-md uppercase tracking-wider text-xs font-semibold">Secure Session Active</span>
+      <main className="max-w-xl mx-auto px-4 md:px-8 py-12 md:py-16 w-full flex-grow flex flex-col gap-6">
+        {/* Step Indicator Header */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="bg-civic-green text-paper px-2.5 py-1 font-bold">
+              VERIFIED
+            </span>
+            <span className="font-bold text-ink uppercase">
+              ELECTOR SESSION ACCREDITED
+            </span>
           </div>
-          <div className="flex items-center gap-2 md:gap-4">
-            <button onClick={() => navigate('/voter/notifications')} className="material-symbols-outlined text-on-surface-variant cursor-pointer hover:bg-surface-container-low p-2 rounded-lg transition-colors">notifications</button>
-            <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-on-surface-variant cursor-pointer hover:bg-surface-container-low p-2 rounded-lg transition-colors">account_circle</button>
-          </div>
+          <StatusStamp status="verified" label="LEVEL 3 TRUST" size="sm" />
         </div>
-      </header>
 
-      {/* Main Content Canvas */}
-      <main className="flex-grow flex items-center justify-center py-6 md:py-stack-lg px-4 mobile-page">
-        <div className="w-full max-w-[640px] flex flex-col gap-6">
-          {/* Progress Tracker */}
-          <nav className="flex justify-center items-center w-full">
-            <div className="flex items-center gap-2 md:gap-4">
-              <div className="flex items-center gap-1.5 text-on-surface-variant opacity-50">
-                <span className="w-5 h-5 md:w-6 md:h-6 rounded-full border border-outline flex items-center justify-center text-[10px] md:text-xs">1</span>
-                <span className="text-xs hidden sm:inline">Authentication</span>
+        {/* Identity Verified Card */}
+        <CivicCard
+          headerPrefix="// ACCREDITATION ATTESTATION"
+          title="IDENTITY CONFIRMED"
+          shadow="lg"
+          className="w-full"
+        >
+          <div className="space-y-6">
+            <div className="border-b-2 border-ink pb-6 flex items-start gap-4">
+              <div className="w-14 h-14 bg-emerald-100 border-2 border-emerald-800 text-emerald-900 flex items-center justify-center shrink-0">
+                <ShieldCheck size={32} />
               </div>
-              <div className="w-6 md:w-12 h-[1px] bg-outline-variant"></div>
-              <div className="flex items-center gap-1.5 text-primary font-bold">
-                <span className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-primary text-white flex items-center justify-center text-[10px] md:text-xs">2</span>
-                <span className="text-xs">Verification</span>
-              </div>
-              <div className="w-6 md:w-12 h-[1px] bg-outline-variant"></div>
-              <div className="flex items-center gap-1.5 text-on-surface-variant opacity-50">
-                <span className="w-5 h-5 md:w-6 md:h-6 rounded-full border border-outline flex items-center justify-center text-[10px] md:text-xs">3</span>
-                <span className="text-xs hidden sm:inline">Voting</span>
-              </div>
-            </div>
-          </nav>
-
-          {/* Verification Success Card */}
-          <section className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 shadow-sm">
-            <div className="flex flex-col items-center text-center space-y-4">
-              {/* Success Icon */}
-              <div className="w-16 h-16 md:w-20 md:h-20 bg-secondary rounded-2xl flex items-center justify-center shadow-md mb-1 text-white">
-                <span className="material-symbols-outlined text-[36px] md:text-[44px]">check</span>
-              </div>
-
-              {/* Headline */}
               <div className="space-y-1">
-                <h1 className="text-2xl md:text-3xl font-bold text-primary">Identity Verified</h1>
-                <p className="text-xs md:text-sm text-on-surface-variant max-w-md mx-auto leading-relaxed">
-                  Your credentials match official sovereign registries. You are authorized to access the electronic ballot.
+                <h1 className="font-display font-extrabold text-2xl uppercase text-ink">
+                  Accreditation Certified
+                </h1>
+                <p className="font-mono text-xs text-ink-muted">
+                  SESSION KEY IDENTIFIER: 0x992B...E4A1
                 </p>
               </div>
+            </div>
 
-              {/* Identity Telemetry Card */}
-              <div className="w-full bg-surface-container-low border border-outline-variant rounded-xl p-4 md:p-5 text-left space-y-3">
-                <div className="flex justify-between items-center border-b border-outline-variant/50 pb-2">
-                  <span className="text-xs text-on-surface-variant">Clearance Level</span>
-                  <span className="px-2.5 py-0.5 bg-[#dcfce7] text-[#166534] rounded-full text-[11px] font-bold">STATE LEVEL 4</span>
-                </div>
-                <div className="flex justify-between items-center border-b border-outline-variant/50 pb-2">
-                  <span className="text-xs text-on-surface-variant">Verification Hash</span>
-                  <code className="font-mono text-xs font-bold text-primary">0x7F2a...98B1</code>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-xs text-on-surface-variant">Timestamp</span>
-                  <span className="text-xs font-semibold text-on-surface">{new Date().toLocaleString()}</span>
-                </div>
+            <p className="font-sans text-xs md:text-sm text-ink-secondary leading-relaxed">
+              Your cryptographic identity and precinct membership have been cross-checked against the national electoral roster. You are cleared to open your official encrypted ballot.
+            </p>
+
+            {/* Verification Specs */}
+            <div className="p-4 bg-canvas border border-wire-subtle font-mono text-xs space-y-2">
+              <div className="flex justify-between">
+                <span className="text-ink-muted uppercase">PRECINCT NODE:</span>
+                <span className="font-bold text-ink">#04 MUNICIPAL NORTH</span>
               </div>
-
-              {/* Action Buttons */}
-              <div className="w-full pt-2 space-y-3">
-                <button 
-                  onClick={() => navigate(id ? `/voter/ballot/${id}` : '/voter/elections')}
-                  className="w-full h-12 bg-primary text-white font-bold text-sm md:text-base rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-md"
-                >
-                  <span>Proceed to Digital Ballot</span>
-                  <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-                </button>
-                <button 
-                  onClick={() => navigate('/dashboard')}
-                  className="w-full h-11 bg-white border border-outline-variant text-on-surface font-bold text-xs md:text-sm rounded-lg hover:bg-surface-container-low transition-all"
-                >
-                  Return to Dashboard
-                </button>
+              <div className="flex justify-between">
+                <span className="text-ink-muted uppercase">VOTER SERIAL:</span>
+                <span className="font-bold text-ink">VK-4492-X</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ink-muted uppercase">BLINDING PROTOCOL:</span>
+                <span className="text-emerald-700 font-bold">READY (LOCAL HARDWARE)</span>
               </div>
             </div>
-          </section>
-        </div>
+
+            <div className="pt-4 border-t-2 border-ink flex flex-col sm:flex-row gap-3">
+              <BrutalistButton
+                variant="civic"
+                size="lg"
+                className="w-full"
+                onClick={() => navigate(id ? `/voter/ballot/${id}` : '/voter/elections')}
+                iconRight={<ArrowRight size={18} />}
+              >
+                OPEN OFFICIAL BALLOT
+              </BrutalistButton>
+            </div>
+          </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

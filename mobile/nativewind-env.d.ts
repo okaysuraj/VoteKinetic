@@ -6,6 +6,11 @@ import {
   VirtualizedListProps,
 } from "react-native";
 
+declare module "*.css" {
+  const content: any;
+  export default content;
+}
+
 declare module "@react-native/virtualized-lists" {
   export interface VirtualizedListWithoutRenderItemProps<ItemT>
     extends ScrollViewProps {

@@ -1,119 +1,132 @@
+import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { Key, FileCode, Layers, ShieldCheck, ArrowLeft, CheckCircle2, Hash } from 'lucide-react';
 
-export const VoteLifecycleTraceAnonymous = () => {
+export const VoteLifecycleTraceAnonymous: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'notifications', onClick: () => navigate('/voter/notifications') },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
-            VOTEKINETIC
+      <main className="flex-grow max-w-3xl w-full mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
+        {/* Header Title Banner */}
+        <div className="text-left space-y-2">
+          <div className="flex items-center gap-2">
+            <StatusStamp status="verified" label="MERKLE AUDIT TRAIL" size="sm" />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">BLOCK HEIGHT #14,892,104</span>
           </div>
-          <nav className="flex gap-8 items-center text-sm font-medium">
-            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/voter/elections">Elections</Link>
-            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/voter/integrity">Results</Link>
-            <Link className="text-secondary border-b-2 border-secondary pb-1 font-semibold" to="/voter/trace">Audit Trace</Link>
-          </nav>
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-on-surface-variant">account_circle</button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-10 flex flex-col gap-6 mobile-page">
-        {/* Header Badge & Title */}
-        <div className="flex flex-col items-center text-center gap-2 md:gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#dcfce7] text-[#166534] text-xs font-bold uppercase tracking-wider">
-            <span className="material-symbols-outlined text-[16px]">verified</span>
-            <span>Transaction Verified</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary">Vote Lifecycle Trace</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant max-w-xl leading-relaxed">
-            Review the end-to-end cryptographic journey of your ballot. Each step is independently verifiable via the distributed ledger.
+          <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
+            BALLOT LIFECYCLE TRACE
+          </h1>
+          <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
+            Follow the cryptographic lifecycle of your anonymized ballot from client blinding to consensus ledger anchorage.
           </p>
         </div>
 
-        {/* Step 01: Token Issued */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-3 md:mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg bg-primary text-white flex items-center justify-center">
-                <span className="material-symbols-outlined text-[18px]">key</span>
+        {/* Timeline Stack */}
+        <div className="space-y-4">
+          {/* Milestone 01 */}
+          <CivicCard
+            headerPrefix="// MILESTONE 01"
+            title="EPHEMERAL TOKEN EMISSION"
+            shadow="md"
+          >
+            <div className="space-y-3">
+              <div className="flex justify-between items-center border-b border-wire-subtle pb-2 font-mono text-xs">
+                <span className="font-bold text-ink">ZERO-KNOWLEDGE BLINDED TOKEN</span>
+                <span className="text-ink-muted">TIMESTAMP: 12:04:22.108 UTC</span>
               </div>
-              <h3 className="text-xs font-bold text-primary uppercase tracking-wider">STEP 01: TOKEN ISSUED</h3>
+              <div>
+                <span className="font-mono text-[10px] text-ink-muted uppercase block mb-1">
+                  DERIVED PUBLIC KEY HASH
+                </span>
+                <div className="p-3 bg-canvas border border-wire-subtle font-mono text-xs break-all text-ink">
+                  0x7f4e92a83311c1d8c9a832e9f8812c3319088122bb11394852e9f82d...
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs font-mono text-emerald-800 bg-emerald-100 p-2 border border-emerald-800">
+                <CheckCircle2 size={14} />
+                <span>UNLINKED FROM VOTER GOVERNMENT ID VIA PEDERSEN COMMITMENT</span>
+              </div>
             </div>
-            <span className="font-mono text-[11px] text-on-surface-variant">12:04:22 UTC</span>
-          </div>
+          </CivicCard>
 
-          <div className="space-y-2 font-mono text-xs">
-            <div>
-              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1 font-sans">PUBLIC KEY HASH</p>
-              <div className="p-2.5 rounded-lg bg-surface-container text-primary break-all text-[11px]">
-                0x7f4e92a83311c1d8c9a832e9f8812c3319088122bb11394852e9f82d...
+          {/* Milestone 02 */}
+          <CivicCard
+            headerPrefix="// MILESTONE 02"
+            title="ENCLAVE PAYLOAD ATTESTATION"
+            shadow="md"
+          >
+            <div className="space-y-3">
+              <div className="flex justify-between items-center border-b border-wire-subtle pb-2 font-mono text-xs">
+                <span className="font-bold text-ink">ED25519 PRIVATE KEY SIGNATURE</span>
+                <span className="text-ink-muted">TIMESTAMP: 12:04:22.492 UTC</span>
+              </div>
+              <div>
+                <span className="font-mono text-[10px] text-ink-muted uppercase block mb-1">
+                  ENCRYPTED PAYLOAD HASH (SHA-3 / 256-BIT)
+                </span>
+                <div className="p-3 bg-canvas border border-wire-subtle font-mono text-xs break-all text-ink">
+                  4f9823e20938475f20938475f20938475f20938475f20938475f20938475f2093...
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs font-mono text-emerald-800 bg-emerald-100 p-2 border border-emerald-800">
+                <CheckCircle2 size={14} />
+                <span>HARDWARE-LEVEL CRYPTOGRAPHIC CERTIFICATE VALIDATED</span>
               </div>
             </div>
-          </div>
+          </CivicCard>
+
+          {/* Milestone 03 */}
+          <CivicCard
+            headerPrefix="// MILESTONE 03"
+            title="CONSENSUS MERKLE LEAF INSERTION"
+            shadow="md"
+          >
+            <div className="space-y-3">
+              <div className="flex justify-between items-center border-b border-wire-subtle pb-2 font-mono text-xs">
+                <span className="font-bold text-ink">DISTRIBUTED LEDGER FINALITY</span>
+                <span className="text-ink-muted">TIMESTAMP: 12:04:23.014 UTC</span>
+              </div>
+              <div className="p-3 bg-canvas border-2 border-ink font-mono text-xs space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-ink-muted">BLOCK NUMBER:</span>
+                  <span className="font-bold text-ink">#14,892,104</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-ink-muted">VALIDATING PEERS:</span>
+                  <span className="font-bold text-emerald-700">18/18 UNANIMOUS CONSENSUS</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-ink-muted">PROOF TYPE:</span>
+                  <span className="font-bold text-ink">GROTH16 ZERO-KNOWLEDGE SNARK</span>
+                </div>
+              </div>
+            </div>
+          </CivicCard>
         </div>
 
-        {/* Step 02: Ballot Signed */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-3 md:mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg bg-primary text-white flex items-center justify-center">
-                <span className="material-symbols-outlined text-[18px]">edit_document</span>
-              </div>
-              <h3 className="text-xs font-bold text-primary uppercase tracking-wider">STEP 02: BALLOT SIGNED</h3>
-            </div>
-            <span className="font-mono text-[11px] text-on-surface-variant">12:04:22 UTC</span>
-          </div>
-
-          <div className="space-y-2 font-mono text-xs">
-            <div>
-              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1 font-sans">ENCRYPTED PAYLOAD HASH (SHA-3)</p>
-              <div className="p-2.5 rounded-lg bg-surface-container text-primary break-all text-[11px]">
-                4f9823e20938475f20938475f20938475f20938475f20938475f20938475f2093...
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Step 03: Ledger Entry */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-3 md:mb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 md:w-10 md:h-10 rounded-lg bg-primary text-white flex items-center justify-center">
-                <span className="material-symbols-outlined text-[18px]">grid_view</span>
-              </div>
-              <h3 className="text-xs font-bold text-primary uppercase tracking-wider">STEP 03: LEDGER INCLUSION</h3>
-            </div>
-            <span className="font-mono text-[11px] text-on-surface-variant">12:04:23 UTC</span>
-          </div>
-
-          <div className="space-y-2 font-mono text-xs">
-            <div>
-              <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1 font-sans">BLOCK NUMBER</p>
-              <div className="p-2.5 rounded-lg bg-surface-container text-on-surface text-[11px] font-bold">
-                Block #14,892,104 • Confirmed by 18 Node Validators
-              </div>
-            </div>
-          </div>
+        <div className="pt-2">
+          <BrutalistButton
+            variant="outline"
+            size="md"
+            fullWidth
+            onClick={() => navigate('/dashboard')}
+            icon={<ArrowLeft size={16} />}
+          >
+            RETURN TO ELECTOR DASHBOARD
+          </BrutalistButton>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

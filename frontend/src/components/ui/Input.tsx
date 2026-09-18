@@ -5,7 +5,7 @@ export const Input: React.FC<React.InputHTMLAttributes<HTMLInputElement>> = ({ c
   return (
     <input
       className={cn(
-        "w-full bg-black/20 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all",
+        "w-full bg-canvas border-2 border-ink px-4 py-2.5 text-ink placeholder:text-ink-muted font-sans text-sm focus:outline-none focus:ring-1 focus:ring-ink transition-all",
         className
       )}
       {...props}

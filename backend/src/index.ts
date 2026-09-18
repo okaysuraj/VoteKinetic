@@ -3,8 +3,6 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import RedisStore from 'rate-limit-redis';
-import { redisClient } from './config/redis';
 
 import authRoutes from './routes/auth.routes';
 import electionRoutes from './routes/election.routes';
@@ -22,15 +20,12 @@ import reminderRoutes from './routes/reminder.routes';
 const app = express();
 const port = process.env.PORT || 3000;
 
-// Apply Rate Limiting powered by Redis
+// Apply Rate Limiting (In-Memory)
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // Limit each IP to 100 requests per `window`
   standardHeaders: true,
   legacyHeaders: false,
-  store: new RedisStore({
-    sendCommand: (...args: string[]) => redisClient.call(args[0], ...args.slice(1)) as any,
-  }),
 });
 
 app.use(limiter);

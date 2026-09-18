@@ -1,18 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, TouchableOpacity, SafeAreaView, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { tallyApi } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
+import { tallyApi } from '../../api/client';
 
-export const ResultExportScreen = () => {
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
+export const ResultExportScreen = ({ route, navigation }: any) => {
   const { electionId } = route.params || {};
   const { user } = useAuth();
-  
-  const [format, setFormat] = useState('PDF');
+  const [format, setFormat] = useState<'PDF' | 'CSV' | 'JSON'>('PDF');
   const [generating, setGenerating] = useState(false);
 
   const handleExport = async () => {
@@ -23,7 +18,7 @@ export const ResultExportScreen = () => {
     setGenerating(true);
     try {
       const res = await tallyApi.exportResults(user, electionId);
-      Alert.alert('Export Complete', res.message || Your  report has been securely generated and saved.);
+      Alert.alert('Export Complete', res.message || `Your ${format} report has been securely generated and saved.`);
     } catch (error: any) {
       Alert.alert('Export Failed', error.message || 'An error occurred during export.');
     } finally {
@@ -54,41 +49,41 @@ export const ResultExportScreen = () => {
         <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-3">Select Format</Text>
         <View className="bg-surface-container border border-outline-variant rounded-xl overflow-hidden mb-8">
           <TouchableOpacity 
-            className={lex-row justify-between items-center p-4 border-b border-outline-variant }
+            className={`flex-row justify-between items-center p-4 border-b border-outline-variant ${format === 'PDF' ? 'bg-surface-container-high' : ''}`}
             onPress={() => setFormat('PDF')}
           >
             <View className="flex-row items-center">
-              <Ionicons name="document" size={24} color={format === 'PDF' ? "#00639b" : "#44474e"} className="mr-3" />
-              <Text className={ont-bold }>PDF Document</Text>
+              <Ionicons name="document" size={24} color={format === 'PDF' ? "#aec6ff" : "#8e918f"} className="mr-3" />
+              <Text className="font-bold text-on-surface">PDF Document</Text>
             </View>
-            <Ionicons name={format === 'PDF' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'PDF' ? "#00639b" : "#44474e"} />
+            <Ionicons name={format === 'PDF' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'PDF' ? "#aec6ff" : "#8e918f"} />
           </TouchableOpacity>
           
           <TouchableOpacity 
-            className={lex-row justify-between items-center p-4 border-b border-outline-variant }
+            className={`flex-row justify-between items-center p-4 border-b border-outline-variant ${format === 'CSV' ? 'bg-surface-container-high' : ''}`}
             onPress={() => setFormat('CSV')}
           >
             <View className="flex-row items-center">
-              <Ionicons name="grid" size={24} color={format === 'CSV' ? "#00639b" : "#44474e"} className="mr-3" />
-              <Text className={ont-bold }>CSV Data</Text>
+              <Ionicons name="grid" size={24} color={format === 'CSV' ? "#aec6ff" : "#8e918f"} className="mr-3" />
+              <Text className="font-bold text-on-surface">CSV Data</Text>
             </View>
-            <Ionicons name={format === 'CSV' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'CSV' ? "#00639b" : "#44474e"} />
+            <Ionicons name={format === 'CSV' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'CSV' ? "#aec6ff" : "#8e918f"} />
           </TouchableOpacity>
           
           <TouchableOpacity 
-            className={lex-row justify-between items-center p-4 }
+            className={`flex-row justify-between items-center p-4 ${format === 'JSON' ? 'bg-surface-container-high' : ''}`}
             onPress={() => setFormat('JSON')}
           >
             <View className="flex-row items-center">
-              <Ionicons name="code-slash" size={24} color={format === 'JSON' ? "#00639b" : "#44474e"} className="mr-3" />
-              <Text className={ont-bold }>Raw JSON Ledger</Text>
+              <Ionicons name="code-slash" size={24} color={format === 'JSON' ? "#aec6ff" : "#8e918f"} className="mr-3" />
+              <Text className="font-bold text-on-surface">Raw JSON Ledger</Text>
             </View>
-            <Ionicons name={format === 'JSON' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'JSON' ? "#00639b" : "#44474e"} />
+            <Ionicons name={format === 'JSON' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'JSON' ? "#aec6ff" : "#8e918f"} />
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity 
-          className={h-14 rounded-xl flex-row items-center justify-center shadow-sm mb-12 }
+          className="bg-primary h-14 rounded-xl flex-row items-center justify-center shadow-sm mb-12"
           onPress={handleExport}
           disabled={generating}
         >

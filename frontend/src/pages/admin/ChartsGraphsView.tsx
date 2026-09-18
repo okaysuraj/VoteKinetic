@@ -1,90 +1,154 @@
-import { useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React from 'react';
+import { useNavigate, Link, useParams } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, BarChart3, Users, Activity, Clock, ShieldCheck } from 'lucide-react';
 
-export const ChartsGraphsView = () => {
+export const ChartsGraphsView: React.FC = () => {
   const navigate = useNavigate();
+  const { id } = useParams();
+
+  const hourlyData = [
+    { hour: '08:00', count: 32 },
+    { hour: '10:00', count: 54 },
+    { hour: '12:00', count: 88 },
+    { hour: '14:00', count: 72 },
+    { hour: '16:00', count: 110 },
+    { hour: '18:00', count: 145 },
+    { hour: '20:00', count: 120 }
+  ];
+
+  const maxVal = Math.max(...hourlyData.map(d => d.count));
+
+  const demographics = [
+    { label: 'Elector Age Cohort 18 - 29', percentage: '68.4%', count: '284,102' },
+    { label: 'Elector Age Cohort 30 - 49', percentage: '76.2%', count: '412,890' },
+    { label: 'Elector Age Cohort 50+', percentage: '82.9%', count: '551,407' }
+  ];
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate(-1)} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Visual Analytics</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Real-time telemetry and graphical election distribution metrics.
-          </p>
-        </div>
-
-        {/* Chart Bento 1 */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-3">
-          <h3 className="font-bold text-xs md:text-sm text-primary">Hourly Ballot Velocity</h3>
-          <div className="h-36 flex items-end gap-1.5 pt-4">
-            {[30, 45, 60, 80, 65, 90, 100, 85, 70, 95, 110, 120].map((h, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                <div 
-                  className="w-full bg-primary hover:bg-secondary rounded-t transition-all"
-                  style={{ height: `${(h / 120) * 100}%` }}
-                ></div>
-                <span className="text-[9px] text-on-surface-variant font-mono">{i * 2}h</span>
-              </div>
-            ))}
+      <main className="max-w-5xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to={`/admin/elections/${id || '1'}/results`}
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
+          >
+            <ArrowLeft size={14} />
+            <span>Return to Election Results Overview</span>
+          </Link>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="text-ink-muted">GRAPH ENGINE:</span>
+            <span className="bg-ink text-paper px-2 py-0.5 font-bold">BRUTALIST TABULATION CHARTS</span>
           </div>
         </div>
 
-        {/* Chart Bento 2 */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-3">
-          <h3 className="font-bold text-xs md:text-sm text-primary">Demographic Voter Turnout</h3>
-          <div className="space-y-2 text-xs">
-            <div>
-              <div className="flex justify-between text-on-surface-variant mb-1">
-                <span>Age 18 - 29</span>
-                <span className="font-bold text-primary">68.4%</span>
+        {/* Visual Charts Card */}
+        <CivicCard
+          headerPrefix="// GRAPHICAL TABULATION TELEMETRY"
+          title="BALLOT VELOCITY & COHORT CHARTS"
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                  Ballot Velocity & Participation Analytics
+                </h2>
+                <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                  Temporal distribution and demographic cohort rates rendered in high-contrast architectural graphics.
+                </p>
               </div>
-              <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
-                <div className="bg-primary h-full w-[68.4%]"></div>
+              <StatusStamp status="live" label="STREAM SYNCED" />
+            </div>
+
+            {/* Hourly Velocity Chart */}
+            <div className="border-2 border-ink p-5 bg-paper space-y-4">
+              <div className="flex items-center justify-between border-b border-ink/20 pb-2">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink flex items-center gap-1.5">
+                  <Clock size={14} />
+                  Hourly Ingestion Velocity (Thousands of Ballots / Hour)
+                </span>
+                <span className="font-mono text-[10px] bg-canvas border border-ink px-2 py-0.5 font-bold">
+                  PEAK: 145K @ 18:00 UTC
+                </span>
+              </div>
+
+              <div className="h-48 flex items-end justify-between gap-3 pt-6 px-2 border-b-2 border-ink">
+                {hourlyData.map((d, i) => {
+                  const heightPercent = (d.count / maxVal) * 100;
+                  return (
+                    <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+                      <span className="font-mono text-[10px] font-bold text-ink">
+                        {d.count}k
+                      </span>
+                      <div
+                        className="w-full bg-ink hover:bg-ink-secondary transition-all border-2 border-ink cursor-pointer"
+                        style={{ height: `${heightPercent}%` }}
+                        title={`${d.hour}: ${d.count},000 ballots`}
+                      />
+                      <span className="font-mono text-[10px] text-ink-secondary font-bold">
+                        {d.hour}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-            <div>
-              <div className="flex justify-between text-on-surface-variant mb-1">
-                <span>Age 30 - 49</span>
-                <span className="font-bold text-primary">76.2%</span>
-              </div>
-              <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
-                <div className="bg-primary h-full w-[76.2%]"></div>
+
+            {/* Demographic Cohort Distribution */}
+            <div className="border-2 border-ink p-5 bg-paper space-y-4">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink flex items-center gap-1.5 border-b border-ink/20 pb-2">
+                <Users size={14} />
+                Accredited Elector Demographic Cohorts
+              </span>
+
+              <div className="space-y-4">
+                {demographics.map((cohort, idx) => (
+                  <div key={idx} className="space-y-1.5 font-mono text-xs">
+                    <div className="flex justify-between">
+                      <span className="font-bold text-ink uppercase">{cohort.label}</span>
+                      <span className="font-black text-ink">{cohort.percentage} ({cohort.count} Electors)</span>
+                    </div>
+                    <div className="h-4 border-2 border-ink bg-canvas p-0.5">
+                      <div
+                        className="h-full bg-ink"
+                        style={{ width: cohort.percentage }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-            <div>
-              <div className="flex justify-between text-on-surface-variant mb-1">
-                <span>Age 50+</span>
-                <span className="font-bold text-primary">82.9%</span>
-              </div>
-              <div className="w-full bg-surface-container-high h-1.5 rounded-full overflow-hidden">
-                <div className="bg-primary h-full w-[82.9%]"></div>
-              </div>
+
+            {/* Actions */}
+            <div className="flex justify-between items-center pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate(-1)}
+                icon={<ArrowLeft size={16} />}
+              >
+                RETURN TO OVERVIEW
+              </BrutalistButton>
+              <Link to={`/admin/elections/${id || '1'}/results/export`}>
+                <BrutalistButton variant="primary">
+                  PROCEED TO RESULT EXPORT
+                </BrutalistButton>
+              </Link>
             </div>
           </div>
-        </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

@@ -1,7 +1,23 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { MobileTopBar } from '../components/MobileTopBar';
+import { CivicHeader } from '../components/CivicHeader';
+import { CivicFooter } from '../components/CivicFooter';
 import { MobileBottomNav } from '../components/MobileBottomNav';
+import { BrutalistButton } from '../components/ui/BrutalistButton';
+import { CivicCard } from '../components/ui/CivicCard';
+import { StatusStamp } from '../components/ui/StatusStamp';
+import { 
+  ArrowLeft, 
+  ArrowRight, 
+  Calendar, 
+  Clock, 
+  ShieldCheck, 
+  Scale, 
+  Bell, 
+  Check, 
+  Lock,
+  Vote
+} from 'lucide-react';
 
 export const ElectionDetails: React.FC = () => {
   const navigate = useNavigate();
@@ -16,125 +32,128 @@ export const ElectionDetails: React.FC = () => {
   };
 
   return (
-    <div className="bg-background text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'notifications', onClick: () => navigate('/voter/notifications') },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant fixed top-0 w-full z-50 hidden md:block">
-        <div className="flex justify-between items-center px-gutter py-4 w-full max-w-[1440px] mx-auto">
-          <div className="font-headline-md text-headline-md font-bold text-primary cursor-pointer" onClick={() => navigate('/')}>VOTEKINETIC</div>
-          <nav className="flex items-center gap-stack-lg">
-            <Link to="/dashboard" className="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors">Dashboard</Link>
-            <Link to="/voter/elections" className="font-label-md text-label-md text-secondary border-b-2 border-secondary pb-1">Ballots</Link>
-            <Link to="/voter/profile" className="font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors">Profile</Link>
-          </nav>
-          <div className="flex items-center gap-stack-md">
-            <button onClick={() => navigate('/voter/notifications')} className="p-2 rounded-full hover:bg-surface-container transition-colors">
-              <span className="material-symbols-outlined text-on-surface-variant">notifications</span>
-            </button>
-            <button onClick={() => navigate('/voter/profile')} className="p-2 rounded-full hover:bg-surface-container transition-colors">
-              <span className="material-symbols-outlined text-on-surface-variant">account_circle</span>
-            </button>
-          </div>
+      <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Breadcrumb Navigation */}
+        <div className="flex items-center gap-2 font-mono text-xs text-ink-muted">
+          <Link to="/voter/elections" className="hover:text-ink hover:underline">
+            BALLOT REGISTRY
+          </Link>
+          <span>/</span>
+          <span className="font-bold text-ink uppercase truncate">
+            ELECTION #{id || 'ELE-2026-01'}
+          </span>
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="flex-grow w-full max-w-container-max mx-auto px-4 md:px-margin-desktop py-6 md:pt-24 md:pb-stack-lg relative mobile-page">
-        {/* Breadcrumb Section */}
-        <nav className="mb-4 flex items-center text-on-surface-variant gap-2 text-xs md:text-sm font-semibold">
-          <Link className="hover:text-primary transition-colors" to="/voter/elections">Elections</Link>
-          <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-          <span className="font-bold text-on-surface truncate">General Assembly 2024</span>
-        </nav>
-
-        {/* Status Notice */}
-        <section className="mb-6">
-          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 mb-4 flex items-center gap-3.5 shadow-sm">
-            <div className="bg-secondary-container/20 p-2 rounded-lg text-secondary">
-              <span className="material-symbols-outlined text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>info</span>
-            </div>
-            <div>
-              <h2 className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Status: Active Selection</h2>
-              <p className="text-xs md:text-sm text-on-surface">Election Live. Secure transmission channels are active and authenticated.</p>
-            </div>
-          </div>
-          
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-2">2024 Municipal Governance Election</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant max-w-2xl leading-relaxed">
-            A comprehensive selection process for the Municipal Council and Regional Oversight Committee representing the metropolitan district.
-          </p>
-        </section>
-
-        {/* Bento-style Information Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Voting Period */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between shadow-sm">
-            <div className="mb-4">
-              <h3 className="text-xs font-bold text-secondary uppercase tracking-wider mb-3">Voting Period</h3>
-              <div className="space-y-3 text-xs md:text-sm">
-                <div className="flex items-start gap-3">
-                  <span className="material-symbols-outlined text-on-surface-variant text-[20px]">event</span>
-                  <div>
-                    <p className="text-xs text-on-surface-variant">Starts</p>
-                    <p className="font-bold text-on-surface">Oct 24, 2024 · 08:00 AM</p>
-                  </div>
+        {/* Master Specification Card */}
+        <CivicCard
+          headerPrefix="// SPECIFICATION DOCKET"
+          title={`ELECTORAL MEASURE #${id || '01'}`}
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="border-b-2 border-ink pb-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <StatusStamp status="live" label="POLLS ACTIVE" size="sm" />
+                  <span className="font-mono text-xs text-ink-muted">PRECINCT: MUNICIPAL #04</span>
                 </div>
-                <div className="flex items-start gap-3">
-                  <span className="material-symbols-outlined text-on-surface-variant text-[20px]">event_busy</span>
-                  <div>
-                    <p className="text-xs text-on-surface-variant">Ends</p>
-                    <p className="font-bold text-on-surface">Oct 26, 2024 · 06:00 PM</p>
-                  </div>
+                <h1 className="font-display font-extrabold text-2xl md:text-4xl text-ink uppercase tracking-tight">
+                  2026 Institutional General Assembly
+                </h1>
+              </div>
+
+              <div className="p-3 bg-canvas border border-wire-subtle text-left sm:text-right shrink-0">
+                <span className="font-mono text-[10px] text-ink-muted uppercase tracking-widest block">
+                  QUORUM THRESHOLD
+                </span>
+                <span className="font-mono font-bold text-base text-ink">
+                  50% + 1 (MAJORITY)
+                </span>
+              </div>
+            </div>
+
+            <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
+              Official general election for the constitutional oversight council and institutional board of trustees. Eligible accredited voters are entitled to cast exactly one encrypted ballot.
+            </p>
+
+            {/* Specifications Matrix */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
+              <div className="p-4 bg-canvas border border-wire-subtle space-y-2">
+                <span className="font-bold uppercase text-ink flex items-center gap-2">
+                  <Calendar size={14} />
+                  Voting Window
+                </span>
+                <div className="text-ink-secondary space-y-1">
+                  <div>OPENS: 2026-09-15 · 08:00 UTC</div>
+                  <div>CLOSES: 2026-09-22 · 20:00 UTC</div>
+                </div>
+              </div>
+
+              <div className="p-4 bg-canvas border border-wire-subtle space-y-2">
+                <span className="font-bold uppercase text-ink flex items-center gap-2">
+                  <Scale size={14} />
+                  Consensus Mechanics
+                </span>
+                <div className="text-ink-secondary space-y-1">
+                  <div>METHOD: DIRECT PLURALITY</div>
+                  <div>VERIFICATION: MERKLE TREE ROOT PROOF</div>
+                </div>
+              </div>
+
+              <div className="p-4 bg-canvas border border-wire-subtle space-y-2">
+                <span className="font-bold uppercase text-ink flex items-center gap-2">
+                  <Lock size={14} />
+                  Voter Privacy Protocol
+                </span>
+                <div className="text-ink-secondary space-y-1">
+                  <div>CIPHER: ASYMMETRIC ED25519</div>
+                  <div>BALLOT SEAL: BLINDED AT EDGE</div>
+                </div>
+              </div>
+
+              <div className="p-4 bg-canvas border border-wire-subtle space-y-2">
+                <span className="font-bold uppercase text-ink flex items-center gap-2">
+                  <ShieldCheck size={14} />
+                  Audit Specifications
+                </span>
+                <div className="text-ink-secondary space-y-1">
+                  <div>OBSERVERS: INDEPENDENT CIVIC WITNESSES</div>
+                  <div>TALLY AUDIT: PUBLIC MERKLE HEAD</div>
                 </div>
               </div>
             </div>
 
-            <button 
-              onClick={() => navigate(id ? `/voter/ballot/${id}` : '/voter/ballot/1')}
-              className="w-full py-3 bg-primary text-white font-bold text-xs md:text-sm rounded-lg hover:bg-secondary active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm"
-            >
-              <span>Access Ballot</span>
-              <span className="material-symbols-outlined text-[18px]">how_to_vote</span>
-            </button>
-          </div>
+            {/* Action Footer */}
+            <div className="pt-6 border-t-2 border-ink flex flex-col sm:flex-row items-center justify-between gap-4">
+              <BrutalistButton
+                variant="secondary"
+                size="lg"
+                onClick={handleReminder}
+                iconLeft={reminderSet ? <Check size={16} className="text-civic-green" /> : <Bell size={16} />}
+                className="w-full sm:w-auto"
+              >
+                {reminderSet ? "TIMELINE REMINDER LOGGED" : "LOG POLL REMINDER"}
+              </BrutalistButton>
 
-          {/* Governing Authority */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col justify-between shadow-sm">
-            <div>
-              <h3 className="text-xs font-bold text-primary uppercase tracking-wider mb-3">Governing Authority</h3>
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center border border-outline-variant">
-                  <span className="material-symbols-outlined text-primary text-[28px]">account_balance</span>
-                </div>
-                <div>
-                  <p className="font-bold text-sm text-on-surface">State Election Commission</p>
-                  <p className="text-xs text-on-surface-variant font-mono">ID: SEC-2024-VOTE</p>
-                </div>
-              </div>
-              <p className="text-xs text-on-surface-variant leading-relaxed">
-                Audited by the independent Election Integrity Bureau (EIB) to ensure zero-knowledge vote anonymity and cryptographic immutability.
-              </p>
+              <Link to={`/voter/ballot/${id || 'elec-01'}`} className="w-full sm:w-auto">
+                <BrutalistButton
+                  variant="civic"
+                  size="lg"
+                  iconRight={<ArrowRight size={18} />}
+                  className="w-full sm:w-auto"
+                >
+                  OPEN OFFICIAL BALLOT
+                </BrutalistButton>
+              </Link>
             </div>
-
-            <button 
-              onClick={handleReminder}
-              className="w-full mt-4 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low transition-all flex items-center justify-center gap-2"
-            >
-              <span className="material-symbols-outlined text-[16px]">notifications</span>
-              <span>{reminderSet ? 'Reminder Configured' : 'Set Calendar Reminder'}</span>
-            </button>
           </div>
-        </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

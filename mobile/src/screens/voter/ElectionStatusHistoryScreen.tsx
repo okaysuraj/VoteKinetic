@@ -3,9 +3,9 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { adminApi } from '../api/client';
-import { useAuth } from '../context/AuthContext';
-import { useElection } from '../hooks/useElections';
+import { adminApi } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
+import { useElection } from '../../hooks/useElections';
 
 export const ElectionStatusHistoryScreen = () => {
   const navigation = useNavigation<any>();

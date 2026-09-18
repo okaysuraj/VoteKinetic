@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+ï»¿import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 
 export const SignUpScreen = () => {
@@ -56,7 +56,7 @@ export const SignUpScreen = () => {
           <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1a1c1e', marginBottom: 8 }}>Security Phrase</Text>
           <TextInput
             style={{ backgroundColor: '#f9f9fc', height: 48, borderRadius: 8, paddingHorizontal: 16, borderWidth: 1, borderColor: '#c4c6d0', marginBottom: 8 }}
-            placeholder="••••••••••••"
+            placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
             value={password}
             onChangeText={setPassword}
             secureTextEntry

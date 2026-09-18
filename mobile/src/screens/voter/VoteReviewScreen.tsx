@@ -4,8 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { useAuth } from '../context/AuthContext';
-import { voteApi } from '../api/client';
+import { useAuth } from '../../context/AuthContext';
+import { voteApi } from '../../api/client';
 
 export const VoteReviewScreen = () => {
   const navigation = useNavigation<any>();

@@ -2,8 +2,22 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { electionApi } from '../api/client';
-import { MobileTopBar } from '../components/MobileTopBar';
+import { CivicHeader } from '../components/CivicHeader';
+import { CivicFooter } from '../components/CivicFooter';
 import { MobileBottomNav } from '../components/MobileBottomNav';
+import { BrutalistButton } from '../components/ui/BrutalistButton';
+import { StatusStamp } from '../components/ui/StatusStamp';
+import { 
+  CheckSquare, 
+  Square, 
+  ArrowRight, 
+  ArrowLeft, 
+  ShieldAlert, 
+  Info, 
+  FileText, 
+  Check,
+  Building2
+} from 'lucide-react';
 
 export const Ballot: React.FC = () => {
   const navigate = useNavigate();
@@ -28,26 +42,30 @@ export const Ballot: React.FC = () => {
     {
       id: 'c1',
       name: 'Dr. Julian Thorne',
-      party: 'Progressive Alliance',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDyZuYOYW_STF8huq_ozyWDjbMgO_TI1JsEzbnxX4MelZIvkqhmEylc9uKEjLOXbVdR0KUwytg3-uuaDih-QldNglM562zHBgG9Winoz2QWuXMc72padR3ZTRdOkknyCyrph3kenNGjffuZPmzubAnqm__aIzm5Usa9O4PoLoe-MnRVkhf7Euv8KheqXYX-qbiR_42TCEpkp8pSOGrq4llbvPBoQ1CmP0K23dAgzkzuuOH0qAO_LrztLA'
+      party: 'Constitutional Coalition',
+      manifesto: 'Decentralized civic governance, zero-knowledge voter privacy, and transparent municipal budget allocation.',
+      registrationNumber: 'REG-THORNE-01'
     },
     {
       id: 'c2',
       name: 'Helena Vane',
-      party: 'Unity Coalition',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC-3wGqzsDWI5GybO6gEDAT3fKnCk6nCaoNcuRC-KqP6Y_E66uDBujuUpQ1tKPEoeEy1m0cF3MNVPlziEVqzstZTXi2Gxb6wdsKggxuSZFZLlXQljqM-Hc0vb7maO2Cf6IlD1EqzPFDPyT3F-8nxMV9aagQ_m-0qOj1K5s3rKI4-nHYS2zXy0pK6ZxTUmZ-xh5cQcdK1I6957Ik5MkzXQ1OLsftMN6aF8sVZsC8wWjY9woJxh1_hbq8-A'
+      party: 'Public Digital Alliance',
+      manifesto: 'Civic infrastructure modernization, universal digital accreditation, and high-speed institutional consensus.',
+      registrationNumber: 'REG-VANE-02'
     },
     {
       id: 'c3',
       name: 'Marcus Sterling',
-      party: 'Liberty Front',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuB4Hjbn0kaDSEgTUUJsVjPRltJ3adqfQHEJuY9Wy3uYOTSMx2VNumsHzqSFLUeh2Bvuz-49iuOgEW2Dej0bY8O_BXO2UI8qQ97dEUssf2arGdiqwHqk7N-wonQC9YUOKyxj2k41XJrJ8W2Q7tBKPTCT4G6jcOJ2OpQ-P8u89JvG6rftqIYfdkuAsuQKo5GRg3le-BOzNr5Mvo8GT75_q6aQdkMsZsol3vItNZUbuKi7RCaphKOb5fxxXQ'
+      party: 'Institutional Integrity Front',
+      manifesto: 'Strict multi-party cryptographic audits, threshold key management, and biometric key safeguards.',
+      registrationNumber: 'REG-STERLING-03'
     },
     {
       id: 'c4',
       name: 'Aisha Okafor',
-      party: 'Technocratic Union',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAQH5TiLmK35DacV3d_lrJfW--RNqpefz91HTHbJ1d7CFXMNbjoi5Tvqy-ac_TvGSim14sm4CDXwQFGo15j0xvyH04D4E1ShirmLuAP_9AajhDIimID6an0tWs925nSWx_0apzhLOgXg4kAhsAFjWeZyAlaAl6WCZQkmXyG6AT9YTOrq6bbK6gIQ76pNJeJkr_evU9Dd5-12ESqPpzCsBptvnZUxU42hPT9YdmVUQ_51_pycdNddib8pw'
+      party: 'Democracy Tech Union',
+      manifesto: 'Open-source civic software, verifiable vote receipts, and community-led algorithmic governance.',
+      registrationNumber: 'REG-OKAFOR-04'
     }
   ];
 
@@ -55,7 +73,12 @@ export const Ballot: React.FC = () => {
 
   const handleContinue = () => {
     if (selectedCandidate) {
-      navigate(`/voter/review/${id || 'election-1'}`, { state: { candidate: selectedCandidate, election: election || { title: 'Presidential Candidates' } } });
+      navigate(`/voter/review/${id || 'election-1'}`, { 
+        state: { 
+          candidate: selectedCandidate, 
+          election: election || { title: '2026 Institutional General Assembly' } 
+        } 
+      });
     }
   };
 
@@ -64,125 +87,143 @@ export const Ballot: React.FC = () => {
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'help_outline', onClick: () => alert('Ballot assistance instructions.') },
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader currentElectionTitle={election?.title} />
 
-      {/* Desktop TopNavBar */}
-      <header className="w-full top-0 bg-surface border-b border-outline-variant z-50 sticky hidden md:block">
-        <div className="flex justify-between items-center w-full px-6 md:px-10 py-4 max-w-[1440px] mx-auto">
-          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
-            VOTEKINETIC
+      <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Step Indicator Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-ink pb-4">
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="bg-ink text-paper px-2.5 py-1 font-bold">
+              STEP 01 / 03
+            </span>
+            <span className="font-bold text-ink uppercase">
+              BALLOT SELECTION
+            </span>
           </div>
-          <nav className="flex gap-8 items-center text-sm font-medium">
-            <Link to="/dashboard" className="text-on-surface-variant hover:text-primary transition-colors">Dashboard</Link>
-            <Link to="/voter/elections" className="text-secondary border-b-2 border-secondary pb-1 font-semibold">Ballots</Link>
-            <Link to="/voter/profile" className="text-on-surface-variant hover:text-primary transition-colors">Profile</Link>
-          </nav>
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-on-surface-variant hover:text-primary transition-colors">account_circle</button>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        {/* Progress Indicator */}
-        <div>
-          <div className="flex justify-between items-end mb-2">
-            <span className="font-bold text-xs md:text-sm text-secondary">Step 1 of 3</span>
-            <span className="text-xs text-on-surface-variant">Candidate Selection</span>
-          </div>
-          <div className="h-1.5 w-full bg-surface-container-high rounded-full overflow-hidden">
-            <div className="h-full bg-secondary w-1/3 transition-all duration-500 rounded-full"></div>
+          <div className="font-mono text-xs text-ink-muted flex items-center gap-3">
+            <span>METHOD: DIRECT PLURALITY</span>
+            <span>•</span>
+            <span className="text-civic-blue font-bold">[SECRET BALLOT]</span>
           </div>
         </div>
 
-        {/* Instructional Header */}
-        <section>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1.5">
-            {election?.title || 'Presidential Candidates'}
-          </h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Select one candidate to continue. Review the information carefully before making your final selection.
-          </p>
-        </section>
+        {/* Physical Digital Ballot Paper Container */}
+        <div className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-10 relative">
+          {/* Official Ballot Watermark / Header Ribbon */}
+          <div className="border-b-2 border-ink pb-6 mb-8 flex flex-col md:flex-row md:items-start justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 bg-canvas border border-wire/40 font-mono text-[10px] uppercase font-bold text-ink">
+                  OFFICIAL STATE BALLOT
+                </span>
+                <span className="font-mono text-[10px] text-ink-muted uppercase">
+                  PRECINCT #04 // SERIAL: #{id || 'VK-89201'}
+                </span>
+              </div>
+              <h1 className="font-display font-extrabold text-2xl md:text-3xl text-ink uppercase tracking-tight">
+                {election?.title || '2026 Institutional General Assembly'}
+              </h1>
+              <p className="font-sans text-xs md:text-sm text-ink-secondary max-w-xl leading-relaxed">
+                Instructions: Mark exactly one box below corresponding to your chosen candidate. Your ballot is cryptographically blinded before casting.
+              </p>
+            </div>
 
-        {/* Candidate List (Ballot) */}
-        <div className="space-y-3 md:space-y-4">
-          {candidates.map((candidate: any) => {
-            const isSelected = selectedCandidate?.id === candidate.id;
-            return (
-              <div 
-                key={candidate.id}
-                onClick={() => setSelectedCandidate(candidate)}
-                className={`group relative flex items-center p-3.5 md:p-4 bg-surface-container-lowest border rounded-xl cursor-pointer transition-all shadow-sm ${
-                  isSelected ? 'border-2 border-primary bg-secondary-container/10' : 'border-outline-variant hover:border-secondary'
-                }`}
-              >
-                <div className="flex-shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-lg overflow-hidden border border-outline-variant mr-3 md:mr-4">
-                  <img 
-                    className="w-full h-full object-cover" 
-                    src={candidate.imageUrl} 
-                    alt={candidate.name}
-                  />
-                </div>
-                <div className="flex-grow">
-                  <h3 className="text-sm md:text-base font-bold text-on-surface">{candidate.name}</h3>
-                  <p className="text-xs font-semibold text-secondary">{candidate.party}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button 
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate(`/voter/candidate/${candidate.id || 'c1'}`);
-                    }}
-                    className="p-1.5 text-on-surface-variant hover:text-primary transition-colors rounded-full hover:bg-surface-container"
-                    title="Candidate Information"
-                    type="button"
-                  >
-                    <span className="material-symbols-outlined text-[20px]">info</span>
-                  </button>
-                  <div className={`w-10 h-10 md:w-11 md:h-11 rounded-full border-2 flex items-center justify-center transition-all ${
-                    isSelected ? 'bg-primary border-primary text-white' : 'border-outline-variant'
-                  }`}>
-                    {isSelected && <span className="material-symbols-outlined text-white text-[20px]" style={{ fontVariationSettings: "'wght' 700" }}>check</span>}
+            <div className="w-16 h-16 border-2 border-dashed border-ink bg-canvas flex flex-col items-center justify-center font-mono text-[9px] uppercase font-bold text-center leading-tight shrink-0">
+              <span>OFFICIAL</span>
+              <span>SEAL</span>
+              <span>2026</span>
+            </div>
+          </div>
+
+          {/* Candidate Ballot Rows */}
+          <div className="space-y-4">
+            {candidates.map((candidate: any, index: number) => {
+              const isSelected = selectedCandidate?.id === candidate.id;
+              return (
+                <div
+                  key={candidate.id || index}
+                  onClick={() => setSelectedCandidate(candidate)}
+                  className={`border-2 p-5 transition-all cursor-pointer select-none ${
+                    isSelected
+                      ? 'border-ink bg-zinc-100 shadow-brutal-sm -translate-x-0.5 -translate-y-0.5'
+                      : 'border-wire-hairline bg-paper hover:border-ink hover:bg-canvas'
+                  }`}
+                >
+                  <div className="flex items-start gap-4">
+                    {/* Mechanical Square Punch Checkbox */}
+                    <div 
+                      className={`w-7 h-7 border-2 border-ink flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                        isSelected ? 'bg-ink text-paper' : 'bg-paper'
+                      }`}
+                    >
+                      {isSelected && <Check size={18} strokeWidth={3} />}
+                    </div>
+
+                    <div className="flex-grow flex flex-col gap-1">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-display font-bold text-lg md:text-xl text-ink uppercase">
+                            {candidate.name}
+                          </span>
+                        </div>
+                        <span className="font-mono text-xs font-bold text-civic-blue uppercase">
+                          {candidate.party || 'Independent'}
+                        </span>
+                      </div>
+
+                      {candidate.manifesto && (
+                        <p className="font-sans text-xs md:text-sm text-ink-secondary leading-relaxed mt-1">
+                          {candidate.manifesto}
+                        </p>
+                      )}
+
+                      <div className="mt-2 pt-2 border-t border-wire-hairline/60 flex items-center justify-between font-mono text-[11px] text-ink-muted">
+                        <span>CANDIDATE SLATE ID: {candidate.registrationNumber || `SLATE-${index + 1}`}</span>
+                        {isSelected && (
+                          <span className="text-ink font-bold">[BALLOT MARKED]</span>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          {/* Bottom Security Solemn Notice */}
+          <div className="mt-8 p-4 bg-canvas border border-wire-subtle flex items-start gap-3 text-xs font-mono text-ink-secondary">
+            <ShieldAlert size={18} className="text-civic-amber shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              <strong>VOTER PRIVACY ASSURANCE:</strong> Once cast, your ballot cannot be linked to your identity. The system calculates a zero-knowledge membership proof confirming your eligibility without recording your voter ID on the tally docket.
+            </p>
+          </div>
         </div>
 
-        {/* Action Footer */}
-        <div className="mt-4 flex flex-col md:flex-row items-center justify-between gap-3 border-t border-outline-variant pt-4">
-          <button 
+        {/* Action Controls */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+          <BrutalistButton
+            variant="secondary"
+            size="lg"
             onClick={handleCancel}
-            className="w-full md:w-auto px-6 py-3 rounded-lg border border-outline-variant text-on-surface font-bold text-xs md:text-sm hover:bg-surface-container-low transition-colors"
+            iconLeft={<ArrowLeft size={16} />}
           >
-            Cancel Ballot
-          </button>
-          <button 
-            onClick={handleContinue}
+            RETURN TO REGISTRY
+          </BrutalistButton>
+
+          <BrutalistButton
+            variant={selectedCandidate ? "civic" : "secondary"}
+            size="lg"
             disabled={!selectedCandidate}
-            className={`w-full md:w-auto px-10 py-3 rounded-lg font-bold text-xs md:text-sm transition-all flex items-center justify-center gap-2 shadow-md ${
-              selectedCandidate 
-                ? 'bg-primary text-white hover:bg-secondary active:scale-95' 
-                : 'bg-surface-container-high text-on-surface-variant opacity-50 cursor-not-allowed'
-            }`}
+            onClick={handleContinue}
+            iconRight={<ArrowRight size={16} />}
           >
-            <span>Continue to Review</span>
-            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
-          </button>
+            {selectedCandidate ? "REVIEW OFFICIAL BALLOT" : "SELECT A CANDIDATE FIRST"}
+          </BrutalistButton>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

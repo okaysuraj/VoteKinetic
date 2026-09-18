@@ -1,11 +1,17 @@
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { LogOut, ArrowLeft, ShieldAlert, AlertTriangle } from 'lucide-react';
 
-export const LogoutConfirmation = () => {
+export const LogoutConfirmation: React.FC = () => {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
 
   const handleLogout = () => {
     logout();
@@ -13,52 +19,80 @@ export const LogoutConfirmation = () => {
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-3.5 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/')}>
-            VOTEKINETIC
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow flex items-center justify-center px-4 py-8 md:py-12 mobile-page">
-        <div className="max-w-md w-full bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 shadow-sm text-center space-y-5">
-          <div className="w-14 h-14 bg-surface-container text-primary rounded-2xl flex items-center justify-center mx-auto">
-            <span className="material-symbols-outlined text-[28px]">logout</span>
-          </div>
-
-          <div className="space-y-1">
-            <h1 className="text-xl md:text-2xl font-bold text-primary">Confirm Sign Out</h1>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              Are you sure you want to end your active session? Any unsubmitted ballot selections will be discarded.
+      <main className="flex-grow flex items-center justify-center px-4 py-12 md:py-16">
+        <div className="w-full max-w-md flex flex-col gap-6">
+          {/* Header Title Banner */}
+          <div className="text-left space-y-2">
+            <div className="flex items-center gap-2">
+              <StatusStamp status="pending" label="SESSION DISCONNECT" size="sm" />
+              <span className="font-mono text-[11px] text-ink-muted uppercase">PROTOCOL SEC-TERM</span>
+            </div>
+            <h1 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-ink">
+              CONFIRM SIGN OUT
+            </h1>
+            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+              Terminate your authenticated voter session and purge all ephemeral cryptographic keys from memory.
             </p>
           </div>
 
-          <div className="space-y-2 pt-2">
-            <button 
-              onClick={handleLogout}
-              className="w-full h-11 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm"
-            >
-              <span>Sign Out Securely</span>
-              <span className="material-symbols-outlined text-[16px]">logout</span>
-            </button>
-            <button 
-              onClick={() => navigate(-1)}
-              className="w-full h-10 bg-white border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low"
-            >
-              Cancel
-            </button>
-          </div>
+          {/* Civic Card */}
+          <CivicCard
+            headerPrefix="// AUTH TERMINATION"
+            title="SESSION DISCONNECT REQUEST"
+            shadow="lg"
+            className="w-full"
+          >
+            <div className="space-y-6">
+              <div className="border-b-2 border-ink pb-5 flex items-start gap-4">
+                <div className="w-12 h-12 border-2 border-ink bg-amber-100 text-amber-900 flex items-center justify-center shrink-0">
+                  <AlertTriangle size={24} />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="font-display font-bold text-lg uppercase text-ink">
+                    Purge Active Keypair
+                  </h2>
+                  <p className="font-mono text-xs text-ink-muted">
+                    USER ID: {user?.uid || 'VK-8472-91A'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-canvas border border-wire-subtle text-xs font-mono text-ink-secondary leading-relaxed flex items-start gap-2.5">
+                <ShieldAlert size={16} className="text-civic-blue shrink-0 mt-0.5" />
+                <span>
+                  Any unsubmitted ballot selections will be purged from local device storage. Confirmed blockchain receipts will remain permanently recorded.
+                </span>
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <BrutalistButton
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  onClick={handleLogout}
+                  icon={<LogOut size={16} />}
+                >
+                  SIGN OUT & PURGE ENCLAVE
+                </BrutalistButton>
+                <BrutalistButton
+                  variant="outline"
+                  size="md"
+                  fullWidth
+                  onClick={() => navigate(-1)}
+                  icon={<ArrowLeft size={16} />}
+                >
+                  CANCEL & REMAIN CONNECTED
+                </BrutalistButton>
+              </div>
+            </div>
+          </CivicCard>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

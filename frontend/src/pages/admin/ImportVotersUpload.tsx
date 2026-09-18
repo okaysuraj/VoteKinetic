@@ -1,12 +1,18 @@
 import React, { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { useNavigate, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, UploadCloud, FileSpreadsheet, Download, CheckCircle2, ShieldCheck, X } from 'lucide-react';
 
-export const ImportVotersUpload = () => {
+export const ImportVotersUpload: React.FC = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -15,84 +21,148 @@ export const ImportVotersUpload = () => {
   };
 
   const handleImport = () => {
-    if (!file) {
-      alert('Please select a CSV file first.');
-      return;
-    }
-    alert(`File "${file.name}" imported.`);
-    navigate('/admin/voters');
+    if (!file) return;
+    setIsProcessing(true);
+    setTimeout(() => {
+      setIsProcessing(false);
+      navigate('/admin/voters');
+    }, 1200);
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'close', onClick: () => navigate('/admin/voters') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
+      <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to="/admin/voters"
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
+          >
+            <ArrowLeft size={14} />
+            <span>Return to Voter Registry</span>
+          </Link>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="text-ink-muted">BATCH ENGINE:</span>
+            <span className="bg-ink text-paper px-2 py-0.5 font-bold">SHA-256 CSV PARSER</span>
           </div>
-          <button onClick={() => navigate('/admin/voters')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Batch Import Voters</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Upload CSV roster to batch-enroll verified citizen credentials.
-          </p>
         </div>
 
         {/* Upload Card */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-8 shadow-sm space-y-4">
-          <input 
-            type="file" 
-            ref={fileInputRef} 
-            onChange={handleFileChange} 
-            accept=".csv,.xlsx" 
-            className="hidden" 
-          />
-          <div 
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-outline-variant rounded-xl p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:border-primary hover:bg-secondary-container/10 transition-all"
-          >
-            <span className="material-symbols-outlined text-[44px] text-primary mb-2">cloud_upload</span>
-            <p className="font-bold text-xs md:text-sm text-primary mb-1">
-              {file ? file.name : 'Tap to select CSV voter roll file'}
-            </p>
-            <p className="text-[11px] text-on-surface-variant">Supported formats: CSV, XLSX (Max 50MB)</p>
-          </div>
-        </div>
+        <CivicCard
+          headerPrefix="// ELECTORATE ROLL INGESTION"
+          title="BATCH IMPORT VOTER REGISTRY"
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                  CSV Roster Ingestion
+                </h2>
+                <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                  Upload an accredited citizen roster file to generate blinded public key credentials.
+                </p>
+              </div>
+              <StatusStamp status="active" label="PARSER READY" />
+            </div>
 
-        {/* Action Buttons */}
-        <div className="flex justify-between items-center pt-2">
-          <button 
-            type="button" 
-            onClick={() => navigate('/admin/voters')}
-            className="px-5 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low"
-          >
-            Cancel
-          </button>
-          <button 
-            type="button" 
-            onClick={handleImport}
-            disabled={!file}
-            className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary transition-all shadow-md disabled:opacity-50"
-          >
-            Process Voter Roll
-          </button>
-        </div>
+            {/* Template Download Card */}
+            <div className="bg-canvas border-2 border-ink p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <FileSpreadsheet size={24} className="text-ink flex-shrink-0" />
+                <div>
+                  <span className="font-mono text-xs font-bold uppercase text-ink block">
+                    Official Precinct Schema Specification (.CSV)
+                  </span>
+                  <p className="font-sans text-xs text-ink-secondary">
+                    Requires columns: `citizen_id`, `legal_name`, `email`, `precinct_code`, `enclave_pubkey`
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => alert('Downloading official template voter_manifest_template.csv')}
+                className="font-mono text-xs font-bold border-2 border-ink bg-paper px-3 py-1.5 hover:bg-ink hover:text-paper transition-colors flex items-center gap-1.5 self-start sm:self-auto flex-shrink-0"
+              >
+                <Download size={13} />
+                <span>TEMPLATE CSV</span>
+              </button>
+            </div>
+
+            {/* Drag & Drop File Container */}
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              accept=".csv,.xlsx"
+              className="hidden"
+            />
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className={`border-4 border-dashed border-ink p-8 text-center cursor-pointer transition-all ${
+                file ? 'bg-paper shadow-brutal-sm' : 'bg-canvas hover:bg-bone'
+              }`}
+            >
+              <div className="w-16 h-16 border-2 border-ink bg-paper mx-auto mb-3 flex items-center justify-center">
+                <UploadCloud size={32} className="text-ink" />
+              </div>
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink mb-1">
+                {file ? `Selected: ${file.name}` : 'CLICK TO SELECT CSV VOTER ROSTER FILE'}
+              </p>
+              <p className="font-sans text-xs text-ink-secondary">
+                Supported formats: RFC-4180 CSV, XLSX (Maximum batch size: 250,000 electors)
+              </p>
+            </div>
+
+            {file && (
+              <div className="border-2 border-ink p-3 bg-paper font-mono text-xs flex justify-between items-center">
+                <span className="font-bold text-ink">
+                  FILE SIZE: {(file.size / 1024).toFixed(1)} KB
+                </span>
+                <span className="text-ink-secondary">
+                  READY FOR PARSING & CRYPTOGRAPHIC INGESTION
+                </span>
+              </div>
+            )}
+
+            {/* Cryptographic Compliance Warning */}
+            <div className="bg-canvas border-2 border-ink p-4 flex items-start gap-3 text-xs">
+              <ShieldCheck size={18} className="text-ink flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-mono font-bold uppercase text-ink">Privacy & Blind Ingestion Safeguard</span>
+                <p className="font-sans text-ink-secondary">
+                  Each enrolled citizen record generates a zero-knowledge credential challenge. Raw identity records are never exposed to validator nodes.
+                </p>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/admin/voters')}
+                icon={<ArrowLeft size={16} />}
+              >
+                CANCEL
+              </BrutalistButton>
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                disabled={!file || isProcessing}
+                onClick={handleImport}
+                icon={<CheckCircle2 size={16} />}
+              >
+                {isProcessing ? 'PARSING & COMMITTING TO LEDGER...' : 'PROCESS VOTER ROLL'}
+              </BrutalistButton>
+            </div>
+          </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

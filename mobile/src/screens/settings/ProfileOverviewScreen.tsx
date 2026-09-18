@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import * as Clipboard from 'expo-clipboard';
 
 export const ProfileOverviewScreen = () => {
@@ -11,11 +11,13 @@ export const ProfileOverviewScreen = () => {
   const { user, role, logout } = useAuth();
 
   const handleCopyId = async () => {
-    if (user?.id) {
-      await Clipboard.setStringAsync(user.id);
+    if (user?.uid) {
+      await Clipboard.setStringAsync(user.uid);
       Alert.alert('Copied', 'Voter Registration ID copied to clipboard');
     }
   };
+
+  const displayName = user?.displayName || user?.email?.split('@')[0] || 'Citizen';
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -39,7 +41,7 @@ export const ProfileOverviewScreen = () => {
               <Ionicons name="pencil" size={16} color="#ffffff" />
             </TouchableOpacity>
           </View>
-          <Text className="font-headline-lg text-2xl font-bold text-on-surface">{user?.firstName || 'Citizen'} {user?.lastName || ''}</Text>
+          <Text className="font-headline-lg text-2xl font-bold text-on-surface">{displayName}</Text>
           <Text className="text-on-surface-variant text-base mt-1 capitalize">{role?.replace('_', ' ').toLowerCase() || 'Voter'}</Text>
         </View>
 
@@ -50,12 +52,12 @@ export const ProfileOverviewScreen = () => {
           </View>
           <View className="mb-4">
             <Text className="text-xs text-on-surface-variant mb-1">Full Name</Text>
-            <Text className="font-bold text-base text-on-surface">{user?.firstName || 'Citizen'} {user?.lastName || ''}</Text>
+            <Text className="font-bold text-base text-on-surface">{displayName}</Text>
           </View>
           <View>
             <Text className="text-xs text-on-surface-variant mb-1">Voter Registration ID</Text>
             <View className="flex-row items-center justify-between bg-surface-container-highest px-3 py-2 rounded">
-              <Text className="font-mono text-primary text-sm">{user?.id?.substring(0, 12)}...</Text>
+              <Text className="font-mono text-primary text-sm">{user?.uid ? `${user.uid.substring(0, 12)}...` : 'N/A'}</Text>
               <TouchableOpacity onPress={handleCopyId}>
                 <Ionicons name="copy-outline" size={18} color="#115cb9" />
               </TouchableOpacity>

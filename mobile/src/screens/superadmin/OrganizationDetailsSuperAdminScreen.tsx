@@ -3,8 +3,8 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Mod
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { organizationApi } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { organizationApi } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 
 export const OrganizationDetailsSuperAdminScreen = () => {
   const navigation = useNavigation<any>();

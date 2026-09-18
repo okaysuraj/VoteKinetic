@@ -1,106 +1,169 @@
 import React, { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, UserPlus, Image, FileText, CheckCircle2, ShieldCheck, X } from 'lucide-react';
 
-export const AddCandidate = () => {
+export const AddCandidate: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [fullName, setFullName] = useState('');
   const [party, setParty] = useState('');
+  const [position, setPosition] = useState('');
   const [bio, setBio] = useState('');
+  const [imageUrl, setImageUrl] = useState('https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=400');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    alert('Candidate profile enrolled.');
-    navigate(id ? `/admin/elections/${id}/candidates` : '/admin/candidates');
+    navigate(id ? `/admin/elections/${id}/candidates` : '/admin/dashboard');
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'close', onClick: () => navigate(-1) },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
+      <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to={id ? `/admin/elections/${id}/edit` : '/admin/dashboard'}
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
+          >
+            <ArrowLeft size={14} />
+            <span>Return to Election Slate</span>
+          </Link>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="text-ink-muted">DOCKET:</span>
+            <span className="bg-ink text-paper px-2 py-0.5 font-bold">#{id || 'EL-2026-004'}</span>
           </div>
-          <button onClick={() => navigate(-1)} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Add Candidate</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Register a new candidate profile on the ballot instance.
-          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm space-y-4">
+        {/* Form Card */}
+        <CivicCard
+          headerPrefix="// NOMINATION ENROLLMENT"
+          title="REGISTER OFFICIAL CANDIDATE"
+          shadow="lg"
+        >
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                  Candidate Dossier Registration
+                </h2>
+                <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                  Inscribe a new candidate onto the official electoral ballot slate with accredited biographical details.
+                </p>
+              </div>
+              <StatusStamp status="active" label="ENROLLMENT OPEN" />
+            </div>
+
+            {/* Candidate Portrait Preview & URL */}
+            <div className="border-2 border-ink p-4 bg-paper flex flex-col sm:flex-row items-center gap-4">
+              <img
+                src={imageUrl}
+                alt="Portrait Preview"
+                className="w-20 h-20 border-2 border-ink object-cover flex-shrink-0"
+              />
+              <div className="space-y-1.5 flex-grow w-full">
+                <label className="font-mono text-xs font-bold text-ink uppercase flex items-center gap-1">
+                  <Image size={13} /> Official Photo Portrait URI
+                </label>
+                <input
+                  type="url"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full bg-canvas border-2 border-ink p-2 font-mono text-xs text-ink focus:outline-none focus:bg-paper"
+                />
+              </div>
+            </div>
+
+            {/* Name and Party */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold text-ink uppercase">
+                  Full Certified Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="e.g. Dr. Julian Thorne"
+                  className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold text-ink uppercase">
+                  Party / Civic Affiliation *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={party}
+                  onChange={(e) => setParty(e.target.value)}
+                  placeholder="e.g. Progressive Alliance"
+                  className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+                />
+              </div>
+            </div>
+
+            {/* Office/Position */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-primary">Full Name *</label>
-              <input 
-                type="text" 
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Dr. Julian Thorne"
-                className="w-full px-3.5 py-2.5 bg-white border border-outline-variant rounded-lg text-xs"
+              <label className="font-mono text-xs font-bold text-ink uppercase">
+                Contested Office / Seat
+              </label>
+              <input
+                type="text"
+                value={position}
+                onChange={(e) => setPosition(e.target.value)}
+                placeholder="e.g. Municipal Councillor - Ward 04"
+                className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
               />
             </div>
 
+            {/* Platform Manifesto */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-primary">Party / Affiliation *</label>
-              <input 
-                type="text" 
-                required
-                value={party}
-                onChange={(e) => setParty(e.target.value)}
-                placeholder="e.g. Progressive Alliance"
-                className="w-full px-3.5 py-2.5 bg-white border border-outline-variant rounded-lg text-xs"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-primary">Manifesto / Platform Summary</label>
-              <textarea 
-                rows={3}
+              <label className="font-mono text-xs font-bold text-ink uppercase flex items-center gap-1">
+                <FileText size={13} /> Official Platform Manifesto / Summary
+              </label>
+              <textarea
+                rows={4}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                placeholder="Candidate platform overview..."
-                className="w-full px-3.5 py-2.5 bg-white border border-outline-variant rounded-lg text-xs resize-none"
+                placeholder="Key legislative priorities, community pledges, and background accreditation..."
+                className="w-full bg-canvas border-2 border-ink p-2.5 font-sans text-xs text-ink focus:outline-none focus:bg-paper resize-none"
               />
             </div>
-          </div>
 
-          <div className="flex justify-between items-center pt-2">
-            <button 
-              type="button" 
-              onClick={() => navigate(-1)}
-              className="px-5 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low"
-            >
-              Cancel
-            </button>
-            <button 
-              type="submit" 
-              className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary transition-all shadow-md"
-            >
-              Enroll Candidate
-            </button>
-          </div>
-        </form>
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate(-1)}
+                icon={<ArrowLeft size={16} />}
+              >
+                CANCEL
+              </BrutalistButton>
+              <BrutalistButton
+                type="submit"
+                variant="primary"
+                icon={<UserPlus size={16} />}
+              >
+                ENROLL CANDIDATE TO BALLOT
+              </BrutalistButton>
+            </div>
+          </form>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

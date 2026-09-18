@@ -4,8 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import { organizationApi } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { organizationApi } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 
 export const OrganizationOverviewScreen = () => {
   const navigation = useNavigation<any>();

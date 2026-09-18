@@ -1,85 +1,101 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { useNavigate, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, Copy, Files, CheckCircle2, ShieldCheck } from 'lucide-react';
 
-export const DuplicateElectionConfirmation = () => {
+export const DuplicateElectionConfirmation: React.FC = () => {
   const navigate = useNavigate();
-  const [newTitle, setNewTitle] = useState('Copy of 2024 National General Assembly');
+  const [newTitle, setNewTitle] = useState('Copy of 2026 Sovereign Municipal Assembly');
+  const [isCopying, setIsCopying] = useState(false);
 
   const handleDuplicate = () => {
-    alert(`Created duplicate election: "${newTitle}"`);
-    navigate('/admin/dashboard');
+    setIsCopying(true);
+    setTimeout(() => {
+      setIsCopying(false);
+      navigate('/admin/dashboard');
+    }, 1000);
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'close', onClick: () => navigate('/admin/dashboard') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
-          </div>
-          <button onClick={() => navigate('/admin/dashboard')} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
+      <main className="max-w-xl mx-auto px-4 md:px-8 py-12 w-full flex-grow flex items-center justify-center">
+        <CivicCard
+          headerPrefix="// TEMPLATE REPLICATION PROTOCOL"
+          title="DUPLICATE ELECTORAL MEASURE"
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="flex items-center gap-3 border-b border-wire-hairline pb-4">
+              <div className="w-12 h-12 border-2 border-ink bg-paper text-ink flex items-center justify-center flex-shrink-0">
+                <Copy size={24} />
+              </div>
+              <div>
+                <h2 className="font-display font-extrabold text-xl text-ink uppercase">
+                  Clone Ballot Template
+                </h2>
+                <p className="font-sans text-xs text-ink-secondary mt-0.5">
+                  Replicate candidates, eligibility matrices, and zero-knowledge cipher configurations.
+                </p>
+              </div>
+            </div>
 
-      {/* Main Container */}
-      <main className="flex-grow flex items-center justify-center px-4 py-8 md:py-12 mobile-page">
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8 max-w-[480px] w-full shadow-sm space-y-5">
-          {/* Top Icon */}
-          <div className="flex justify-center">
-            <div className="w-12 h-12 rounded-xl bg-secondary-container/20 text-secondary flex items-center justify-center">
-              <span className="material-symbols-outlined text-[24px]">content_copy</span>
+            {/* Input */}
+            <div className="space-y-1.5">
+              <label className="font-mono text-xs font-bold text-ink uppercase">
+                Replicated Measure Title *
+              </label>
+              <input
+                type="text"
+                required
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+              />
+            </div>
+
+            {/* Informational Callout */}
+            <div className="bg-canvas border-2 border-ink p-4 flex items-start gap-3 text-xs">
+              <ShieldCheck size={18} className="text-ink flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-mono font-bold uppercase text-ink">Clean Cryptographic State</span>
+                <p className="font-sans text-ink-secondary">
+                  The newly cloned instance will have fresh zero-knowledge proof seeds, an uncommitted ledger state, and a blank voter participation roll.
+                </p>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/admin/dashboard')}
+                icon={<ArrowLeft size={16} />}
+              >
+                CANCEL
+              </BrutalistButton>
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                disabled={isCopying}
+                onClick={handleDuplicate}
+                icon={<Copy size={16} />}
+              >
+                {isCopying ? 'CLONING TEMPLATE...' : 'CONFIRM & CLONE TEMPLATE'}
+              </BrutalistButton>
             </div>
           </div>
-
-          {/* Title & Subtitle */}
-          <div className="text-center space-y-1">
-            <h1 className="text-xl md:text-2xl font-bold text-primary">Duplicate Election</h1>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              Create a clone of the election template, candidates, and ballot configurations.
-            </p>
-          </div>
-
-          {/* Input Field */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-primary">New Election Title</label>
-            <input 
-              type="text" 
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white border border-outline-variant rounded-lg text-xs text-primary focus:outline-none focus:border-primary"
-            />
-          </div>
-
-          {/* Actions */}
-          <div className="space-y-2 pt-2">
-            <button 
-              onClick={handleDuplicate}
-              className="w-full h-11 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm"
-            >
-              <span>Confirm & Clone</span>
-              <span className="material-symbols-outlined text-[16px]">content_copy</span>
-            </button>
-            <button 
-              onClick={() => navigate('/admin/dashboard')}
-              className="w-full h-10 bg-white border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

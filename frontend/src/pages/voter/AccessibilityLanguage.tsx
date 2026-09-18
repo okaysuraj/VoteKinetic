@@ -1,134 +1,214 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { Languages, Eye, Type, Volume2, CheckCircle2, ArrowLeft } from 'lucide-react';
 
-export const AccessibilityLanguage = () => {
+export const AccessibilityLanguage: React.FC = () => {
   const navigate = useNavigate();
   const [activeLang, setActiveLang] = useState('English (US)');
   const [highContrast, setHighContrast] = useState(true);
   const [largeText, setLargeText] = useState(false);
   const [screenReader, setScreenReader] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
 
   const languages = [
-    { id: 'en', label: 'English (US)' },
-    { id: 'es', label: 'Español (ES)' },
-    { id: 'fr', label: 'Français (FR)' },
-    { id: 'vi', label: 'Tiếng Việt (VN)' }
+    { id: 'en', label: 'English (US)', code: 'EN-US' },
+    { id: 'es', label: 'Español (ES)', code: 'ES-EU' },
+    { id: 'fr', label: 'Français (FR)', code: 'FR-QC' },
+    { id: 'vi', label: 'Tiếng Việt (VN)', code: 'VI-VN' }
   ];
 
+  const handleSave = () => {
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 2500);
+  };
+
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
-            VOTEKINETIC
+      <main className="flex-grow max-w-3xl w-full mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
+        {/* Header Title Banner */}
+        <div className="text-left space-y-2">
+          <div className="flex items-center gap-2">
+            <StatusStamp status="live" label="WCAG AAA COMPLIANCE" size="sm" />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">STANDARD ISO-9241</span>
           </div>
-          <nav className="flex gap-8 items-center text-sm font-medium">
-            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/dashboard">Dashboard</Link>
-            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/voter/elections">Ballots</Link>
-            <Link className="text-secondary border-b-2 border-secondary pb-1 font-semibold" to="/voter/accessibility">Accessibility</Link>
-          </nav>
-          <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-primary">account_circle</button>
+          <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
+            ACCESSIBILITY & LOCALE
+          </h1>
+          <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
+            Configure typography scales, high-contrast monochrome rendering, screen-reader optimizations, and ballot language.
+          </p>
         </div>
-      </header>
 
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-10 flex flex-col gap-6 mobile-page">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Accessibility & Language</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant">Customize your voting experience for optimal clarity and ease of use.</p>
-        </div>
+        {savedNotice && (
+          <div className="p-3.5 bg-emerald-100 border-2 border-emerald-800 text-emerald-900 font-mono text-xs flex items-center gap-2">
+            <CheckCircle2 size={16} />
+            <span>PREFERENCES CACHED IN LOCAL ENCLAVE SANDBOX.</span>
+          </div>
+        )}
 
         {/* Primary Language Card */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-6 shadow-sm">
-          <div className="flex items-center gap-2 text-primary font-bold text-base mb-4">
-            <span className="material-symbols-outlined text-[20px]">language</span>
-            <h3>Primary Language</h3>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {languages.map(lang => {
-              const isActive = activeLang === lang.label;
-              return (
-                <div 
-                  key={lang.id}
-                  onClick={() => setActiveLang(lang.label)}
-                  className={`p-3.5 rounded-xl border-2 flex items-center justify-between cursor-pointer transition-all ${
-                    isActive 
-                      ? 'border-primary bg-secondary-container/10' 
-                      : 'border-outline-variant hover:border-outline bg-surface-container-lowest'
-                  }`}
-                >
-                  <span className="font-bold text-xs md:text-sm text-on-surface">{lang.label}</span>
-                  {isActive && (
-                    <span className="material-symbols-outlined text-secondary text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>
-                      check_circle
+        <CivicCard
+          headerPrefix="// LOCALE REGISTRATION"
+          title="ELECTORAL BALLOT LANGUAGE"
+          shadow="md"
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {languages.map(lang => {
+                const isActive = activeLang === lang.label;
+                return (
+                  <div
+                    key={lang.id}
+                    onClick={() => setActiveLang(lang.label)}
+                    className={`p-4 border-2 cursor-pointer transition-all flex items-center justify-between select-none ${
+                      isActive
+                        ? 'border-ink bg-paper shadow-brutal'
+                        : 'border-wire-subtle bg-canvas hover:border-ink'
+                    }`}
+                  >
+                    <div className="space-y-0.5">
+                      <span className="font-display font-bold text-sm uppercase text-ink block">
+                        {lang.label}
+                      </span>
+                      <span className="font-mono text-[10px] text-ink-muted">
+                        LOCALE CODE: {lang.code}
+                      </span>
+                    </div>
+                    <span className="font-mono text-xs font-bold">
+                      {isActive ? '[■ SELECTED]' : '[ ]'}
                     </span>
-                  )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </CivicCard>
+
+        {/* Display Controls Card */}
+        <CivicCard
+          headerPrefix="// ERGONOMICS & OPTICS"
+          title="DISPLAY & INTERACTION POLICIES"
+          shadow="md"
+        >
+          <div className="space-y-4">
+            {/* High Contrast */}
+            <div className="p-4 bg-canvas border-2 border-ink flex items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Eye size={16} className="text-ink" />
+                  <span className="font-display font-bold text-sm uppercase text-ink">
+                    High-Contrast Architectural Mode
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Accessibility Preferences Card */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 md:p-6 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 text-primary font-bold text-base mb-2">
-            <span className="material-symbols-outlined text-[20px]">accessibility_new</span>
-            <h3>Display & Interaction</h3>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs md:text-sm font-bold text-primary">High Contrast Mode</p>
-              <p className="text-[11px] text-on-surface-variant">Increased color contrast for high visibility.</p>
+                <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                  Enforces 21:1 stark ink-on-paper monochrome borders and zero ambient blurs.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHighContrast(!highContrast)}
+                className={`w-14 h-7 border-2 border-ink transition-colors relative flex items-center px-0.5 ${
+                  highContrast ? 'bg-ink text-paper' : 'bg-neutral-200 text-ink'
+                }`}
+              >
+                <div
+                  className={`w-5 h-5 bg-paper border border-ink transition-transform ${
+                    highContrast ? 'translate-x-7 bg-white' : 'translate-x-0'
+                  }`}
+                />
+              </button>
             </div>
-            <button 
-              onClick={() => setHighContrast(!highContrast)}
-              className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${highContrast ? 'bg-primary' : 'bg-surface-container-highest'}`}
-            >
-              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${highContrast ? 'translate-x-5' : 'translate-x-0'}`}></div>
-            </button>
-          </div>
 
-          <div className="flex items-center justify-between border-t border-outline-variant/40 pt-3">
-            <div>
-              <p className="text-xs md:text-sm font-bold text-primary">Large Typography</p>
-              <p className="text-[11px] text-on-surface-variant">Increase text scale across all ballot items.</p>
+            {/* Large Text */}
+            <div className="p-4 bg-canvas border-2 border-ink flex items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Type size={16} className="text-ink" />
+                  <span className="font-display font-bold text-sm uppercase text-ink">
+                    Expanded Typographic Scale
+                  </span>
+                </div>
+                <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                  Scales all ballot questions and candidate manifestos by +25% for readability.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLargeText(!largeText)}
+                className={`w-14 h-7 border-2 border-ink transition-colors relative flex items-center px-0.5 ${
+                  largeText ? 'bg-ink text-paper' : 'bg-neutral-200 text-ink'
+                }`}
+              >
+                <div
+                  className={`w-5 h-5 bg-paper border border-ink transition-transform ${
+                    largeText ? 'translate-x-7 bg-white' : 'translate-x-0'
+                  }`}
+                />
+              </button>
             </div>
-            <button 
-              onClick={() => setLargeText(!largeText)}
-              className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${largeText ? 'bg-primary' : 'bg-surface-container-highest'}`}
-            >
-              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${largeText ? 'translate-x-5' : 'translate-x-0'}`}></div>
-            </button>
-          </div>
 
-          <div className="flex items-center justify-between border-t border-outline-variant/40 pt-3">
-            <div>
-              <p className="text-xs md:text-sm font-bold text-primary">Screen Reader Optimization</p>
-              <p className="text-[11px] text-on-surface-variant">Enhanced ARIA labels and simplified navigation.</p>
+            {/* Screen Reader Optimization */}
+            <div className="p-4 bg-canvas border-2 border-ink flex items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Volume2 size={16} className="text-ink" />
+                  <span className="font-display font-bold text-sm uppercase text-ink">
+                    Screen Reader & Audio Assist
+                  </span>
+                </div>
+                <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                  Annotates all punch-card elements with ARIA live region status stamps.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScreenReader(!screenReader)}
+                className={`w-14 h-7 border-2 border-ink transition-colors relative flex items-center px-0.5 ${
+                  screenReader ? 'bg-ink text-paper' : 'bg-neutral-200 text-ink'
+                }`}
+              >
+                <div
+                  className={`w-5 h-5 bg-paper border border-ink transition-transform ${
+                    screenReader ? 'translate-x-7 bg-white' : 'translate-x-0'
+                  }`}
+                />
+              </button>
             </div>
-            <button 
-              onClick={() => setScreenReader(!screenReader)}
-              className={`w-10 h-5 rounded-full transition-colors relative p-0.5 shrink-0 ${screenReader ? 'bg-primary' : 'bg-surface-container-highest'}`}
-            >
-              <div className={`w-4 h-4 rounded-full bg-white transition-transform ${screenReader ? 'translate-x-5' : 'translate-x-0'}`}></div>
-            </button>
           </div>
+        </CivicCard>
+
+        {/* Action Buttons */}
+        <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
+          <BrutalistButton
+            variant="primary"
+            size="lg"
+            fullWidth
+            onClick={handleSave}
+            icon={<CheckCircle2 size={18} />}
+          >
+            COMMIT ACCESSIBILITY PREFERENCES
+          </BrutalistButton>
+          <BrutalistButton
+            variant="outline"
+            size="lg"
+            fullWidth
+            onClick={() => navigate('/dashboard')}
+            icon={<ArrowLeft size={18} />}
+          >
+            RETURN TO DASHBOARD
+          </BrutalistButton>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

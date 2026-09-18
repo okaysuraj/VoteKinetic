@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { BrutalistInput } from '../../components/ui/BrutalistInput';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { KeyRound, ArrowRight, ArrowLeft, CheckCircle2, ShieldAlert } from 'lucide-react';
 
 export const ForgotPassword = () => {
   const [email, setEmail] = useState('');
@@ -14,127 +21,106 @@ export const ForgotPassword = () => {
   };
 
   return (
-    <div className="bg-surface text-on-surface flex flex-col min-h-screen">
-      {/* TopAppBar */}
-      <header className="w-full top-0 sticky bg-surface border-b border-outline-variant z-50">
-        <div className="flex items-center justify-between px-4 md:px-margin-desktop py-4 max-w-container-max mx-auto">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/')}>
-            <span className="material-symbols-outlined text-primary text-[24px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified_user</span>
-            <span className="font-headline-md text-headline-md font-bold tracking-tight text-primary">VOTEKINETIC</span>
-          </div>
-          <button className="text-on-surface-variant hover:bg-surface-container-high transition-colors p-2 rounded-full active:scale-95 duration-100">
-            <span className="material-symbols-outlined">help_outline</span>
-          </button>
-        </div>
-      </header>
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper">
+      <CivicHeader />
 
-      {/* Main Content Canvas */}
-      <main className="flex-grow flex items-center justify-center px-4 py-8 md:py-stack-lg">
-        <div className="w-full max-w-[440px]">
-          {/* Contextual Navigation (Back Button) */}
-          <div className="mb-6">
-            <Link className="inline-flex items-center gap-2 text-xs md:text-sm font-semibold text-on-surface-variant hover:text-primary transition-colors group" to="/login">
-              <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-              <span>Back to Sign In</span>
-            </Link>
+      <main className="flex-grow flex items-center justify-center px-4 py-12 md:py-16">
+        <div className="w-full max-w-md flex flex-col gap-6">
+          {/* Header Title Banner */}
+          <div className="text-left space-y-2">
+            <div className="flex items-center gap-2">
+              <StatusStamp status="pending" label="CREDENTIAL RECOVERY" size="sm" />
+              <span className="font-mono text-[11px] text-ink-muted uppercase">AUTH PROTOCOL SEC-REC</span>
+            </div>
+            <h1 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-ink">
+              PASSPHRASE RECOVERY
+            </h1>
+            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+              Initiate zero-knowledge authentication recovery for your accredited voter credentials.
+            </p>
           </div>
 
-          {/* Card Shell */}
-          <div className="bg-surface-container-lowest border border-outline-variant p-6 md:p-8 rounded-xl shadow-sm">
+          {/* Civic Card */}
+          <CivicCard
+            headerPrefix="// FORM REC-01"
+            title="KEY RESTORATION REQUEST"
+            shadow="lg"
+            className="w-full"
+          >
             {!submitted ? (
-              <>
-                {/* Header Section */}
-                <div className="mb-6">
-                  <div className="w-12 h-12 bg-secondary-container/10 rounded-full flex items-center justify-center mb-4">
-                    <span className="material-symbols-outlined text-secondary text-[28px]">lock_reset</span>
+              <form className="space-y-5" onSubmit={handleSubmit}>
+                <div className="p-3.5 bg-canvas border border-wire-subtle text-xs font-mono text-ink-secondary leading-relaxed flex items-start gap-2.5">
+                  <ShieldAlert size={16} className="text-civic-blue shrink-0 mt-0.5" />
+                  <span>
+                    Recovery links expire in 15 minutes and will be transmitted via encrypted institutional routing.
+                  </span>
+                </div>
+
+                <BrutalistInput
+                  label="Registered Elector Email"
+                  type="email"
+                  required
+                  placeholder="voter@organization.org"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  helperText="Enter the official email associated with your accredited identity."
+                />
+
+                <BrutalistButton
+                  type="submit"
+                  variant="civic"
+                  size="lg"
+                  className="w-full"
+                  iconRight={<ArrowRight size={18} />}
+                >
+                  TRANSMIT RECOVERY TOKEN
+                </BrutalistButton>
+              </form>
+            ) : (
+              <div className="space-y-5 text-left">
+                <div className="p-4 bg-emerald-50 border-2 border-emerald-800 text-emerald-950 space-y-2">
+                  <div className="flex items-center gap-2 font-display font-bold text-base uppercase">
+                    <CheckCircle2 size={18} className="text-emerald-700" />
+                    <span>RECOVERY TOKEN DISPATCHED</span>
                   </div>
-                  <h1 className="text-2xl md:text-3xl font-bold text-primary mb-2">Forgot Password?</h1>
-                  <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-                    Enter the email address associated with your secure voter account. We will send you a recovery link to reset your credentials.
+                  <p className="font-mono text-xs leading-relaxed">
+                    A cryptographically signed key reset token has been routed to <strong>{email}</strong>. Follow the instructions to mint a replacement key.
                   </p>
                 </div>
 
-                {/* Reset Form */}
-                <form className="space-y-4" onSubmit={handleSubmit}>
-                  {/* Email Input */}
-                  <div className="space-y-1.5">
-                    <label className="font-label-md text-label-md text-on-surface block text-xs md:text-sm" htmlFor="email">
-                      Institutional Email Address
-                    </label>
-                    <div className="relative">
-                      <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">mail</span>
-                      <input 
-                        className="w-full h-12 pl-10 pr-4 bg-surface border border-outline-variant rounded-lg focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none transition-all text-sm placeholder:text-outline" 
-                        id="email" 
-                        name="email" 
-                        placeholder="voter@region.gov" 
-                        required 
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    </div>
-                  </div>
+                <div className="pt-2 flex flex-col gap-3">
+                  <Link to="/reset-password">
+                    <BrutalistButton variant="primary" size="md" className="w-full">
+                      PROCEED TO RESET TERMINAL
+                    </BrutalistButton>
+                  </Link>
 
-                  {/* Security Disclaimer */}
-                  <div className="bg-surface-container-low p-3.5 rounded-lg flex gap-3 items-start border border-outline-variant/30">
-                    <span className="material-symbols-outlined text-on-surface-variant text-[18px] mt-0.5">info</span>
-                    <p className="text-xs text-on-surface-variant leading-relaxed">
-                      For security purposes, reset links are valid for 15 minutes. If you do not receive an email, please check your spam folder or contact your regional administrator.
-                    </p>
-                  </div>
-
-                  {/* Submit Button */}
-                  <button 
-                    className="w-full h-12 bg-primary text-on-primary font-label-md text-sm md:text-base rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-md"
-                    type="submit"
+                  <button
+                    type="button"
+                    onClick={() => setSubmitted(false)}
+                    className="font-mono text-xs text-ink-muted hover:text-ink text-center underline uppercase tracking-wider py-1"
                   >
-                    <span>Send Reset Link</span>
-                    <span className="material-symbols-outlined text-[18px]">send</span>
+                    Re-enter email address
                   </button>
-                </form>
-              </>
-            ) : (
-              /* Success State */
-              <div className="text-center py-4">
-                <div className="w-14 h-14 bg-[#dcfce7] rounded-full flex items-center justify-center mx-auto mb-4 border border-[#bbf7d0]">
-                  <span className="material-symbols-outlined text-[#166534] text-[32px]">check_circle</span>
                 </div>
-                <h3 className="text-xl font-bold text-primary mb-2">Recovery Email Sent</h3>
-                <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed mb-6">
-                  We've dispatched an encrypted verification token to <strong className="text-on-surface">{email}</strong>.
-                </p>
-                <button 
-                  onClick={() => setSubmitted(false)}
-                  className="w-full py-3 bg-surface-container-high text-primary font-bold text-xs rounded-lg hover:bg-surface-container-highest transition-colors"
-                >
-                  Resend Link
-                </button>
               </div>
             )}
-          </div>
+          </CivicCard>
 
-          {/* Security Notice */}
-          <div className="mt-6 flex items-center justify-center gap-2 opacity-60 text-center">
-            <span className="material-symbols-outlined text-xs">lock</span>
-            <span className="text-[11px] uppercase tracking-wider font-semibold">256-Bit Hardware Security Protected</span>
+          {/* Back to Login */}
+          <div className="border-2 border-ink bg-paper p-4 text-center font-mono text-xs flex items-center justify-center gap-2 shadow-brutal-sm">
+            <Link 
+              to="/login" 
+              className="text-ink font-bold uppercase tracking-wider hover:text-civic-blue flex items-center gap-1.5"
+            >
+              <ArrowLeft size={14} />
+              <span>Return to Voter Sign In</span>
+            </Link>
           </div>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="w-full py-6 border-t border-outline-variant bg-surface-container-low mt-auto">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4 px-4 max-w-container-max mx-auto text-center">
-          <div className="space-y-0.5 md:text-left">
-            <p className="text-xs font-bold text-on-surface uppercase">VOTEKINETIC</p>
-            <p className="text-[11px] text-on-surface-variant">© 2024 VOTEKINETIC - Secured by State-Grade Encryption</p>
-          </div>
-          <nav className="flex gap-4 text-xs text-on-surface-variant">
-            <a href="#" className="hover:text-primary transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-primary transition-colors">Security Desk</a>
-          </nav>
-        </div>
-      </footer>
+      <CivicFooter />
     </div>
   );
 };

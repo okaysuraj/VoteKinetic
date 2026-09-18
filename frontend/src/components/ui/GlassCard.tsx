@@ -10,7 +10,7 @@ export const GlassCard: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ clas
   return (
     <div 
       className={cn(
-        "bg-white/5 backdrop-blur-lg border border-white/10 shadow-xl rounded-2xl p-6",
+        "bg-paper border-2 border-ink shadow-brutal p-6",
         className
       )} 
       {...props}

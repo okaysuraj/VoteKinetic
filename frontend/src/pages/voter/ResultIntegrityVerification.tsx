@@ -1,15 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { Activity, ShieldCheck, Terminal, Cpu, ArrowLeft, CheckCircle2 } from 'lucide-react';
 
-export const ResultIntegrityVerification = () => {
+export const ResultIntegrityVerification: React.FC = () => {
   const navigate = useNavigate();
   const [logs, setLogs] = useState<string[]>([
-    "[14:02:21] SECURE_HANDSHAKE: Node-ID #5929 established.",
+    "[14:02:21] SECURE_HANDSHAKE: Validator-Node #5929 established.",
     "[14:02:22] LEDGER_SYNCH: Pulling block height 82,903...",
     "[14:02:24] AUTH_SUCCESS: Signature 0x88...B verified.",
-    "[14:02:25] CONSENSUS: 7/8 nodes reached agreement.",
+    "[14:02:25] CONSENSUS: 16/16 witness nodes reached agreement.",
     "[14:02:28] HASH_STREAM: Chunk verification started (D02).",
     "[14:02:32] PKI_VALIDATION: Certificate chain intact."
   ]);
@@ -18,103 +23,130 @@ export const ResultIntegrityVerification = () => {
     const newEvents = [
       "LEDGER_CONFIRM: Merkle proof matched root 0x74a...90e.",
       "ZKP_VERIFY: Proof verified in 14.2ms via Groth16.",
-      "NODE_PING: Consensus quorum 100% stable across 5,204 peers."
+      "NODE_PING: Consensus quorum 100% stable across 5,204 peers.",
+      "SHUFFLE_AUDIT: Verifiable mixnet permutation certified by Observer #03."
     ];
 
     const interval = setInterval(() => {
       const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
       const randomEvent = newEvents[Math.floor(Math.random() * newEvents.length)];
       setLogs(prev => [...prev.slice(-6), `[${time}] ${randomEvent}`]);
-    }, 4000);
+    }, 3500);
 
     return () => clearInterval(interval);
   }, []);
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
-            VOTEKINETIC
+      <main className="flex-grow max-w-5xl w-full mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
+        {/* Header Title Banner */}
+        <div className="text-left space-y-2">
+          <div className="flex items-center gap-2">
+            <StatusStamp status="live" label="LIVE CONSENSUS TELEMETRY" size="sm" />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">DOCKET #VK-2026-X9</span>
           </div>
-          <nav className="flex gap-8 items-center text-sm font-medium">
-            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/dashboard">Dashboard</Link>
-            <Link className="text-secondary border-b-2 border-secondary pb-1 font-semibold" to="/voter/integrity">Results</Link>
-            <Link className="text-on-surface-variant hover:text-primary transition-colors" to="/voter/trace">Audit</Link>
-          </nav>
-          <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-primary">account_circle</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[1200px] w-full mx-auto px-4 md:px-8 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        {/* Top Header Row */}
-        <div>
-          <div className="flex items-center gap-2 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1">
-            <span>AUDIT CONSOLE</span>
-            <span>›</span>
-            <span className="text-secondary">INTEGRITY VERIFICATION</span>
-          </div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary">Consensus Audit Framework</h1>
-          <p className="text-xs text-on-surface-variant mt-0.5">
-            Real-time distributed ledger validation for Ballot ID: #VK-2024-X9
+          <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
+            INTEGRITY VERIFICATION
+          </h1>
+          <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
+            Real-time cryptographic audit stream broadcasting zero-knowledge proof evaluations across sovereign peer nodes.
           </p>
         </div>
 
         {/* 3 Metric Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs text-on-surface-variant">Validated Nodes</p>
-              <p className="text-2xl font-bold text-primary mt-1">128 / 128</p>
+          <CivicCard
+            headerPrefix="// NODE CLUSTER"
+            title="ACTIVE WITNESSES"
+            shadow="sm"
+          >
+            <div className="flex items-baseline justify-between mt-1">
+              <span className="font-mono font-extrabold text-3xl text-ink">128 / 128</span>
+              <span className="font-mono text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 border border-emerald-800">
+                100% ONLINE
+              </span>
             </div>
-            <span className="material-symbols-outlined text-secondary text-[32px]">hub</span>
-          </div>
+          </CivicCard>
 
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs text-on-surface-variant">Quorum Consensus</p>
-              <p className="text-2xl font-bold text-[#166534] mt-1">100.0%</p>
+          <CivicCard
+            headerPrefix="// LEDGER STATE"
+            title="QUORUM CONSENSUS"
+            shadow="sm"
+          >
+            <div className="flex items-baseline justify-between mt-1">
+              <span className="font-mono font-extrabold text-3xl text-emerald-700">100.0%</span>
+              <span className="font-mono text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 border border-emerald-800">
+                AGREEMENT
+              </span>
             </div>
-            <span className="material-symbols-outlined text-[#166534] text-[32px]">verified</span>
-          </div>
+          </CivicCard>
 
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs text-on-surface-variant">Proof System</p>
-              <p className="text-2xl font-bold text-primary mt-1">Groth16 ZKP</p>
+          <CivicCard
+            headerPrefix="// CRYPTOGRAPHY"
+            title="PROOF SYSTEM"
+            shadow="sm"
+          >
+            <div className="flex items-baseline justify-between mt-1">
+              <span className="font-mono font-extrabold text-2xl text-ink">Groth16 ZKP</span>
+              <span className="font-mono text-[10px] font-bold text-civic-blue bg-blue-50 px-2 py-0.5 border border-blue-200">
+                BLS12-381
+              </span>
             </div>
-            <span className="material-symbols-outlined text-primary text-[32px]">security</span>
-          </div>
+          </CivicCard>
         </div>
 
         {/* Real-time Telemetry Terminal */}
-        <div className="bg-primary text-white rounded-xl p-4 md:p-6 shadow-sm font-mono text-xs space-y-2">
-          <div className="flex items-center justify-between border-b border-white/20 pb-2 mb-3">
-            <span className="text-[11px] font-bold text-[#93c5fd] uppercase tracking-wider">LIVE NODE EVENT STREAM</span>
-            <div className="flex items-center gap-1.5 text-[10px] text-green-400">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-              <span>SYNCHRONIZED</span>
+        <CivicCard
+          headerPrefix="// IMMUTABLE EVENT BUS"
+          title="DISTRIBUTED NODE TELEMETRY"
+          shadow="lg"
+          className="w-full"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b-2 border-ink pb-2">
+              <div className="flex items-center gap-2 font-mono text-xs">
+                <Terminal size={16} className="text-ink" />
+                <span className="font-bold text-ink uppercase">PEER STREAM FEED</span>
+              </div>
+              <div className="flex items-center gap-1.5 font-mono text-[11px] text-emerald-700 font-bold">
+                <span className="w-2 h-2 rounded-none bg-emerald-600 animate-ping"></span>
+                <span>SYNCHRONIZED (0.04s)</span>
+              </div>
+            </div>
+
+            {/* Terminal Window */}
+            <div className="p-4 bg-ink text-emerald-400 border-2 border-ink font-mono text-xs space-y-2 min-h-[160px]">
+              {logs.map((log, idx) => (
+                <div key={idx} className="flex items-start gap-2 leading-relaxed">
+                  <span className="text-zinc-500 shrink-0">›</span>
+                  <span className="break-all">{log}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-3 bg-canvas border border-wire-subtle font-mono text-xs text-ink-secondary flex items-center justify-between">
+              <span>ROOT COMMITMENT: 0x74a98...90e4f</span>
+              <span>PEER HANDSHAKE: MUTUAL TLS 1.3</span>
             </div>
           </div>
+        </CivicCard>
 
-          <div className="space-y-1 text-white/90">
-            {logs.map((log, idx) => (
-              <p key={idx} className="leading-relaxed truncate">{log}</p>
-            ))}
-          </div>
+        <div className="pt-2">
+          <BrutalistButton
+            variant="outline"
+            size="md"
+            fullWidth
+            onClick={() => navigate('/dashboard')}
+            icon={<ArrowLeft size={16} />}
+          >
+            RETURN TO DASHBOARD
+          </BrutalistButton>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

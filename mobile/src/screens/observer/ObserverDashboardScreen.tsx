@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { useAdminDashboard } from '../hooks/useAdmin';
+import { useAdminDashboard } from '../../hooks/useAdmin';
 
 export const ObserverDashboardScreen = () => {
   const navigation = useNavigation<any>();
@@ -24,7 +24,7 @@ export const ObserverDashboardScreen = () => {
           <Ionicons name="eye-outline" size={24} color="#00639b" />
           <Text className="font-bold text-xl text-primary">Observer Node</Text>
         </View>
-        <TouchableOpacity onPress={refresh} className="p-2">
+        <TouchableOpacity onPress={() => refresh()} className="p-2">
           <Ionicons name="refresh" size={24} color="#aec6ff" />
         </TouchableOpacity>
       </View>

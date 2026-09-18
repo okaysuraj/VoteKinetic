@@ -3,8 +3,8 @@ import { View, Text, TouchableOpacity, ScrollView, FlatList, ActivityIndicator }
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { useAuth } from '../context/AuthContext';
-import { API_URL } from '../config/api';
+import { useAuth } from '../../context/AuthContext';
+import { API_URL } from '../../config/api';
 
 export const VoterActivityLogsScreen = () => {
   const navigation = useNavigation<any>();
@@ -19,8 +19,8 @@ export const VoterActivityLogsScreen = () => {
   const fetchLogs = async () => {
     try {
       const token = await user?.getIdToken();
-      const res = await fetch(${API_URL}/users/activity, {
-        headers: { Authorization: Bearer  }
+      const res = await fetch(`${API_URL}/users/activity`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
       setLogs(data.logs || []);

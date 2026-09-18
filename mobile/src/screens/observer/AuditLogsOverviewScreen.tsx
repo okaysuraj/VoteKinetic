@@ -3,8 +3,8 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Modal } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { adminApi } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { adminApi } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 
 export const AuditLogsOverviewScreen = () => {
   const navigation = useNavigation<any>();

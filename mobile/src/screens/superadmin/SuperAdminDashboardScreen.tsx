@@ -3,8 +3,8 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { adminApi } from '../api/client';
-import { useAuth } from '../context/AuthContext';
+import { adminApi } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 
 export const SuperAdminDashboardScreen = () => {
   const navigation = useNavigation<any>();
@@ -17,11 +17,11 @@ export const SuperAdminDashboardScreen = () => {
   useEffect(() => {
     if (user) {
       adminApi.getDashboard(user)
-        .then(res => {
+        .then((res: any) => {
           setMetrics(res.metrics);
           setAlerts(res.recentAlerts || []);
         })
-        .catch(err => {
+        .catch((err: any) => {
           console.error(err);
           Alert.alert('Error', 'Failed to load super admin dashboard.');
         })

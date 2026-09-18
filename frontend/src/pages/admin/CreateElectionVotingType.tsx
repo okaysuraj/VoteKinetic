@@ -1,126 +1,156 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowRight, ArrowLeft, Check, Vote, ListOrdered, CheckSquare2, FileCheck, X } from 'lucide-react';
 
-export const CreateElectionVotingType = () => {
+export const CreateElectionVotingType: React.FC = () => {
   const navigate = useNavigate();
   const [selectedType, setSelectedType] = useState('ranked_choice');
 
   const votingTypes = [
     {
       id: 'plurality',
-      name: 'Plurality (FPTP)',
-      icon: 'how_to_vote',
-      description: 'First-Past-The-Post. Voters select a single candidate. The candidate with the most total votes wins.'
+      name: 'Direct Plurality (FPTP)',
+      icon: <Vote size={22} />,
+      code: 'CONSENSUS-FPTP-01',
+      description: 'First-Past-The-Post. Voters select exactly one candidate. The candidate with the highest total tally wins.'
     },
     {
       id: 'ranked_choice',
-      name: 'Ranked Choice',
-      icon: 'format_list_numbered',
-      description: 'Instant-runoff voting. Voters rank candidates in order of preference.'
+      name: 'Ranked-Choice Voting (IRV)',
+      icon: <ListOrdered size={22} />,
+      code: 'CONSENSUS-RCV-02',
+      description: 'Instant-runoff rounds. Voters rank candidates in order of preference. Tally algorithm eliminates lowest candidates iteratively.'
     },
     {
       id: 'approval',
-      name: 'Approval Voting',
-      icon: 'checklist',
-      description: 'Voters may vote for any number of candidates they find acceptable.'
+      name: 'Approval Balloting',
+      icon: <CheckSquare2 size={22} />,
+      code: 'CONSENSUS-APPR-03',
+      description: 'Multiple selections permitted. Electors vote for any candidate slates they deem acceptable.'
     },
     {
       id: 'referendum',
-      name: 'Referendum / Measure',
-      icon: 'assignment',
-      description: 'Binary or multi-option policy questions rather than candidate selection.'
+      name: 'Civic Policy Referendum',
+      icon: <FileCheck size={22} />,
+      code: 'CONSENSUS-REF-04',
+      description: 'Binary or multi-option statutory policy measures, constitutional ratifications, and budget bonds.'
     }
   ];
 
+  const handleNext = () => {
+    navigate('/admin/create-election/step-3');
+  };
+
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'close', onClick: () => navigate('/admin/dashboard') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
+      <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Stepper Header */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="bg-ink text-paper px-2.5 py-1 font-bold">
+              STEP 02 / 06
+            </span>
+            <span className="font-bold text-ink uppercase">
+              CONSENSUS ALGORITHM SELECTION
+            </span>
           </div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
-            <span className="material-symbols-outlined text-[18px]">lock</span>
-            <span>Secure Configuration Session</span>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-10 flex flex-col gap-6 mobile-page">
-        <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-secondary mb-1 block">
-            STEP 2 OF 6
-          </span>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-2">Select Voting Type</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant leading-relaxed">
-            Choose the mathematical model that will determine how votes are counted and tabulated.
-          </p>
+          <Link to="/admin/dashboard" className="font-mono text-xs text-ink-muted hover:text-ink flex items-center gap-1">
+            <X size={14} />
+            <span>Cancel</span>
+          </Link>
         </div>
 
-        {/* Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {votingTypes.map((type) => {
-            const isSelected = selectedType === type.id;
-            return (
-              <div 
-                key={type.id}
-                onClick={() => setSelectedType(type.id)}
-                className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between min-h-[140px] ${
-                  isSelected 
-                    ? 'border-2 border-primary bg-secondary-container/10 shadow-sm' 
-                    : 'border-outline-variant bg-surface-container-lowest hover:border-secondary'
-                }`}
+        {/* Voting Types Grid */}
+        <CivicCard
+          headerPrefix="// ALGORITHM REGISTRY"
+          title="CHOOSE TABULATION ARCHITECTURE"
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4">
+              <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                Tabulation Mathematical Model
+              </h2>
+              <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                Select the algorithmic proof model used to calculate final ballot tallies and declare winning slates.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {votingTypes.map((type) => {
+                const isSelected = selectedType === type.id;
+                return (
+                  <div
+                    key={type.id}
+                    onClick={() => setSelectedType(type.id)}
+                    className={`border-2 p-5 transition-all cursor-pointer flex flex-col justify-between ${
+                      isSelected
+                        ? 'border-ink bg-zinc-100 shadow-brutal-sm -translate-x-0.5 -translate-y-0.5'
+                        : 'border-wire-hairline bg-paper hover:border-ink hover:bg-canvas'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <div className={`w-9 h-9 border-2 border-ink flex items-center justify-center shrink-0 ${isSelected ? 'bg-ink text-paper' : 'bg-canvas text-ink'}`}>
+                          {type.icon}
+                        </div>
+                        <div className={`w-6 h-6 border-2 border-ink flex items-center justify-center ${isSelected ? 'bg-ink text-paper' : 'bg-paper'}`}>
+                          {isSelected && <Check size={14} strokeWidth={3} />}
+                        </div>
+                      </div>
+
+                      <span className="font-mono text-[10px] text-ink-muted uppercase tracking-widest block mb-1">
+                        {type.code}
+                      </span>
+                      <h3 className="font-display font-bold text-lg text-ink uppercase mb-2">
+                        {type.name}
+                      </h3>
+                      <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                        {type.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-wire-hairline text-right">
+                      <span className={`font-mono text-xs font-bold ${isSelected ? 'text-civic-blue' : 'text-ink-muted'}`}>
+                        {isSelected ? '[SELECTED MODEL]' : '[CLICK TO CHOOSE]'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Actions */}
+            <div className="pt-6 border-t-2 border-ink flex flex-col sm:flex-row items-center justify-between gap-4">
+              <Link to="/admin/create-election/step-1" className="w-full sm:w-auto">
+                <BrutalistButton variant="secondary" size="md" iconLeft={<ArrowLeft size={16} />} className="w-full sm:w-auto">
+                  PREVIOUS STEP
+                </BrutalistButton>
+              </Link>
+
+              <BrutalistButton
+                variant="civic"
+                size="md"
+                onClick={handleNext}
+                iconRight={<ArrowRight size={16} />}
+                className="w-full sm:w-auto"
               >
-                <div className="flex justify-between items-start mb-2">
-                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${isSelected ? 'bg-primary text-white' : 'bg-surface-container text-primary'}`}>
-                    <span className="material-symbols-outlined text-[18px]">{type.icon}</span>
-                  </div>
-                  <div className={`w-5 h-5 rounded-full flex items-center justify-center ${isSelected ? 'bg-primary text-white' : 'border border-outline-variant'}`}>
-                    {isSelected && <span className="material-symbols-outlined text-[14px]">check</span>}
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-xs md:text-sm font-bold text-primary mb-1">{type.name}</h3>
-                  <p className="text-[11px] text-on-surface-variant leading-relaxed">{type.description}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Bottom Buttons */}
-        <div className="flex justify-between items-center pt-2 border-t border-outline-variant">
-          <button 
-            type="button" 
-            onClick={() => navigate('/admin/create-election/step-1')}
-            className="px-5 py-2.5 border border-outline-variant bg-white text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low transition-colors"
-          >
-            Back
-          </button>
-          <button 
-            type="button" 
-            onClick={() => navigate('/admin/create-election/step-3')}
-            className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary active:scale-95 transition-all flex items-center gap-1.5 shadow-sm"
-          >
-            <span>Next: Schedule</span>
-            <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-          </button>
-        </div>
+                PROCEED TO SCHEDULE
+              </BrutalistButton>
+            </div>
+          </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

@@ -1,83 +1,135 @@
-import { useNavigate, useParams } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import React from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, CheckCircle2, Award, UserCheck, ShieldCheck, FileText } from 'lucide-react';
 
-export const CandidateProfilePreview = () => {
+export const CandidateProfilePreview: React.FC = () => {
   const navigate = useNavigate();
   const { id, candidateId } = useParams();
 
   const profile = {
-    name: 'Sarah Jenkins',
+    name: 'Dr. Elena Sterling',
     title: 'City Council Representative',
-    district: 'District 4, Metropolitan',
-    party: 'Democratic Party',
-    ballotId: '#CAND - 8492A',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=600'
+    district: 'Metropolitan Precinct 04',
+    party: 'Independent Civic Coalition',
+    ballotId: 'CAN-8492A-SEC',
+    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=600',
+    bio: 'Promoting community-driven infrastructure, open government datasets, and cryptographic auditing for municipal appropriations.',
+    priorities: [
+      'Digital Municipal Infrastructure & Open Source Public Services',
+      'Community Solar Energy & Resilient Grid Micro-generation',
+      'Citizen-Led Participatory Budgeting & Sovereign Audit Portals'
+    ]
   };
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'close', onClick: () => navigate(-1) },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-xl font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/admin/dashboard')}>
-            VOTEKINETIC
+      <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
+        {/* Navigation Bar */}
+        <div className="flex items-center justify-between border-b-2 border-ink pb-3">
+          <Link
+            to={id ? `/admin/elections/${id}/edit` : '/admin/dashboard'}
+            className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
+          >
+            <ArrowLeft size={14} />
+            <span>Return to Candidate Registry</span>
+          </Link>
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="text-ink-muted">BALLOT ID:</span>
+            <span className="bg-ink text-paper px-2 py-0.5 font-bold">#{profile.ballotId}</span>
           </div>
-          <button onClick={() => navigate(-1)} className="material-symbols-outlined text-on-surface-variant">close</button>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-8 flex flex-col gap-6 mobile-page">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Candidate Profile Preview</h1>
-          <p className="text-xs text-on-surface-variant">Official Ballot Card Preview for Voters</p>
         </div>
 
         {/* Candidate Preview Card */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm">
-          <div className="flex flex-col sm:flex-row">
-            <div className="w-full sm:w-1/3 aspect-square bg-surface-container">
-              <img src={profile.avatar} alt={profile.name} className="w-full h-full object-cover" />
+        <CivicCard
+          headerPrefix="// VOTER BALLOT PREVIEW"
+          title="CERTIFIED CANDIDATE CARD"
+          shadow="lg"
+        >
+          <div className="space-y-6">
+            <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
+                  Ballot Card Rendering
+                </h2>
+                <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
+                  Preview exactly how this candidate profile is displayed inside the citizen balloting machine.
+                </p>
+              </div>
+              <StatusStamp status="verified" label="OFFICIALLY ACCREDITED" />
             </div>
-            <div className="p-5 flex-grow space-y-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-bold uppercase tracking-wider">
-                {profile.party}
-              </span>
-              <h2 className="text-xl font-bold text-primary">{profile.name}</h2>
-              <p className="text-xs text-on-surface-variant">{profile.title} • {profile.district}</p>
-              <p className="font-mono text-[11px] text-secondary font-bold pt-2">{profile.ballotId}</p>
+
+            {/* Official Ballot Dossier Card */}
+            <div className="border-2 border-ink bg-paper p-5 space-y-5 shadow-brutal-sm">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                <img
+                  src={profile.avatar}
+                  alt={profile.name}
+                  className="w-28 h-28 border-2 border-ink object-cover flex-shrink-0"
+                />
+                <div className="space-y-1.5 text-center sm:text-left flex-grow">
+                  <div className="inline-block bg-ink text-paper font-mono text-[10px] font-bold px-2 py-0.5 uppercase">
+                    {profile.party}
+                  </div>
+                  <h3 className="font-display font-black text-2xl text-ink uppercase">
+                    {profile.name}
+                  </h3>
+                  <p className="font-mono text-xs text-ink-secondary font-bold">
+                    {profile.title} • {profile.district}
+                  </p>
+                  <p className="font-sans text-xs text-ink-secondary leading-relaxed pt-1">
+                    {profile.bio}
+                  </p>
+                </div>
+              </div>
+
+              {/* Policy Priorities */}
+              <div className="border-t border-ink/20 pt-4 space-y-2">
+                <span className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
+                  <Award size={14} /> Certified Policy Pillars
+                </span>
+                <div className="space-y-1.5">
+                  {profile.priorities.map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-2 text-xs font-sans">
+                      <span className="font-mono font-bold text-ink">#{idx + 1}</span>
+                      <span className="text-ink">{item}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
+              <BrutalistButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate(-1)}
+                icon={<ArrowLeft size={16} />}
+              >
+                BACK TO EDIT
+              </BrutalistButton>
+              <BrutalistButton
+                type="button"
+                variant="primary"
+                onClick={() => navigate(-1)}
+                icon={<CheckCircle2 size={16} />}
+              >
+                CONFIRM & RATIFY CANDIDATE
+              </BrutalistButton>
             </div>
           </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex justify-between items-center pt-2">
-          <button 
-            type="button" 
-            onClick={() => navigate(-1)}
-            className="px-5 py-2.5 border border-outline-variant text-on-surface font-bold text-xs rounded-lg hover:bg-surface-container-low"
-          >
-            Back to Registry
-          </button>
-          <button 
-            type="button" 
-            onClick={() => { alert('Candidate verified for ballot publishing.'); navigate(-1); }}
-            className="px-6 py-2.5 bg-primary text-white font-bold text-xs rounded-lg hover:bg-secondary shadow-md"
-          >
-            Confirm & Approve
-          </button>
-        </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="admin" />
     </div>
   );

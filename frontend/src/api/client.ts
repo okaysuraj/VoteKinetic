@@ -405,7 +405,7 @@ export const systemApi = {
     request<{ isPlaceholder: boolean; currentCycle: any; plan: string; message: string }>('/system/billing', user),
 
   getHealth: (user: User) =>
-    request<{ uptime: number; dbConnection: string; redisConnection: string; nodeVersion: string; memoryUsage: any }>('/system/health', user),
+    request<{ uptime: number; dbConnection: string; nodeVersion: string; memoryUsage: any }>('/system/health', user),
 };
 
 // ============================================================

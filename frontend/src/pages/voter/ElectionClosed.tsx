@@ -1,99 +1,114 @@
+import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useElection } from '../../hooks/useElections';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { Lock, BarChart3, Receipt, ArrowLeft, ShieldCheck } from 'lucide-react';
 
-export const ElectionClosed = () => {
+export const ElectionClosed: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { election } = useElection(id || '');
 
   return (
-    <div className="bg-surface text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopNavBar */}
-      <header className="bg-surface border-b border-outline-variant w-full sticky top-0 z-50 hidden md:block">
-        <div className="flex justify-between items-center px-6 md:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <div className="text-headline-md font-bold tracking-tight text-primary cursor-pointer" onClick={() => navigate('/dashboard')}>
-            VOTEKINETIC
+      <main className="flex-grow max-w-3xl w-full mx-auto px-4 md:px-8 py-10 md:py-16 flex flex-col gap-6">
+        {/* Header Title Banner */}
+        <div className="text-left space-y-2">
+          <div className="flex items-center gap-2">
+            <StatusStamp status="closed" label="POLLS SEALED" size="sm" />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">DOCKET COMPLETE</span>
           </div>
-          <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-on-surface-variant">account_circle</button>
-        </div>
-      </header>
-
-      {/* Main Content Area */}
-      <main className="flex-grow max-w-[800px] w-full mx-auto px-4 py-6 md:py-10 flex flex-col gap-6 mobile-page">
-        {/* Hero Section */}
-        <div className="text-center flex flex-col items-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container-high rounded-full mb-3 border border-outline-variant text-xs text-on-surface-variant font-medium">
-            <span className="material-symbols-outlined text-[16px] text-error">lock_clock</span>
-            <span className="uppercase tracking-wider font-bold text-[10px]">Session Finalized</span>
-          </div>
-          <h1 className="text-2xl md:text-4xl font-bold text-primary mb-2">Polls Are Now Closed</h1>
-          <p className="text-xs md:text-sm text-on-surface-variant max-w-md mx-auto leading-relaxed">
-            The voting period for the {election?.title || '2024 Institutional Policy Election'} has concluded. All submitted ballots are currently undergoing cryptographic validation.
+          <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
+            POLLS ARE NOW CLOSED
+          </h1>
+          <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
+            The active voting window for <span className="font-bold text-ink">{election?.title || '2026 Sovereign Council Ballot'}</span> has concluded. The cryptographic ballot box is sealed.
           </p>
         </div>
 
-        {/* Participation Metrics */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Turnout Rate Card */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm flex flex-col justify-between">
-            <div className="flex justify-between items-start mb-2">
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Turnout Rate</span>
-              <span className="material-symbols-outlined text-secondary text-[20px]">analytics</span>
+        {/* Telemetry Metrics Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <CivicCard
+            headerPrefix="// PARTICIPATION"
+            title="REGISTERED TURNOUT"
+            shadow="sm"
+          >
+            <div className="space-y-3">
+              <div className="flex items-baseline justify-between">
+                <span className="font-display font-extrabold text-4xl text-ink">87.4%</span>
+                <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 border border-emerald-800">
+                  QUORUM MET
+                </span>
+              </div>
+              <div className="w-full h-3 border border-ink bg-canvas p-0.5">
+                <div className="bg-ink h-full" style={{ width: '87.4%' }} />
+              </div>
+              <p className="font-mono text-[11px] text-ink-muted">
+                14,892 / 17,040 VERIFIED VOTERS PARTICIPATED
+              </p>
             </div>
-            <div className="flex items-baseline gap-2 mb-3">
-              <span className="text-3xl font-extrabold text-primary">87.4%</span>
-              <span className="text-secondary font-bold text-xs">+4.2% from prev.</span>
-            </div>
-            <div className="w-full bg-surface-container h-2 rounded-full overflow-hidden">
-              <div className="bg-secondary h-full rounded-full" style={{ width: '87.4%' }}></div>
-            </div>
-          </div>
+          </CivicCard>
 
-          {/* Total Votes Card */}
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-sm flex flex-col justify-between">
-            <div className="flex justify-between items-start mb-2">
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Total Votes Cast</span>
-              <span className="material-symbols-outlined text-secondary text-[20px]">how_to_vote</span>
+          <CivicCard
+            headerPrefix="// AUDIT PHASE"
+            title="CONSENSUS STATUS"
+            shadow="sm"
+          >
+            <div className="space-y-3">
+              <div className="flex items-baseline justify-between">
+                <span className="font-display font-extrabold text-4xl text-ink">TALLYING</span>
+                <span className="font-mono text-xs font-bold text-civic-blue bg-blue-50 px-2 py-0.5 border border-blue-200">
+                  SHUFFLE & DECRYPT
+                </span>
+              </div>
+              <div className="p-2.5 bg-canvas border border-wire-subtle font-mono text-[11px] text-ink-secondary">
+                ZK-SNARK proof verification in progress across 16 independent witness nodes.
+              </div>
             </div>
-            <div className="flex items-baseline gap-2 mb-3">
-              <span className="text-3xl font-extrabold text-primary">124,802</span>
-              <span className="text-on-surface-variant text-xs font-medium">Verified</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-xs text-on-surface-variant font-medium">
-              <span className="material-symbols-outlined text-[16px] text-primary">verified_user</span>
-              <span>100% Integrity Score</span>
-            </div>
-          </div>
+          </CivicCard>
         </div>
 
-        {/* Action CTAs */}
-        <div className="space-y-3 pt-2">
-          <button 
-            onClick={() => navigate('/voter/integrity')}
-            className="w-full h-12 bg-primary text-white font-bold text-xs md:text-sm rounded-lg hover:bg-secondary active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-md"
-          >
-            <span>View Real-Time Audit Trail</span>
-            <span className="material-symbols-outlined text-[18px]">verified</span>
-          </button>
-          <button 
-            onClick={() => navigate('/dashboard')}
-            className="w-full h-11 bg-white border border-outline-variant text-on-surface font-bold text-xs md:text-sm rounded-lg hover:bg-surface-container-low transition-all"
-          >
-            Return to Dashboard
-          </button>
+        {/* Actions Card */}
+        <div className="p-6 bg-paper border-2 border-ink shadow-brutal flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="space-y-1">
+            <h3 className="font-display font-bold text-lg uppercase text-ink">
+              Verify Your Cast Ballot
+            </h3>
+            <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+              If you cast a vote in this election, your perforated receipt hash is permanently anchored in the Merkle audit tree.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto shrink-0">
+            <BrutalistButton
+              variant="primary"
+              size="md"
+              onClick={() => navigate(`/voter/receipt/${id || 'elec-2026-01'}`)}
+              icon={<Receipt size={16} />}
+              className="w-full sm:w-auto"
+            >
+              INSPECT RECEIPT
+            </BrutalistButton>
+            <BrutalistButton
+              variant="outline"
+              size="md"
+              onClick={() => navigate('/voter/elections')}
+              icon={<ArrowLeft size={16} />}
+              className="w-full sm:w-auto"
+            >
+              ALL BALLOTS
+            </BrutalistButton>
+          </div>
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

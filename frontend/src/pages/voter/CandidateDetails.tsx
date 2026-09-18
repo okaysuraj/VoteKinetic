@@ -1,117 +1,155 @@
+import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { MobileTopBar } from '../../components/MobileTopBar';
+import { CivicHeader } from '../../components/CivicHeader';
+import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { ArrowLeft, Check, MapPin, Calendar, CheckCircle2, FileText, ArrowRight } from 'lucide-react';
 
-export const CandidateDetails = () => {
+export const CandidateDetails: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
 
   return (
-    <div className="bg-background text-on-surface min-h-screen flex flex-col font-sans">
-      {/* Mobile TopBar */}
-      <MobileTopBar
-        actions={[
-          { icon: 'account_circle', onClick: () => navigate('/voter/profile') },
-        ]}
-      />
+    <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+      <CivicHeader />
 
-      {/* Desktop TopAppBar */}
-      <header className="w-full top-0 sticky border-b border-outline-variant bg-surface z-50 hidden md:block">
-        <div className="flex justify-between items-center px-margin-desktop py-4 max-w-[800px] mx-auto">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate('/dashboard')}>
-            <span className="material-symbols-outlined text-primary">verified_user</span>
-            <span className="font-headline-md text-headline-md font-bold tracking-tight text-primary">VOTEKINETIC</span>
+      <main className="flex-grow max-w-4xl w-full mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
+        {/* Step Indicator Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-ink pb-4">
+          <div className="flex items-center gap-2">
+            <span className="bg-ink text-paper font-mono text-xs font-bold px-2 py-0.5">
+              DOSSIER FILE
+            </span>
+            <span className="font-mono text-xs text-ink-muted uppercase">
+              CANDIDATE NOMINATION ID: #{id || 'CAN-01'}
+            </span>
           </div>
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate('/voter/profile')} className="material-symbols-outlined text-on-surface-variant">account_circle</button>
-          </div>
+          <StatusStamp status="verified" label="NOMINATION CERTIFIED" size="sm" />
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="max-w-[800px] mx-auto min-h-screen px-4 md:px-margin-desktop py-6 md:py-stack-lg mobile-page w-full">
-        {/* Breadcrumb */}
-        <nav className="mb-4 flex items-center gap-2 text-on-surface-variant text-xs font-bold uppercase tracking-wider">
-          <span>ELECTION 2024</span>
-          <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-          <span className="text-primary">CANDIDATE PROFILE</span>
-        </nav>
-
-        {/* Candidate Detail Container */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col shadow-sm relative">
-          {/* Close Action */}
-          <button 
-            onClick={() => navigate(-1)}
-            className="absolute right-3 top-3 z-10 bg-surface-container-high/90 p-2 rounded-full hover:bg-surface-container-highest transition-colors flex items-center justify-center shadow"
-          >
-            <span className="material-symbols-outlined text-on-surface text-[18px]">close</span>
-          </button>
-
-          {/* Hero Section */}
-          <div className="flex flex-col md:flex-row border-b border-outline-variant">
-            {/* Portrait */}
-            <div className="w-full md:w-1/3 aspect-[3/4] bg-surface-container-high">
-              <img 
-                className="w-full h-full object-cover" 
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBOkU0Narv568KH78RaXjwU6-UmtnNxXofUX3UymoBbGujBGlLhO2y4RuV_ap9ZThsen1CXgUyILhJclLgefSgpQSnRr50kdM6MkPTGTZyQ6miZ_mSMpBXkGV3MlzusnPigRhs4PtROkq6DuXm_Hfiic2CKQ303IgbjjCpPKLrbxV_I7JnUVHsZNVzgzYbtaV4poNPD5DZ55ONwzccdVs_8QwlSQna6qGrTVSSeyF-Ry_CdEGml-F97Fg"
-                alt="Elena Vance"
-              />
-            </div>
-            {/* Quick Info */}
-            <div className="p-5 md:p-6 flex-1 flex flex-col justify-center">
-              <div className="mb-2">
-                <span className="bg-secondary-container text-on-secondary-container px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                  Independent Party
-                </span>
+        {/* Candidate Dossier Card */}
+        <CivicCard
+          headerPrefix="// BALLOT PROFILE"
+          title="OFFICIAL ELECTORAL DOSSIER"
+          shadow="lg"
+          className="w-full"
+        >
+          <div className="space-y-6">
+            {/* Top Profile Header */}
+            <div className="flex flex-col md:flex-row gap-6 border-b-2 border-ink pb-6">
+              {/* Portrait */}
+              <div className="w-full md:w-48 aspect-[3/4] border-2 border-ink bg-canvas overflow-hidden shrink-0">
+                <img
+                  className="w-full h-full object-cover"
+                  src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=600&auto=format&fit=crop"
+                  alt="Dr. Helena Vance"
+                />
               </div>
-              <h1 className="text-2xl md:text-3xl font-bold text-primary mb-1">Elena Vance</h1>
-              <p className="text-xs md:text-sm text-on-surface-variant mb-4">Strategic Governance & Public Policy</p>
-              
-              <div className="flex gap-4 text-xs text-on-surface-variant">
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[18px]">calendar_today</span>
-                  <span>Age: 44</span>
+
+              {/* Identity Details */}
+              <div className="flex-1 space-y-3 flex flex-col justify-center">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-xs font-bold px-2 py-0.5 bg-ink text-paper uppercase">
+                    INDEPENDENT ALLIANCE
+                  </span>
+                  <span className="font-mono text-xs text-ink-muted uppercase">
+                    BALLOT POSITION #1
+                  </span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[18px]">location_on</span>
-                  <span>District 04</span>
+                <h1 className="font-display font-extrabold text-3xl md:text-4xl uppercase text-ink">
+                  Dr. Helena Vance
+                </h1>
+                <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+                  Strategic Governance, Sovereign Digital Infrastructure & Distributed Energy Systems.
+                </p>
+
+                <div className="flex flex-wrap gap-4 pt-2 font-mono text-xs text-ink">
+                  <div className="flex items-center gap-1.5 border border-wire-subtle bg-canvas px-3 py-1">
+                    <Calendar size={14} className="text-ink-muted" />
+                    <span>AGE: 44</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 border border-wire-subtle bg-canvas px-3 py-1">
+                    <MapPin size={14} className="text-ink-muted" />
+                    <span>PRECINCT: DISTRICT 04</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Key Policies & Manifesto */}
-          <div className="p-5 md:p-6 space-y-4 text-xs md:text-sm">
-            <div>
-              <h3 className="font-bold text-primary text-sm uppercase tracking-wider mb-1.5">Platform & Vision</h3>
-              <p className="text-on-surface-variant leading-relaxed">
-                Dedicated to institutional transparency, distributed energy initiatives, and modernizing municipal infrastructure through state-grade digital technologies.
-              </p>
+            {/* Policy Pillars */}
+            <div className="space-y-4">
+              <h2 className="font-display font-bold text-lg uppercase text-ink">
+                Sovereign Platform & Policy Pillars
+              </h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 bg-canvas border-2 border-ink space-y-2">
+                  <span className="font-mono text-[10px] font-bold text-ink-muted uppercase block">
+                    PILLAR 01
+                  </span>
+                  <h3 className="font-display font-bold text-sm uppercase text-ink">
+                    Civic Cryptography
+                  </h3>
+                  <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                    Mandate mathematical zero-knowledge verification for all public municipal procurements and budgets.
+                  </p>
+                </div>
+
+                <div className="p-4 bg-canvas border-2 border-ink space-y-2">
+                  <span className="font-mono text-[10px] font-bold text-ink-muted uppercase block">
+                    PILLAR 02
+                  </span>
+                  <h3 className="font-display font-bold text-sm uppercase text-ink">
+                    Municipal Grid
+                  </h3>
+                  <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                    Deploy decentralized micro-grids for 100% municipal energy autonomy across all public schools and hospitals.
+                  </p>
+                </div>
+
+                <div className="p-4 bg-canvas border-2 border-ink space-y-2">
+                  <span className="font-mono text-[10px] font-bold text-ink-muted uppercase block">
+                    PILLAR 03
+                  </span>
+                  <h3 className="font-display font-bold text-sm uppercase text-ink">
+                    Open Infrastructure
+                  </h3>
+                  <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                    Abolish proprietary software in public administration in favor of open-source sovereign protocols.
+                  </p>
+                </div>
+              </div>
             </div>
 
-            <div className="border-t border-outline-variant/50 pt-4">
-              <h3 className="font-bold text-primary text-sm uppercase tracking-wider mb-2">Key Policy Pillars</h3>
-              <ul className="space-y-2 text-on-surface-variant list-disc pl-4 leading-relaxed">
-                <li>Zero-emission public transport transition by 2028.</li>
-                <li>Digital civic engagement and transparent budget allocation.</li>
-                <li>Expansion of sovereign educational infrastructure.</li>
-              </ul>
+            {/* Action Bar */}
+            <div className="pt-4 border-t-2 border-ink flex flex-col sm:flex-row items-center gap-3">
+              <BrutalistButton
+                variant="primary"
+                size="lg"
+                fullWidth
+                onClick={() => navigate(-1)}
+                icon={<CheckCircle2 size={18} />}
+              >
+                SELECT & RETURN TO OFFICIAL BALLOT
+              </BrutalistButton>
+              <BrutalistButton
+                variant="outline"
+                size="lg"
+                fullWidth
+                onClick={() => navigate('/voter/elections')}
+                icon={<ArrowLeft size={18} />}
+              >
+                BACK TO ELECTIONS LIST
+              </BrutalistButton>
             </div>
           </div>
-
-          {/* Bottom Action */}
-          <div className="p-4 md:p-6 bg-surface-container-low border-t border-outline-variant flex gap-3">
-            <button 
-              onClick={() => navigate(-1)}
-              className="w-full py-3 bg-primary text-white font-bold text-xs md:text-sm rounded-lg hover:bg-secondary transition-all shadow-sm"
-            >
-              Select & Return to Ballot
-            </button>
-          </div>
-        </div>
+        </CivicCard>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      <CivicFooter />
       <MobileBottomNav role="voter" />
     </div>
   );

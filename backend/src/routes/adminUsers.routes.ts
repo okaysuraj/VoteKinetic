@@ -4,7 +4,7 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.middl
 import { requireRole } from '../middleware/rbac.middleware';
 import { prisma } from '../db/prisma';
 import { AuditService } from '../services/audit.service';
-import { admin as firebaseAdmin } from '../config/firebase';
+import { firebaseAuth } from '../config/firebase';
 import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
 
@@ -97,7 +97,8 @@ router.post('/users', requireAuth, requireRole(['SUPER_ADMIN']), async (req, res
     const { email, displayName, password, role: roleName } = req.body;
 
     // Create real Firebase user
-    const firebaseUser = await firebaseAdmin.auth().createUser({
+    if (!firebaseAuth) throw new Error('Firebase Admin is not configured');
+    const firebaseUser = await firebaseAuth.createUser({
       email,
       password: password || `TempPass_${Date.now()}!`,
       displayName

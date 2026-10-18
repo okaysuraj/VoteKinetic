@@ -12,7 +12,7 @@ Each app has its own dependencies and lockfile. Run the commands below from the 
 
 ## Local setup
 
-1. Install a Node.js version supported by the installed Expo SDK, npm, and PostgreSQL.
+1. Install Node.js 24, npm, and PostgreSQL. The backend declares Node 24 in `package.json` so Render uses the same major version.
 2. Create a Firebase project with Email/Password authentication enabled. Obtain the client configuration and a server service account.
 3. Install dependencies:
 
@@ -66,6 +66,8 @@ Device behavior still needs a simulator or phone check.
 - **Backend:** use `backend` as the service root. Run `npm ci`, `npm run prisma:generate`, and `npm run build`; start with `npm start`. Configure the values shown in `backend/.env.example`, set `NODE_ENV=production`, and set `FRONTEND_URL` to the deployed web origin.
 - **Web:** the root `netlify.toml` builds `frontend` and serves `dist`, including the fallback for client-side routes. Set the `VITE_*` environment values before building.
 - **Mobile:** configure the `EXPO_PUBLIC_*` values for the intended backend before creating a native build.
+
+The Render backend build command is `npm ci && npm run prisma:generate && npm run build`, with `npm start` as the start command. Dependency updates must include the lockfile; `npm ci` reproduces its versions. Prisma upgrade notices are informational and should be handled separately from security updates.
 
 Keep `MASTER_KEY` stable and backed up: existing election private keys are encrypted with it.
 

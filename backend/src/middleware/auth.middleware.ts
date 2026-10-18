@@ -1,7 +1,7 @@
 // Authentication middleware for VoteKinetic API.
 
 import { Request, Response, NextFunction } from 'express';
-import { admin, firebaseApp } from '../config/firebase';
+import { firebaseAuth } from '../config/firebase';
 import { User } from '@prisma/client';
 
 /**
@@ -41,13 +41,13 @@ export const requireAuth = async (req: AuthenticatedRequest, res: Response, next
     return res.status(401).json({ error: 'Unauthorized: No token provided' });
   }
 
-  if (!firebaseApp) {
+  if (!firebaseAuth) {
     console.error('Firebase Admin not initialized');
     return res.status(500).json({ error: 'Internal Server Error' });
   }
 
   try {
-    const decodedToken = await admin.auth().verifyIdToken(token);
+    const decodedToken = await firebaseAuth.verifyIdToken(token);
     req.user = {
       uid: decodedToken.uid,
       email: decodedToken.email,

@@ -1,7 +1,7 @@
 // Database and Firebase Auth Seeding Utility.
 
 import 'dotenv/config';
-import { admin, firebaseApp } from './config/firebase';
+import { firebaseAuth } from './config/firebase';
 import { prisma } from './db/prisma';
 
 /** Standard development password for all seeded demo accounts */
@@ -46,7 +46,7 @@ const ALL_ROLES = [
  * Upserts role models, ensures Firebase user existence, and configures role assignments.
  */
 async function seed() {
-  if (!firebaseApp) {
+  if (!firebaseAuth) {
     console.error('❌ Firebase Admin not initialized. Check your .env file.');
     process.exit(1);
   }
@@ -70,12 +70,12 @@ async function seed() {
 
     // Create or get Firebase Auth user
     try {
-      const existingUser = await admin.auth().getUserByEmail(demo.email);
+      const existingUser = await firebaseAuth.getUserByEmail(demo.email);
       firebaseUid = existingUser.uid;
       console.log(`  ℹ️  Firebase user already exists: ${demo.email} (${firebaseUid})`);
     } catch (err: any) {
       if (err.code === 'auth/user-not-found') {
-        const newUser = await admin.auth().createUser({
+        const newUser = await firebaseAuth.createUser({
           email: demo.email,
           password: DEMO_PASSWORD,
           displayName: demo.displayName,

@@ -1,31 +1,27 @@
-// Firebase Admin SDK initialization for VoteKinetic backend.
+// Share one Firebase Auth client. Missing credentials leave authentication unavailable.
+import 'dotenv/config';
+import { cert, initializeApp } from 'firebase-admin/app';
+import { getAuth, type Auth } from 'firebase-admin/auth';
 
-import * as admin from 'firebase-admin';
-import dotenv from 'dotenv';
+let firebaseAuth: Auth | null = null;
+const { FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY } = process.env;
 
-dotenv.config();
-
-/** Singleton Firebase Admin App instance */
-let firebaseApp: admin.app.App | null = null;
-
-try {
-  // Verify mandatory Firebase Service Account credentials in environment
-  if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_PRIVATE_KEY && process.env.FIREBASE_CLIENT_EMAIL) {
-    const serviceAccount = {
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      // Replace escaped newlines with actual newline characters in private key
-      privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
-    };
-
-    firebaseApp = admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
+if (FIREBASE_PROJECT_ID && FIREBASE_CLIENT_EMAIL && FIREBASE_PRIVATE_KEY) {
+  try {
+    const app = initializeApp({
+      credential: cert({
+        projectId: FIREBASE_PROJECT_ID,
+        clientEmail: FIREBASE_CLIENT_EMAIL,
+        // Render stores the PEM key with escaped newlines.
+        privateKey: FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+      }),
     });
-  } else {
-    console.warn('⚠️ FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, or FIREBASE_CLIENT_EMAIL not found in environment. Firebase Admin is NOT initialized.');
+    firebaseAuth = getAuth(app);
+  } catch (error) {
+    console.error('Failed to initialize Firebase Admin:', error);
   }
-} catch (error) {
-  console.error('❌ Failed to initialize Firebase Admin:', error);
+} else {
+  console.warn('Firebase Admin credentials are missing; authenticated endpoints are unavailable.');
 }
 
-export { firebaseApp, admin };
+export { firebaseAuth };

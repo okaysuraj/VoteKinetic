@@ -1,25 +1,34 @@
 import React, { useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/admin';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ShieldAlert, ArrowLeft, Ban, AlertTriangle } from 'lucide-react';
+
+import { ArrowLeft, Ban, AlertTriangle } from 'lucide-react';
 
 export const BlockVoterConfirmation: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
   const [reason, setReason] = useState('precinct_transfer');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleConfirmBlock = () => {
+  const handleConfirmBlock = async () => {
+    if (!user || !id) return;
     setIsProcessing(true);
-    setTimeout(() => {
-      setIsProcessing(false);
+    setError('');
+    try {
+      await adminApi.blockVoter(user, id, reason);
       navigate('/admin/voters');
-    }, 1000);
+    } catch (err: any) {
+      setError(err?.error || err?.message || 'Failed to block voter.');
+      setIsProcessing(false);
+    }
   };
 
   return (

@@ -1,12 +1,23 @@
+// Civic Status Stamp Component.
+
 import React from 'react';
 
+/** Supported civic status variant types */
 export type StatusType = 'verified' | 'live' | 'closed' | 'pending' | 'danger' | 'neutral' | 'mono' | 'active' | 'draft';
 
+/**
+ * Props for the StatusStamp component.
+ */
 export interface StatusStampProps {
+  /** Variant of the status stamp (determines color, border, and default label) */
   status: StatusType;
+  /** Custom label override (defaults to canonical status label) */
   label?: string;
+  /** Size variant: small or medium */
   size?: 'sm' | 'md';
+  /** Whether to render a pulsating or solid status dot indicator */
   showDot?: boolean;
+  /** Optional additional CSS classes */
   className?: string;
 }
 

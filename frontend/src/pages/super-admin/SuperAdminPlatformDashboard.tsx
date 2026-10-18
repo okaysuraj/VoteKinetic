@@ -1,31 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { adminApi, organizationApi } from '../../api/client';
+import { adminApi } from '../../api/admin';
+import { organizationApi } from '../../api/organizations';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  Building2, 
-  ShieldAlert, 
-  Activity, 
-  Flag, 
-  FileText, 
-  Database, 
-  Lock, 
-  Radio, 
-  Plus, 
-  ArrowRight, 
-  Cpu, 
-  CheckCircle2, 
-  AlertTriangle,
-  Layers,
-  ChevronRight,
-  RefreshCw,
-  Globe
-} from 'lucide-react';
+import { Building2, ShieldAlert, Activity, Flag, FileText, Database, Lock, Radio, Plus, ArrowRight, Layers, ChevronRight, Globe } from 'lucide-react';
 
 export const SuperAdminPlatformDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -210,7 +193,7 @@ export const SuperAdminPlatformDashboard: React.FC = () => {
             {quickNav.map((module, idx) => {
               const Icon = module.icon;
               return (
-                <div 
+                <div
                   key={idx}
                   onClick={() => navigate(module.path)}
                   className="bg-paper border-2 border-ink p-5 shadow-sm hover:shadow-brutal hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col justify-between group"

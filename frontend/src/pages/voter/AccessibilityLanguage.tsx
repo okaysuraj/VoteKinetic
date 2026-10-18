@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Languages, Eye, Type, Volume2, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Eye, Type, Volume2, CheckCircle2, ArrowLeft } from 'lucide-react';
 
 export const AccessibilityLanguage: React.FC = () => {
   const navigate = useNavigate();

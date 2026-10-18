@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Platform } from 'react-native';
+import { useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 export const CreateElectionEligibilityRulesScreen = () => {
@@ -33,7 +33,7 @@ export const CreateElectionEligibilityRulesScreen = () => {
         <Text className="font-headline-lg text-primary text-2xl font-bold mb-2">Eligibility Rules</Text>
         <Text className="text-on-surface-variant mb-6">Determine who is authorized to cast a ballot.</Text>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`p-4 rounded-xl border-2 mb-4 ${rule === 'INVITE_ONLY' ? 'border-secondary bg-surface-container-high' : 'border-outline-variant bg-surface'}`}
           onPress={() => setRule('INVITE_ONLY')}
         >
@@ -46,7 +46,7 @@ export const CreateElectionEligibilityRulesScreen = () => {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`p-4 rounded-xl border-2 mb-4 opacity-60 ${rule === 'OPEN' ? 'border-secondary bg-surface-container-high' : 'border-outline-variant bg-surface'}`}
           disabled
         >
@@ -62,7 +62,7 @@ export const CreateElectionEligibilityRulesScreen = () => {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`p-4 rounded-xl border-2 mb-4 opacity-60 ${rule === 'TOKEN_GATED' ? 'border-secondary bg-surface-container-high' : 'border-outline-variant bg-surface'}`}
           disabled
         >
@@ -77,7 +77,7 @@ export const CreateElectionEligibilityRulesScreen = () => {
             Requires voters to hold a specific cryptographic token to prove eligibility.
           </Text>
         </TouchableOpacity>
-        
+
         <View className="mt-4 p-4 bg-surface-container border border-outline-variant rounded-xl flex-row items-center">
           <Ionicons name="information-circle" size={24} color="#aec6ff" className="mr-3" />
           <Text className="text-xs text-on-surface-variant flex-1 leading-relaxed">
@@ -87,7 +87,7 @@ export const CreateElectionEligibilityRulesScreen = () => {
       </ScrollView>
 
       <View className="p-4 border-t border-outline-variant bg-surface">
-        <TouchableOpacity 
+        <TouchableOpacity
           className="py-4 rounded-xl flex-row items-center justify-center shadow-sm bg-primary"
           onPress={handleNext}
         >

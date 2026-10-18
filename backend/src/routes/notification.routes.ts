@@ -1,11 +1,13 @@
+// Voter In-App Notification Center API routes.
+
 import { Router } from 'express';
 import { requireAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 import { prisma } from '../db/prisma';
-import { z } from 'zod';
 
 const router = Router();
 
-// GET all notifications for the current user
+// GET /api/notifications (Protected)
+// Retrieves recent notifications and current unread count for the authenticated user.
 router.get('/', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const user = await prisma.user.findUnique({
@@ -32,7 +34,8 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// GET single notification
+// GET /api/notifications/:id (Protected)
+// Fetches full body content for an individual notification.
 router.get('/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
@@ -58,7 +61,8 @@ router.get('/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// PATCH mark notification as read
+// PATCH /api/notifications/:id/read (Protected)
+// Marks a specific notification as read.
 router.patch('/:id/read', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
@@ -70,7 +74,7 @@ router.patch('/:id/read', requireAuth, async (req: AuthenticatedRequest, res) =>
       return res.status(404).json({ error: 'User not found' });
     }
 
-    const notification = await prisma.notification.updateMany({
+    await prisma.notification.updateMany({
       where: { id, userId: user.id },
       data: { isRead: true }
     });
@@ -81,7 +85,8 @@ router.patch('/:id/read', requireAuth, async (req: AuthenticatedRequest, res) =>
   }
 });
 
-// PATCH mark all notifications as read
+// PATCH /api/notifications/read-all (Protected)
+// Acknowledges and marks all unread notifications as read for the user.
 router.patch('/read-all', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const user = await prisma.user.findUnique({

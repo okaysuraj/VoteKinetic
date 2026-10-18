@@ -1,13 +1,27 @@
+// Civic Card Container Component.
+
 import React from 'react';
 
+/**
+ * Props for the CivicCard container component.
+ */
 export interface CivicCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
+  /** Small monospace prefix tag displayed in header (e.g. '[SEC-01]') */
   headerPrefix?: string;
+  /** Primary card header title string or ReactNode */
   title?: React.ReactNode;
+  /** Right-aligned header accessory (e.g. StatusStamp, badge, or action button) */
   headerRight?: React.ReactNode;
+  /** Hard shadow variant: none, sm, default, md, lg */
   shadow?: 'none' | 'sm' | 'default' | 'md' | 'lg';
+  /** If true, adds hover elevation shifts and active press translations */
   isInteractive?: boolean;
 }
 
+/**
+ * Editorial card container with optional header bar, institutional typography,
+ * and high-contrast brutalist border treatment.
+ */
 export const CivicCard: React.FC<CivicCardProps> = ({
   children,
   headerPrefix,
@@ -18,6 +32,7 @@ export const CivicCard: React.FC<CivicCardProps> = ({
   className = '',
   ...props
 }) => {
+
   const shadowClasses = {
     none: '',
     sm: 'shadow-brutal-sm',

@@ -1,33 +1,14 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-  RefreshControl,
-} from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet, RefreshControl } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Bell,
-  BellOff,
-  CheckCheck,
-  ShieldAlert,
-  BarChart3,
-  Vote,
-  Info,
-  Settings,
-  ChevronRight,
-  Inbox,
-} from 'lucide-react-native';
+import { CheckCheck, ShieldAlert, BarChart3, Vote, Info, Settings, ChevronRight, Inbox } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
-import { notificationApi, NotificationItem } from '../../api/client';
+import { notificationApi, NotificationItem } from '../../api/notifications';
 import { MobileTopBar } from '../../components/MobileTopBar';
-import { CivicCard } from '../../components/ui/CivicCard';
+
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { BrutalistButton } from '../../components/ui/BrutalistButton';
+
 import { CIVIC_TOKENS } from '../../fonts/loadFonts';
 
 const TYPE_ICON: Record<string, (color: string) => React.ReactNode> = {
@@ -139,7 +120,7 @@ export const NotificationsInboxScreen = () => {
           </View>
         ) : (
           <View style={styles.list}>
-            {notifications.map((item: NotificationItem, index: number) => {
+            {notifications.map((item: NotificationItem, _index: number) => {
               const typeKey = item.type || 'info';
               const iconRenderer = TYPE_ICON[typeKey] || TYPE_ICON.info;
 

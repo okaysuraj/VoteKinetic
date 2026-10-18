@@ -1,17 +1,22 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { confirmPasswordReset, updatePassword } from 'firebase/auth';
+import { auth } from '../../firebase';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { BrutalistInput } from '../../components/ui/BrutalistInput';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { KeyRound, ArrowRight, CheckCircle2, ShieldCheck, CheckSquare, Square, AlertTriangle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, CheckSquare, Square, AlertTriangle } from 'lucide-react';
 
 export const ResetPassword = () => {
+  const [searchParams] = useSearchParams();
+  const oobCode = searchParams.get('oobCode');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
@@ -24,7 +29,7 @@ export const ResetPassword = () => {
 
   const allMet = Object.values(requirements).every(Boolean);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -38,7 +43,21 @@ export const ResetPassword = () => {
       return;
     }
 
-    setSubmitted(true);
+    setLoading(true);
+    try {
+      if (oobCode) {
+        await confirmPasswordReset(auth, oobCode, password);
+      } else if (auth.currentUser) {
+        await updatePassword(auth.currentUser, password);
+      } else {
+        throw new Error('No valid reset code provided. Please use the reset link sent to your email.');
+      }
+      setSubmitted(true);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to update passphrase.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

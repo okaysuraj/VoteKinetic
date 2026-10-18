@@ -1,26 +1,20 @@
+// Electoral Measure Specification and Ballot Detail View.
+
 import React, { useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { CivicHeader } from '../components/CivicHeader';
 import { CivicFooter } from '../components/CivicFooter';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
 import { CivicCard } from '../components/ui/CivicCard';
 import { StatusStamp } from '../components/ui/StatusStamp';
-import { 
-  ArrowLeft, 
-  ArrowRight, 
-  Calendar, 
-  Clock, 
-  ShieldCheck, 
-  Scale, 
-  Bell, 
-  Check, 
-  Lock,
-  Vote
-} from 'lucide-react';
+import { ArrowRight, Calendar, ShieldCheck, Scale, Bell, Check, Lock } from 'lucide-react';
 
+/**
+ * ElectionDetails component rendering official docket specifications and voting entry points.
+ */
 export const ElectionDetails: React.FC = () => {
-  const navigate = useNavigate();
+
   const { id } = useParams();
   const [reminderSet, setReminderSet] = useState(false);
 

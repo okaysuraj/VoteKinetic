@@ -1,9 +1,13 @@
+// Database and Firebase Auth Seeding Utility.
+
 import 'dotenv/config';
 import { admin, firebaseApp } from './config/firebase';
 import { prisma } from './db/prisma';
 
+/** Standard development password for all seeded demo accounts */
 const DEMO_PASSWORD = 'password123';
 
+/** Seed definition records for representative civic roles */
 const DEMO_USERS = [
   {
     email: 'voter@votekinetic.com',
@@ -27,7 +31,7 @@ const DEMO_USERS = [
   },
 ];
 
-// All roles the system uses
+/** Canonical list of platform roles and granular permissions */
 const ALL_ROLES = [
   { name: 'SUPER_ADMIN', permissions: ['*'] },
   { name: 'ORG_ADMIN', permissions: ['org:manage', 'election:manage', 'user:manage'] },
@@ -37,6 +41,10 @@ const ALL_ROLES = [
   { name: 'VOTER', permissions: ['election:vote', 'election:view'] },
 ];
 
+/**
+ * Main seeding routine.
+ * Upserts role models, ensures Firebase user existence, and configures role assignments.
+ */
 async function seed() {
   if (!firebaseApp) {
     console.error('❌ Firebase Admin not initialized. Check your .env file.');

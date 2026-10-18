@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 export const ResultVerificationInfoScreen = () => {
@@ -20,7 +20,7 @@ export const ResultVerificationInfoScreen = () => {
     }
     setIsVerifying(true);
     setVerificationStatus('idle');
-    
+
     // Simulate verification
     setTimeout(() => {
       setIsVerifying(false);
@@ -37,12 +37,12 @@ export const ResultVerificationInfoScreen = () => {
         <Text className="font-bold text-xl text-primary flex-1 text-center mr-8">Verification Info</Text>
       </View>
 
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
       >
         <ScrollView className="flex-1 px-4 py-6">
-          
+
           <View className="mb-8">
             <Text className="font-headline-lg text-3xl font-bold text-primary mb-2">Cryptographic Transparency</Text>
             <Text className="text-on-surface-variant text-base leading-relaxed">
@@ -72,7 +72,7 @@ export const ResultVerificationInfoScreen = () => {
                 className={`flex-1 h-12 bg-surface px-4 rounded border ${verificationStatus === 'error' ? 'border-error' : 'border-outline-variant'} font-mono text-on-surface`}
                 autoCapitalize="characters"
               />
-              <TouchableOpacity 
+              <TouchableOpacity
                 onPress={handleVerify}
                 disabled={isVerifying}
                 className={`h-12 px-6 rounded items-center justify-center flex-row ${verificationStatus === 'success' ? 'bg-[#15803d]' : 'bg-primary'}`}

@@ -1,18 +1,18 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 
 export const CreateElectionBasicInfoScreen = () => {
   const navigation = useNavigation<any>();
-  
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
 
   const handleNext = () => {
     if (!title.trim()) return;
-    
+
     navigation.navigate('CreateElectionSchedule', {
       electionData: {
         title,
@@ -30,7 +30,7 @@ export const CreateElectionBasicInfoScreen = () => {
         <Text className="font-bold text-xl text-primary flex-1 text-center mr-8">Step 1 of 6</Text>
       </View>
 
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
       >
@@ -41,7 +41,7 @@ export const CreateElectionBasicInfoScreen = () => {
           <View className="bg-surface-container border border-outline-variant rounded-xl p-4 mb-6 shadow-sm">
             <View className="mb-6">
               <Text className="text-on-surface-variant font-bold text-xs mb-2 uppercase">Election Title <Text className="text-error">*</Text></Text>
-              <TextInput 
+              <TextInput
                 className="text-on-surface text-lg border-b border-outline-variant pb-2 font-bold"
                 placeholder="e.g. 2026 Board of Directors"
                 placeholderTextColor="#8e918f"
@@ -49,10 +49,10 @@ export const CreateElectionBasicInfoScreen = () => {
                 onChangeText={setTitle}
               />
             </View>
-            
+
             <View>
               <Text className="text-on-surface-variant font-bold text-xs mb-2 uppercase">Description</Text>
-              <TextInput 
+              <TextInput
                 className="text-on-surface text-base border-b border-outline-variant pb-2"
                 placeholder="Brief summary of the election..."
                 placeholderTextColor="#8e918f"
@@ -76,7 +76,7 @@ export const CreateElectionBasicInfoScreen = () => {
         </ScrollView>
 
         <View className="p-4 border-t border-outline-variant bg-surface">
-          <TouchableOpacity 
+          <TouchableOpacity
             className={`py-4 rounded-xl flex-row items-center justify-center shadow-sm ${!title.trim() ? 'bg-surface-container-highest opacity-50' : 'bg-primary'}`}
             onPress={handleNext}
             disabled={!title.trim()}

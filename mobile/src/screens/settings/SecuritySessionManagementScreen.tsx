@@ -1,32 +1,10 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-  Alert,
-  RefreshControl,
-} from 'react-native';
+
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet, Alert, RefreshControl } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Shield,
-  Smartphone,
-  Monitor,
-  Trash2,
-  MapPin,
-  Clock,
-  Fingerprint,
-  Key,
-  AlertTriangle,
-  CheckCircle2,
-  Wifi,
-  Globe,
-} from 'lucide-react-native';
+import { Shield, Smartphone, Monitor, Trash2, MapPin, Clock, Fingerprint, Key, CheckCircle2, Wifi, Globe } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
-import { userApi } from '../../api/client';
+import { userApi } from '../../api/account';
 import { MobileTopBar } from '../../components/MobileTopBar';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { CivicCard } from '../../components/ui/CivicCard';

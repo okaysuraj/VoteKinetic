@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 
@@ -18,12 +18,12 @@ export const VoteLifecycleTraceAnonymousScreen = () => {
       setLoading(false);
       return;
     }
-    
+
     // Simulate network delay
     const timer = setTimeout(() => {
       setLoading(false);
     }, 1500);
-    
+
     return () => clearTimeout(timer);
   }, [receipt]);
 
@@ -75,7 +75,7 @@ export const VoteLifecycleTraceAnonymousScreen = () => {
 
         <View className="bg-surface border border-outline-variant rounded-xl p-4 mb-8 items-center shadow-sm">
           <Text className="text-xs text-on-surface-variant uppercase tracking-wider mb-2">Tracked Receipt Hash</Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={() => handleCopy(receipt)}
             className="flex-row items-center bg-surface-container-highest px-3 py-2 rounded"
           >

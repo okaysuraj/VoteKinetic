@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Shuffle, ArrowDownAZ, SlidersHorizontal, CheckCircle2, ShieldCheck, Save } from 'lucide-react';
+import { ArrowLeft, Shuffle, ArrowDownAZ, SlidersHorizontal, ShieldCheck, Save } from 'lucide-react';
 
 export const CandidateOrderingRules: React.FC = () => {
   const navigate = useNavigate();

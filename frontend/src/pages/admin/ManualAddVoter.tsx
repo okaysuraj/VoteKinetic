@@ -1,28 +1,59 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/admin';
+import { electionApi } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, UserPlus, Key, Mail, MapPin, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, UserPlus, Key, Mail, MapPin, ShieldCheck } from 'lucide-react';
 
 export const ManualAddVoter: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { user } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [district, setDistrict] = useState('');
   const [idHash, setIdHash] = useState('');
+  const [elections, setElections] = useState<any[]>([]);
+  const [selectedElectionId, setSelectedElectionId] = useState(searchParams.get('electionId') || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (user) {
+      electionApi.listAll(user)
+        .then(res => {
+          const list = res.elections || [];
+          setElections(list);
+          if (!selectedElectionId && list.length > 0) {
+            setSelectedElectionId(list[0].id);
+          }
+        })
+        .catch(err => console.error('Failed to load elections', err));
+    }
+  }, [user]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) return;
+    if (!selectedElectionId) {
+      setError('Please select an election for voter accreditation.');
+      return;
+    }
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setError('');
+    try {
+      await adminApi.addVoter(user, selectedElectionId, email);
       navigate('/admin/voters');
-    }, 1000);
+    } catch (err: any) {
+      setError(err?.error || err?.message || 'Failed to add voter.');
+      setIsSubmitting(false);
+    }
   };
 
   return (

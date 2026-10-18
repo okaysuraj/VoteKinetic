@@ -1,56 +1,53 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/admin';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { BrutalistInput } from '../../components/ui/BrutalistInput';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Users, Upload, UserPlus, Search, Shield, ArrowLeft } from 'lucide-react';
+import { Users, Upload, UserPlus, Search, Loader2 } from 'lucide-react';
 
 export const VoterRegistry: React.FC = () => {
-  const navigate = useNavigate();
+
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
+  const [voters, setVoters] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const voters = [
-    {
-      id: 'VK-8472-91A',
-      name: 'Sarah Jenkins',
-      district: 'District 4 - North',
-      registrationDate: '2025-10-14',
-      status: 'verified',
-      keyHash: '0x889a...21f0'
-    },
-    {
-      id: 'VK-3921-44B',
-      name: 'Michael Chen',
-      district: 'District 2 - Central',
-      registrationDate: '2026-01-22',
-      status: 'pending',
-      keyHash: '0x33b1...99e2'
-    },
-    {
-      id: 'VK-9932-12A',
-      name: 'Emily Watson',
-      district: 'District 1 - West',
-      registrationDate: '2026-02-10',
-      status: 'verified',
-      keyHash: '0x991a...77b1'
-    },
-    {
-      id: 'VK-1092-88C',
-      name: 'Marcus Thorne',
-      district: 'District 4 - North',
-      registrationDate: '2026-03-01',
-      status: 'verified',
-      keyHash: '0x71dc...55a9'
+  const fetchVoters = async () => {
+    if (!user) return;
+    try {
+      setLoading(true);
+      const data = await adminApi.getUsers(user);
+      const mapped = (data || []).map((u: any) => ({
+        id: u.id,
+        name: u.displayName || u.email.split('@')[0],
+        email: u.email,
+        district: u.district || 'General Jurisdiction',
+        registrationDate: u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : '2026-01-01',
+        status: u.isActive === false ? 'blocked' : 'verified',
+        keyHash: u.firebaseUid ? `0x${u.firebaseUid.substring(0, 4)}...${u.firebaseUid.substring(u.firebaseUid.length - 4)}` : '0x00...00',
+        roles: u.roles?.map((r: any) => r.role?.name).join(', ') || 'VOTER'
+      }));
+      setVoters(mapped);
+    } catch (err) {
+      console.error('Failed to load voters', err);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
 
-  const filteredVoters = voters.filter(v => 
+  useEffect(() => {
+    fetchVoters();
+  }, [user]);
+
+  const filteredVoters = voters.filter(v =>
     v.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     v.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    v.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
     v.district.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -114,7 +111,7 @@ export const VoterRegistry: React.FC = () => {
             className="w-full font-mono text-xs md:text-sm bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
           />
           {searchQuery && (
-            <button 
+            <button
               onClick={() => setSearchQuery('')}
               className="font-mono text-xs text-ink-muted hover:text-ink font-bold"
             >
@@ -129,46 +126,63 @@ export const VoterRegistry: React.FC = () => {
           title={`ACCREDITED ELECTORS (${filteredVoters.length})`}
           shadow="lg"
         >
-          <div className="space-y-3">
-            {filteredVoters.map((voter) => (
-              <div
-                key={voter.id}
-                className="p-4 border-2 border-wire-hairline hover:border-ink bg-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all"
-              >
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-display font-bold text-base text-ink uppercase">
-                      {voter.name}
-                    </span>
-                    <StatusStamp 
-                      status={voter.status === 'verified' ? 'verified' : 'pending'} 
-                      label={voter.status} 
-                      size="sm" 
-                    />
+          {loading ? (
+            <div className="py-12 flex flex-col items-center justify-center gap-3 font-mono text-xs text-ink-muted">
+              <Loader2 size={24} className="animate-spin text-ink" />
+              <span>RETRIEVING ACCREDITED VOTER ROSTER...</span>
+            </div>
+          ) : filteredVoters.length === 0 ? (
+            <div className="py-12 text-center border-2 border-dashed border-wire-subtle p-6 bg-paper">
+              <Users size={32} className="mx-auto text-ink-muted mb-2" />
+              <p className="font-display font-bold uppercase text-ink">No Registered Electors Found</p>
+              <p className="font-sans text-xs text-ink-secondary mt-1">
+                {searchQuery ? 'No electors match the active search filter query.' : 'No voters have been enrolled in the voter accreditation registry yet.'}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredVoters.map((voter) => (
+                <div
+                  key={voter.id}
+                  className="p-4 border-2 border-wire-hairline hover:border-ink bg-canvas flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all"
+                >
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="font-display font-bold text-base text-ink uppercase">
+                        {voter.name}
+                      </span>
+                      <StatusStamp
+                        status={voter.status === 'verified' ? 'verified' : 'closed'}
+                        label={voter.status}
+                        size="sm"
+                      />
+                    </div>
+                    <div className="font-mono text-xs text-ink-secondary flex flex-wrap gap-x-3 gap-y-1">
+                      <span>EMAIL: {voter.email}</span>
+                      <span>•</span>
+                      <span>ROLE: <strong className="text-ink">{voter.roles}</strong></span>
+                      <span>•</span>
+                      <span>SERIAL ID: <strong className="text-ink">{voter.id}</strong></span>
+                      <span>•</span>
+                      <span>ENROLLED: {voter.registrationDate}</span>
+                    </div>
                   </div>
-                  <div className="font-mono text-xs text-ink-secondary flex flex-wrap gap-x-3 gap-y-1">
-                    <span>DISTRICT: {voter.district}</span>
-                    <span>•</span>
-                    <span>SERIAL ID: <strong className="text-ink">{voter.id}</strong></span>
-                    <span>•</span>
-                    <span>ENROLLED: {voter.registrationDate}</span>
-                  </div>
-                </div>
 
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="font-mono text-[11px] text-ink-muted hidden md:inline">
-                    KEY: {voter.keyHash}
-                  </span>
-                  <button
-                    onClick={() => alert(`Reviewing identity credentials for ${voter.name}`)}
-                    className="px-3 py-1.5 border-2 border-ink bg-paper hover:bg-zinc-100 font-display font-bold text-xs uppercase"
-                  >
-                    INSPECT DOSSIER
-                  </button>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-mono text-[11px] text-ink-muted hidden md:inline">
+                      KEY: {voter.keyHash}
+                    </span>
+                    <button
+                      onClick={() => alert(`Reviewing identity credentials for ${voter.name} (${voter.email})`)}
+                      className="px-3 py-1.5 border-2 border-ink bg-paper hover:bg-zinc-100 font-display font-bold text-xs uppercase"
+                    >
+                      INSPECT DOSSIER
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </CivicCard>
       </main>
 

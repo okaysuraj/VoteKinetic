@@ -1,18 +1,7 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import {
-  ArrowLeft,
-  Vote,
-  ChevronRight,
-  Users,
-  Archive,
-  AlertTriangle,
-  RefreshCw,
-  Calendar,
-  Clock,
-  CheckCircle2,
-} from 'lucide-react-native';
+import { ArrowLeft, Vote, ChevronRight, Users, Archive, AlertTriangle, RefreshCw, Calendar } from 'lucide-react-native';
 import { useActiveElections } from '../../hooks/useElections';
 import { MobileTopBar } from '../../components/MobileTopBar';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
@@ -93,124 +82,124 @@ export const ElectionsListScreen = () => {
       </View>
 
       {/* Content */}
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {loading ? (
-          <View style={styles.stateContainer}>
-            <View style={styles.stateIconBox}>
-              <ActivityIndicator size="small" color={CIVIC_TOKENS.ink} />
-            </View>
-            <Text style={styles.stateText}>QUERYING BALLOT REGISTRY...</Text>
-            <Text style={styles.stateSubtext}>Fetching encrypted election manifests</Text>
+      {loading ? (
+        <View style={styles.stateContainer}>
+          <View style={styles.stateIconBox}>
+            <ActivityIndicator size="small" color={CIVIC_TOKENS.ink} />
           </View>
-        ) : error ? (
-          <CivicCard
-            headerPrefix="// ERROR"
-            title="REGISTRY UNAVAILABLE"
-            shadow="sm"
-            style={styles.card}
-          >
-            <View style={styles.errorContent}>
-              <View style={styles.errorRow}>
-                <View style={styles.errorIconBox}>
-                  <AlertTriangle size={18} color={CIVIC_TOKENS.civicRed} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.errorTitle}>Failed to load elections</Text>
-                  <Text style={styles.errorMeta}>{error}</Text>
-                </View>
+          <Text style={styles.stateText}>QUERYING BALLOT REGISTRY...</Text>
+          <Text style={styles.stateSubtext}>Fetching encrypted election manifests</Text>
+        </View>
+      ) : error ? (
+        <CivicCard
+          headerPrefix="// ERROR"
+          title="REGISTRY UNAVAILABLE"
+          shadow="sm"
+          style={styles.card}
+        >
+          <View style={styles.errorContent}>
+            <View style={styles.errorRow}>
+              <View style={styles.errorIconBox}>
+                <AlertTriangle size={18} color={CIVIC_TOKENS.civicRed} />
               </View>
-              <BrutalistButton
-                variant="secondary"
-                size="sm"
-                onPress={() => refresh()}
-                iconRight={<RefreshCw size={14} color={CIVIC_TOKENS.ink} />}
-              >
-                RETRY CONNECTION
-              </BrutalistButton>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.errorTitle}>Failed to load elections</Text>
+                <Text style={styles.errorMeta}>{error}</Text>
+              </View>
             </View>
-          </CivicCard>
-        ) : filteredElections.length === 0 ? (
-          <View style={styles.stateContainer}>
-            <View style={styles.emptyIconBox}>
-              <Archive size={24} color={CIVIC_TOKENS.inkMuted} />
-            </View>
-            <Text style={styles.emptyTitle}>NO {filter.toUpperCase()} ELECTIONS</Text>
-            <Text style={styles.stateSubtext}>
-              There are currently no {filter} elections requiring your participation.
-            </Text>
+            <BrutalistButton
+              variant="secondary"
+              size="sm"
+              onPress={() => refresh()}
+              iconRight={<RefreshCw size={14} color={CIVIC_TOKENS.ink} />}
+            >
+              RETRY CONNECTION
+            </BrutalistButton>
           </View>
-        ) : (
-          <View style={styles.electionsList}>
-            {/* Results Count */}
+        </CivicCard>
+      ) : filteredElections.length === 0 ? (
+        <View style={styles.stateContainer}>
+          <View style={styles.emptyIconBox}>
+            <Archive size={24} color={CIVIC_TOKENS.inkMuted} />
+          </View>
+          <Text style={styles.emptyTitle}>NO {filter.toUpperCase()} ELECTIONS</Text>
+          <Text style={styles.stateSubtext}>
+            There are currently no {filter} elections requiring your participation.
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredElections}
+          keyExtractor={(item: any) => item.id}
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          initialNumToRender={6}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          removeClippedSubviews={true}
+          ListHeaderComponent={
             <View style={styles.resultsRow}>
               <Text style={styles.resultsText}>
                 {filteredElections.length} RECORD{filteredElections.length !== 1 ? 'S' : ''} FOUND
               </Text>
               <StatusStamp status={getStatusType()} size="sm" />
             </View>
+          }
+          ListFooterComponent={<View style={{ height: 80 }} />}
+          renderItem={({ item: election }: { item: any }) => (
+            <TouchableOpacity
+              style={styles.electionCard}
+              onPress={() => navigation.navigate('ElectionDetails', { electionId: election.id })}
+              activeOpacity={0.7}
+            >
+              {/* Card Header */}
+              <View style={styles.electionHeader}>
+                <StatusStamp
+                  status={getStatusType()}
+                  label={filter.toUpperCase()}
+                  size="sm"
+                />
+                <Text style={styles.electionDate}>{getDateLabel(election)}</Text>
+              </View>
 
-            {filteredElections.map((election: any) => (
-              <TouchableOpacity
-                key={election.id}
-                style={styles.electionCard}
-                onPress={() => navigation.navigate('ElectionDetails', { electionId: election.id })}
-                activeOpacity={0.7}
-              >
-                {/* Card Header */}
-                <View style={styles.electionHeader}>
-                  <StatusStamp
-                    status={getStatusType()}
-                    label={filter.toUpperCase()}
-                    size="sm"
-                  />
-                  <Text style={styles.electionDate}>{getDateLabel(election)}</Text>
-                </View>
-
-                {/* Card Body */}
-                <View style={styles.electionBody}>
-                  <View style={styles.electionIconCol}>
-                    <View style={styles.electionIcon}>
-                      <Vote size={18} color={CIVIC_TOKENS.ink} />
-                    </View>
-                  </View>
-                  <View style={styles.electionTextCol}>
-                    <Text style={styles.electionTitle} numberOfLines={2}>
-                      {election.title}
-                    </Text>
-                    <Text style={styles.electionDesc} numberOfLines={2}>
-                      {election.description || 'Standard institutional election.'}
-                    </Text>
+              {/* Card Body */}
+              <View style={styles.electionBody}>
+                <View style={styles.electionIconCol}>
+                  <View style={styles.electionIcon}>
+                    <Vote size={18} color={CIVIC_TOKENS.ink} />
                   </View>
                 </View>
-
-                {/* Card Footer */}
-                <View style={styles.electionFooter}>
-                  <View style={styles.electionMeta}>
-                    <Users size={12} color={CIVIC_TOKENS.inkMuted} />
-                    <Text style={styles.electionMetaText}>
-                      {election.candidates?.length || 0} CANDIDATES
-                    </Text>
-                  </View>
-                  <View style={styles.electionMeta}>
-                    <Calendar size={12} color={CIVIC_TOKENS.inkMuted} />
-                    <Text style={styles.electionMetaText}>
-                      {election.type || 'SINGLE_CHOICE'}
-                    </Text>
-                  </View>
-                  <ChevronRight size={16} color={CIVIC_TOKENS.ink} />
+                <View style={styles.electionTextCol}>
+                  <Text style={styles.electionTitle} numberOfLines={2}>
+                    {election.title}
+                  </Text>
+                  <Text style={styles.electionDesc} numberOfLines={2}>
+                    {election.description || 'Standard institutional election.'}
+                  </Text>
                 </View>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
+              </View>
 
-        {/* Spacer for bottom nav */}
-        <View style={{ height: 80 }} />
-      </ScrollView>
+              {/* Card Footer */}
+              <View style={styles.electionFooter}>
+                <View style={styles.electionMeta}>
+                  <Users size={12} color={CIVIC_TOKENS.inkMuted} />
+                  <Text style={styles.electionMetaText}>
+                    {election.candidates?.length || 0} CANDIDATES
+                  </Text>
+                </View>
+                <View style={styles.electionMeta}>
+                  <Calendar size={12} color={CIVIC_TOKENS.inkMuted} />
+                  <Text style={styles.electionMetaText}>
+                    {election.type || 'SINGLE_CHOICE'}
+                  </Text>
+                </View>
+                <ChevronRight size={16} color={CIVIC_TOKENS.ink} />
+              </View>
+            </TouchableOpacity>
+          )}
+        />
+      )}
 
       {/* Bottom Nav */}
       <MobileBottomNav

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { electionApi } from '../../api/client';
+import { electionApi } from '../../api/elections';
+import { organizationApi } from '../../api/organizations';
 import { useAuth } from '../../context/AuthContext';
 import { useAllElections } from '../../hooks/useElections';
 
@@ -20,30 +21,40 @@ export const CreateElectionPreviewScreen = () => {
     if (!user) return;
     setLoading(true);
     try {
+      let orgId = electionData?.organizationId;
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+      if (!orgId || !uuidRegex.test(orgId)) {
+        const orgRes = await organizationApi.list(user);
+        if (orgRes.organizations && orgRes.organizations.length > 0) {
+          orgId = orgRes.organizations[0].id;
+        } else {
+          throw new Error('No valid organization found. Please register or join an organization first.');
+        }
+      }
+
       const payload = {
-        title: electionData.title,
-        description: electionData.description,
-        type: electionData.type,
-        startDate: electionData.startDate,
-        endDate: electionData.endDate,
-        organizationId: 'org-1', // Default mock org
-        candidates: [] // Empty initial candidates
+        title: electionData?.title || 'Untitled Election',
+        description: electionData?.description || '',
+        startDate: electionData?.startDate ? new Date(electionData.startDate).toISOString() : new Date().toISOString(),
+        endDate: electionData?.endDate ? new Date(electionData.endDate).toISOString() : new Date(Date.now() + 86400000 * 7).toISOString(),
+        organizationId: orgId,
+        candidates: electionData?.candidates || []
       };
 
       await electionApi.create(user, payload);
       refresh();
-      
+
       Alert.alert('Success', 'Election provisioned successfully.', [
-        { 
-          text: 'OK', 
+        {
+          text: 'OK',
           onPress: () => {
-            // Navigate back to Admin Dashboard
             navigation.navigate('ElectionAdminDashboard');
-          } 
+          }
         }
       ]);
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to provision election.');
+      Alert.alert('Error', error?.error || error?.message || 'Failed to provision election.');
       setLoading(false);
     }
   };
@@ -133,7 +144,7 @@ export const CreateElectionPreviewScreen = () => {
       </ScrollView>
 
       <View className="p-4 border-t border-outline-variant bg-surface">
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`py-4 rounded-xl flex-row items-center justify-center shadow-sm ${loading ? 'bg-surface-container-highest opacity-50' : 'bg-primary'}`}
           onPress={handleCreate}
           disabled={loading}

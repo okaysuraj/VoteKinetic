@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { WifiOff, RefreshCw, Lock, ShieldCheck, ArrowLeft, Send } from 'lucide-react';
+import { WifiOff, RefreshCw, Lock, ArrowLeft } from 'lucide-react';
 
 export const OfflineModeVoteQueue: React.FC = () => {
   const navigate = useNavigate();

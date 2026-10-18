@@ -1,6 +1,6 @@
 [build]
   base = "frontend"
-  command = "rm -rf ../package-lock.json package-lock.json ../node_modules node_modules && npm install && npm run build"
+  command = "npm ci && npm run build"
   publish = "dist"
 
 [[redirects]]

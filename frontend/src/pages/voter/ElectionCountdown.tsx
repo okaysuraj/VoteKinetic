@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { electionApi } from '../../api/client';
+import { electionApi } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Clock, Bell, ArrowLeft, ShieldCheck, Calendar, Lock } from 'lucide-react';
+import { Bell, ArrowLeft } from 'lucide-react';
 
 export const ElectionCountdown: React.FC = () => {
   const navigate = useNavigate();

@@ -7,7 +7,7 @@ export interface CivicCardProps {
   headerPrefix?: string;
   title?: string;
   headerRight?: React.ReactNode;
-  shadow?: 'none' | 'sm' | 'default' | 'lg';
+  shadow?: 'none' | 'sm' | 'default' | 'md' | 'lg';
   style?: ViewStyle;
 }
 
@@ -15,6 +15,7 @@ const SHADOW_CONFIG = {
   none: { shadowOffset: { width: 0, height: 0 }, elevation: 0 },
   sm: { shadowOffset: { width: 2, height: 2 }, elevation: 2 },
   default: { shadowOffset: { width: 3, height: 3 }, elevation: 4 },
+  md: { shadowOffset: { width: 3, height: 3 }, elevation: 4 },
   lg: { shadowOffset: { width: 5, height: 5 }, elevation: 6 },
 };
 

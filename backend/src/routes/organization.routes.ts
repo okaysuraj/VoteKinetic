@@ -1,3 +1,5 @@
+// Organization and Multi-Tenancy Management API routes.
+
 import { Router } from 'express';
 import { requireAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 import { requireRole } from '../middleware/rbac.middleware';
@@ -7,10 +9,12 @@ import { z } from 'zod';
 
 const router = Router();
 
-// Only SUPER_ADMIN can create organizations
+/** Enforces SUPER_ADMIN access level */
 const requireSuperAdmin = requireRole(['SUPER_ADMIN']);
+/** Enforces SUPER_ADMIN or ORG_ADMIN access level */
 const requireOrgAdminOrSuper = requireRole(['SUPER_ADMIN', 'ORG_ADMIN']);
 
+/** Validation schema for creating a new organization */
 const createOrgSchema = z.object({
   name: z.string().min(2),
   domain: z.string().optional(),
@@ -18,11 +22,12 @@ const createOrgSchema = z.object({
   currency: z.string().optional(),
 });
 
-// Create organization
+// POST /api/organizations (SuperAdmin only)
+// Creates a new tenant organization in the platform.
 router.post('/', requireAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const data = createOrgSchema.parse(req.body);
-    
+
     const org = await prisma.organization.create({
       data: {
         name: data.name,
@@ -39,10 +44,11 @@ router.post('/', requireAuth, requireSuperAdmin, async (req: AuthenticatedReques
   }
 });
 
-// List organizations (scoped by role)
+// GET /api/organizations (SuperAdmin, OrgAdmin)
+// Lists organizations. SuperAdmins receive all platform organizations;
 router.get('/', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
-    const user = req.dbUser as any; 
+    const user = req.dbUser as any;
     const isSuperAdmin = user?.roles?.some((r: any) => r.role.name === 'SUPER_ADMIN');
 
     let orgs;
@@ -58,7 +64,7 @@ router.get('/', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRe
       const orgIds = user?.roles
         ?.filter((r: any) => r.role.name === 'ORG_ADMIN' && r.organizationId)
         .map((r: any) => r.organizationId) || [];
-        
+
       orgs = await prisma.organization.findMany({
         where: { id: { in: orgIds } },
         include: {
@@ -75,7 +81,8 @@ router.get('/', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRe
   }
 });
 
-// Get single organization with stats
+// GET /api/organizations/:id (SuperAdmin, OrgAdmin)
+// Retrieves metadata, aggregate vote count, and recent elections for an organization.
 router.get('/:id', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
@@ -118,7 +125,7 @@ router.get('/:id', requireAuth, requireOrgAdminOrSuper, async (req: Authenticate
   }
 });
 
-// Update organization
+/** Validation schema for updating organization metadata */
 const updateOrgSchema = z.object({
   name: z.string().min(2).optional(),
   domain: z.string().optional(),
@@ -127,6 +134,8 @@ const updateOrgSchema = z.object({
   settings: z.record(z.any()).optional(),
 });
 
+// PATCH /api/organizations/:id (SuperAdmin, OrgAdmin)
+// Updates organization details, timezone, domain, or settings json.
 router.patch('/:id', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
@@ -146,7 +155,8 @@ router.patch('/:id', requireAuth, requireOrgAdminOrSuper, async (req: Authentica
 
 // ---- MEMBER MANAGEMENT ----
 
-// List members of an organization
+// GET /api/organizations/:id/members (SuperAdmin, OrgAdmin)
+// Lists all users enrolled in the specified organization and their roles.
 router.get('/:id/members', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
@@ -169,12 +179,14 @@ router.get('/:id/members', requireAuth, requireOrgAdminOrSuper, async (req: Auth
   }
 });
 
-// Add a member to an organization
+/** Validation schema for adding a member to an organization */
 const addMemberSchema = z.object({
   email: z.string().email(),
   roleName: z.string() // e.g. ORG_ADMIN, VOTER, AUDITOR, OBSERVER
 });
 
+// POST /api/organizations/:id/members (SuperAdmin, OrgAdmin)
+// Assigns a user to an organization with a specific role.
 router.post('/:id/members', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
@@ -215,11 +227,13 @@ router.post('/:id/members', requireAuth, requireOrgAdminOrSuper, async (req: Aut
   }
 });
 
-// Update a member's role
+/** Validation schema for updating member role assignment */
 const updateMemberSchema = z.object({
   roleName: z.string().optional(),
 });
 
+// PATCH /api/organizations/:id/members/:memberId (SuperAdmin, OrgAdmin)
+// Updates an organization member's assigned role.
 router.patch('/:id/members/:memberId', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id, memberId } = req.params;
@@ -244,7 +258,8 @@ router.patch('/:id/members/:memberId', requireAuth, requireOrgAdminOrSuper, asyn
   }
 });
 
-// Remove a member from organization
+// DELETE /api/organizations/:id/members/:memberId (SuperAdmin, OrgAdmin)
+// Revokes a user's membership and associated role from an organization.
 router.delete('/:id/members/:memberId', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id, memberId } = req.params;

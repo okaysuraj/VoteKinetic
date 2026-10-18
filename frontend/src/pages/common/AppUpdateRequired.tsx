@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
@@ -9,7 +9,6 @@ import { StatusStamp } from '../../components/ui/StatusStamp';
 import { ShieldAlert, Download, RefreshCw, Cpu } from 'lucide-react';
 
 export const AppUpdateRequired: React.FC = () => {
-  const navigate = useNavigate();
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">

@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, CheckCircle2, Award, UserCheck, ShieldCheck, FileText } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Award } from 'lucide-react';
 
 export const CandidateProfilePreview: React.FC = () => {
   const navigate = useNavigate();

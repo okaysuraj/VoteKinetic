@@ -5,25 +5,14 @@ import { CivicFooter } from '../components/CivicFooter';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
 import { CivicCard } from '../components/ui/CivicCard';
 import { StatusStamp } from '../components/ui/StatusStamp';
-import { 
-  ShieldCheck, 
-  ArrowRight, 
-  Lock, 
-  FileCheck2, 
-  Cpu, 
-  CheckSquare, 
-  Square,
-  QrCode,
-  Activity,
-  Layers
-} from 'lucide-react';
+import { ShieldCheck, ArrowRight, Lock, FileCheck2, CheckSquare } from 'lucide-react';
 
 export const Welcome: React.FC = () => {
   const navigate = useNavigate();
   const [demoChoice, setDemoChoice] = useState<'A' | 'B'>('A');
 
   // Interactive mock cryptographic hash derived from choice
-  const demoHash = demoChoice === 'A' 
+  const demoHash = demoChoice === 'A'
     ? '0x8f4b238a9e01c94471db8204ea2f10b77c385a49826315263a1df58b29c988a1'
     : '0x3c99a0f12d8810e74b210874c7e63b0198de74812bc85023947ca6190e2417fd';
 
@@ -56,17 +45,17 @@ export const Welcome: React.FC = () => {
 
             {/* Primary Action Row */}
             <div className="flex flex-wrap items-center gap-4 w-full sm:w-auto">
-              <BrutalistButton 
-                variant="civic" 
-                size="lg" 
+              <BrutalistButton
+                variant="civic"
+                size="lg"
                 iconRight={<ArrowRight size={18} />}
                 onClick={() => navigate('/login')}
               >
                 ACCESS VOTER TERMINAL
               </BrutalistButton>
 
-              <BrutalistButton 
-                variant="secondary" 
+              <BrutalistButton
+                variant="secondary"
                 size="lg"
                 onClick={() => navigate('/register')}
               >
@@ -120,7 +109,7 @@ export const Welcome: React.FC = () => {
                   </p>
 
                   <div className="space-y-3">
-                    <div 
+                    <div
                       onClick={() => setDemoChoice('A')}
                       className={`p-4 border-2 transition-all cursor-pointer flex items-center justify-between ${
                         demoChoice === 'A'
@@ -137,7 +126,7 @@ export const Welcome: React.FC = () => {
                       <span className="font-mono text-xs text-ink-muted">[VOTE-A]</span>
                     </div>
 
-                    <div 
+                    <div
                       onClick={() => setDemoChoice('B')}
                       className={`p-4 border-2 transition-all cursor-pointer flex items-center justify-between ${
                         demoChoice === 'B'
@@ -221,8 +210,8 @@ export const Welcome: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <CivicCard 
-              headerPrefix="// PILLAR 01" 
+            <CivicCard
+              headerPrefix="// PILLAR 01"
               title="ZERO-KNOWLEDGE PRIVACY"
               className="h-full"
             >
@@ -237,8 +226,8 @@ export const Welcome: React.FC = () => {
               </p>
             </CivicCard>
 
-            <CivicCard 
-              headerPrefix="// PILLAR 02" 
+            <CivicCard
+              headerPrefix="// PILLAR 02"
               title="END-TO-END AUDIT"
               className="h-full"
             >
@@ -253,8 +242,8 @@ export const Welcome: React.FC = () => {
               </p>
             </CivicCard>
 
-            <CivicCard 
-              headerPrefix="// PILLAR 03" 
+            <CivicCard
+              headerPrefix="// PILLAR 03"
               title="CIVIC HARDWARE READY"
               className="h-full"
             >
@@ -281,16 +270,16 @@ export const Welcome: React.FC = () => {
               Log in with your accredited credentials or issued institution key to enter your active election polling station.
             </p>
             <div className="flex flex-wrap justify-center gap-4 pt-2">
-              <BrutalistButton 
-                variant="primary" 
+              <BrutalistButton
+                variant="primary"
                 size="lg"
                 onClick={() => navigate('/login')}
                 iconRight={<ArrowRight size={18} />}
               >
                 ENTER VOTING STATION
               </BrutalistButton>
-              <BrutalistButton 
-                variant="secondary" 
+              <BrutalistButton
+                variant="secondary"
                 size="lg"
                 onClick={() => navigate('/register')}
               >

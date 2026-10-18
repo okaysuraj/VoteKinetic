@@ -1,25 +1,14 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  Activity, 
-  Cpu, 
-  CheckCircle2, 
-  RefreshCw, 
-  ArrowLeft, 
-  Globe, 
-  Radio, 
-  ShieldCheck, 
-  Server,
-  Zap
-} from 'lucide-react';
+import { RefreshCw, ArrowLeft, Globe, Server } from 'lucide-react';
 
 export const PlatformSystemHealth: React.FC = () => {
-  const navigate = useNavigate();
+
   const [pinging, setPinging] = useState(false);
   const [lastProbe, setLastProbe] = useState('JUST NOW');
 
@@ -74,8 +63,8 @@ export const PlatformSystemHealth: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap gap-2.5 shrink-0">
-              <BrutalistButton 
-                variant="primary" 
+              <BrutalistButton
+                variant="primary"
                 size="md"
                 onClick={handlePingNodes}
                 disabled={pinging}

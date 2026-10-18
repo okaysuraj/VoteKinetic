@@ -1,28 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { electionApi } from '../../api/client';
+import { electionApi } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  Vote, 
-  Users, 
-  ShieldCheck, 
-  Plus, 
-  Activity, 
-  FileText, 
-  ExternalLink,
-  History,
-  Settings,
-  BarChart3,
-  Copy,
-  Archive,
-  ArrowRight
-} from 'lucide-react';
+import { Plus, ExternalLink } from 'lucide-react';
 
 export const ElectionAdminDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -40,41 +26,41 @@ export const ElectionAdminDashboard: React.FC = () => {
   }, [user]);
 
   const defaultElections = [
-    { 
-      id: 'REF-2026-01', 
-      name: '2026 Institutional General Assembly', 
-      status: 'ACTIVE', 
-      type: 'Direct Plurality', 
-      participation: 74, 
-      registeredVoters: 24500, 
-      ballotsCast: 18130 
+    {
+      id: 'REF-2026-01',
+      name: '2026 Institutional General Assembly',
+      status: 'ACTIVE',
+      type: 'Direct Plurality',
+      participation: 74,
+      registeredVoters: 24500,
+      ballotsCast: 18130
     },
-    { 
-      id: 'MUN-2026-05', 
-      name: 'Municipal Public Goods Referendum', 
-      status: 'ACTIVE', 
-      type: 'Civic Referendum', 
-      participation: 62, 
-      registeredVoters: 38200, 
-      ballotsCast: 23684 
+    {
+      id: 'MUN-2026-05',
+      name: 'Municipal Public Goods Referendum',
+      status: 'ACTIVE',
+      type: 'Civic Referendum',
+      participation: 62,
+      registeredVoters: 38200,
+      ballotsCast: 23684
     },
-    { 
-      id: 'FAC-2026-12', 
-      name: 'Faculty Executive Council Rotation', 
-      status: 'PENDING', 
-      type: 'Ranked Choice', 
-      participation: null, 
-      registeredVoters: 1200, 
-      ballotsCast: 0 
+    {
+      id: 'FAC-2026-12',
+      name: 'Faculty Executive Council Rotation',
+      status: 'PENDING',
+      type: 'Ranked Choice',
+      participation: null,
+      registeredVoters: 1200,
+      ballotsCast: 0
     },
-    { 
-      id: 'CON-2025-09', 
-      name: '2025 Constitutional Governance Accord', 
-      status: 'COMPLETED', 
-      type: 'Supermajority', 
-      participation: 89, 
-      registeredVoters: 15400, 
-      ballotsCast: 13706 
+    {
+      id: 'CON-2025-09',
+      name: '2025 Constitutional Governance Accord',
+      status: 'COMPLETED',
+      type: 'Supermajority',
+      participation: 89,
+      registeredVoters: 15400,
+      ballotsCast: 13706
     }
   ];
 
@@ -118,8 +104,8 @@ export const ElectionAdminDashboard: React.FC = () => {
                 </BrutalistButton>
               </Link>
               <Link to="/admin/create-election/step-1">
-                <BrutalistButton 
-                  variant="primary" 
+                <BrutalistButton
+                  variant="primary"
                   size="md"
                   iconLeft={<Plus size={16} />}
                 >
@@ -257,7 +243,7 @@ export const ElectionAdminDashboard: React.FC = () => {
                           {row.participation !== null ? (
                             <div className="flex items-center gap-2.5">
                               <div className="w-24 h-2.5 bg-canvas border border-ink overflow-hidden shrink-0">
-                                <div 
+                                <div
                                   className="h-full bg-ink"
                                   style={{ width: `${row.participation}%` }}
                                 />

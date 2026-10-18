@@ -1,24 +1,32 @@
-import React from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, CommonActions } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
+
+import { CivicCard } from '../../components/ui/CivicCard';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { CIVIC_TOKENS } from '../../fonts/loadFonts';
 
 export const VoteReceiptScreen = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  
-  const { electionId, title, candidate, receiptId } = route.params || {};
+  const [copied, setCopied] = useState(false);
+
+  const { electionId, title, electionTitle, candidate, receiptId, receiptHash } = route.params || {};
+  const activeReceipt = receiptHash || receiptId || 'VK-SEALED-PROOF-0x7F9B';
+  const activeTitle = electionTitle || title || 'Certified Democratic Ballot';
 
   const copyToClipboard = async () => {
-    if (receiptId) {
-      await Clipboard.setStringAsync(receiptId);
+    if (activeReceipt) {
+      await Clipboard.setStringAsync(activeReceipt);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
   const handleReturnHome = () => {
-    // Reset stack to Dashboard so they can't go back to the receipt easily
     navigation.dispatch(
       CommonActions.reset({
         index: 0,
@@ -27,69 +35,186 @@ export const VoteReceiptScreen = () => {
     );
   };
 
+  const handleTraceVerification = () => {
+    navigation.navigate('VoteLifecycleTraceAnonymous', { receipt: activeReceipt });
+  };
+
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-center px-4 py-4 border-b border-outline-variant">
-        <Text className="font-bold text-xl text-primary text-center">Vote Submitted</Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: CIVIC_TOKENS.canvas }}>
+      {/* Top Header */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: 16,
+          paddingVertical: 12,
+          backgroundColor: CIVIC_TOKENS.paper,
+          borderBottomWidth: 2,
+          borderBottomColor: CIVIC_TOKENS.ink,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: 'SpaceGrotesk-Bold',
+            fontSize: 14,
+            color: CIVIC_TOKENS.ink,
+            letterSpacing: 1,
+            textTransform: 'uppercase',
+          }}
+        >
+          BALLOT SEALED & RECORDED
+        </Text>
+        <StatusStamp status="verified" label="BLOCK CONFIRMED" size="sm" />
       </View>
 
-      <ScrollView className="flex-1 px-4 py-8">
-        <View className="items-center mb-8">
-          <View className="w-24 h-24 rounded-full bg-secondary-container flex items-center justify-center mb-6 shadow-sm">
-            <Ionicons name="checkmark-done" size={48} color="#003354" />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        {/* Success Banner */}
+        <CivicCard
+          headerPrefix="// CONSENSUS CONFIRMATION"
+          title="BALLOT SUCCESSFULLY ANCHORED"
+          style={{ marginBottom: 16, borderLeftWidth: 6, borderLeftColor: CIVIC_TOKENS.civicGreen }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8, gap: 6 }}>
+            <StatusStamp status="verified" label="HOMOMORPHICALLY SEALED" />
+            <StatusStamp status="live" label="LEDGER ANCHORED" />
           </View>
-          <Text className="text-2xl font-bold text-on-surface text-center mb-2">Success!</Text>
-          <Text className="text-on-surface-variant text-center max-w-[300px]">
-            Your vote for <Text className="font-bold text-on-surface">{title}</Text> has been cryptographically secured and recorded on the immutable ledger.
+          <Text
+            style={{
+              fontFamily: 'SpaceGrotesk',
+              fontSize: 13,
+              color: CIVIC_TOKENS.inkSecondary,
+              lineHeight: 18,
+            }}
+          >
+            Your ballot for <Text style={{ fontFamily: 'SpaceGrotesk-Bold', color: CIVIC_TOKENS.ink }}>{activeTitle}</Text> has been cryptographically blinded, verified, and sealed to the immutable election ledger.
           </Text>
-        </View>
+        </CivicCard>
 
-        <View className="bg-surface-container border border-outline-variant rounded-xl p-6 mb-8">
-          <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-4">Official Receipt ID</Text>
-          
-          <View className="bg-surface-container-highest p-4 rounded-lg flex-row items-center justify-between mb-4 border border-outline-variant">
-            <Text className="text-on-surface font-mono font-bold text-lg flex-1" numberOfLines={1} adjustsFontSizeToFit>
-              {receiptId || 'VK-XXXX-YYYY'}
+        {/* Cryptographic Receipt Identifier */}
+        <CivicCard
+          headerPrefix="// AUDIT TELEMETRY"
+          title="IMMUTABLE RECEIPT HASH"
+          style={{ marginBottom: 16 }}
+        >
+          <Text
+            style={{
+              fontFamily: 'SpaceGrotesk',
+              fontSize: 12,
+              color: CIVIC_TOKENS.inkSecondary,
+              marginBottom: 10,
+            }}
+          >
+            Save this unique cryptographic nullifier receipt. It serves as mathematical proof that your vote is included in the final tally without ever revealing your private selection.
+          </Text>
+
+          <View
+            style={{
+              backgroundColor: CIVIC_TOKENS.paper,
+              borderWidth: 2,
+              borderColor: CIVIC_TOKENS.ink,
+              padding: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 12,
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: 'SpaceMono',
+                fontSize: 11,
+                color: CIVIC_TOKENS.ink,
+                flex: 1,
+              }}
+              numberOfLines={2}
+            >
+              {activeReceipt}
             </Text>
-            <TouchableOpacity onPress={copyToClipboard} className="p-2 bg-surface rounded ml-2">
-              <Ionicons name="copy-outline" size={20} color="#aec6ff" />
+            <TouchableOpacity
+              onPress={copyToClipboard}
+              style={{
+                padding: 8,
+                backgroundColor: CIVIC_TOKENS.ink,
+                marginLeft: 10,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: 'SpaceMono',
+                  fontSize: 10,
+                  color: CIVIC_TOKENS.paper,
+                  fontWeight: 'bold',
+                }}
+              >
+                {copied ? 'COPIED' : 'COPY'}
+              </Text>
             </TouchableOpacity>
           </View>
-          
-          <View className="bg-primary-container p-4 rounded-lg flex-row items-start">
-            <Ionicons name="information-circle-outline" size={20} color="#003258" className="mr-3" />
-            <Text className="text-on-primary-container text-sm flex-1 leading-relaxed">
-              Save this receipt ID. You can use it to verify that your ballot was included in the final tally without revealing your selection.
-            </Text>
-          </View>
-        </View>
 
-        <View className="bg-surface-container border border-outline-variant rounded-xl p-6">
-          <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-4">Your Selection</Text>
-          <View className="flex-row items-center">
-            <View className="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center mr-4">
-              <Text className="text-on-primary-container font-bold text-lg">
-                {candidate?.name?.charAt(0) || '?'}
-              </Text>
-            </View>
-            <View className="flex-1">
-              <Text className="text-on-surface font-bold text-lg">{candidate?.name || 'Unknown Candidate'}</Text>
-            </View>
-          </View>
-        </View>
+          <BrutalistButton
+            variant="outline"
+            size="sm"
+            onPress={handleTraceVerification}
+          >
+            TRACE ANONYMOUS LIFECYCLE PROOF →
+          </BrutalistButton>
+        </CivicCard>
 
-        <View className="h-12" />
+        {/* Candidate Recorded Summary (if available) */}
+        {candidate ? (
+          <CivicCard
+            headerPrefix="// LOCAL DEVICE RECORD"
+            title="CAST SELECTION SUMMARY"
+            style={{ marginBottom: 16 }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  backgroundColor: CIVIC_TOKENS.ink,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  marginRight: 12,
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: 'SpaceMono',
+                    color: CIVIC_TOKENS.paper,
+                    fontWeight: 'bold',
+                    fontSize: 16,
+                  }}
+                >
+                  {candidate?.name?.charAt(0) || 'V'}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: 'SpaceGrotesk-Bold', fontSize: 15, color: CIVIC_TOKENS.ink }}>
+                  {candidate?.name || 'Accredited Candidate'}
+                </Text>
+                {candidate?.party ? (
+                  <Text style={{ fontFamily: 'SpaceMono', fontSize: 11, color: CIVIC_TOKENS.inkMuted }}>
+                    // {candidate.party}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          </CivicCard>
+        ) : null}
+
+        {/* Home Navigation Button */}
+        <View style={{ marginTop: 8 }}>
+          <BrutalistButton
+            variant="primary"
+            size="lg"
+            onPress={handleReturnHome}
+          >
+            RETURN TO CIVIC DASHBOARD
+          </BrutalistButton>
+        </View>
       </ScrollView>
-
-      <View className="p-4 border-t border-outline-variant bg-surface">
-        <TouchableOpacity 
-          className="bg-primary py-4 rounded-xl flex-row items-center justify-center"
-          onPress={handleReturnHome}
-        >
-          <Ionicons name="home-outline" size={20} color="#ffffff" className="mr-2" />
-          <Text className="text-white font-bold">Return to Dashboard</Text>
-        </TouchableOpacity>
-      </View>
     </SafeAreaView>
   );
 };

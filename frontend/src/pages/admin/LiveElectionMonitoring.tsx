@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
-import { useNavigate, Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Activity, Play, Pause, BarChart3, ShieldCheck, CheckCircle2, Cpu } from 'lucide-react';
+import { ArrowLeft, Play, Pause, BarChart3, Cpu } from 'lucide-react';
 
 export const LiveElectionMonitoring: React.FC = () => {
-  const navigate = useNavigate();
+
   const { id } = useParams();
   const [isPaused, setIsPaused] = useState(false);
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
@@ -7,7 +7,7 @@ import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { BrutalistInput } from '../../components/ui/BrutalistInput';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ShieldCheck, CheckCircle2, Cpu, Hash, Layers, Key, ArrowRight, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, Cpu, ArrowLeft } from 'lucide-react';
 
 export const ResultVerificationInfo: React.FC = () => {
   const navigate = useNavigate();

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Platform } from 'react-native';
+import { useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 export const CreateElectionVotingTypeScreen = () => {
@@ -33,7 +33,7 @@ export const CreateElectionVotingTypeScreen = () => {
         <Text className="font-headline-lg text-primary text-2xl font-bold mb-2">Voting System</Text>
         <Text className="text-on-surface-variant mb-6">Select the mathematical model for determining the winner.</Text>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`p-4 rounded-xl border-2 mb-4 ${type === 'STANDARD' ? 'border-secondary bg-surface-container-high' : 'border-outline-variant bg-surface'}`}
           onPress={() => setType('STANDARD')}
         >
@@ -46,7 +46,7 @@ export const CreateElectionVotingTypeScreen = () => {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`p-4 rounded-xl border-2 mb-4 ${type === 'RANKED_CHOICE' ? 'border-secondary bg-surface-container-high' : 'border-outline-variant bg-surface'}`}
           onPress={() => setType('RANKED_CHOICE')}
         >
@@ -64,7 +64,7 @@ export const CreateElectionVotingTypeScreen = () => {
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`p-4 rounded-xl border-2 mb-4 opacity-60 ${type === 'APPROVAL' ? 'border-secondary bg-surface-container-high' : 'border-outline-variant bg-surface'}`}
           disabled
         >
@@ -83,7 +83,7 @@ export const CreateElectionVotingTypeScreen = () => {
       </ScrollView>
 
       <View className="p-4 border-t border-outline-variant bg-surface">
-        <TouchableOpacity 
+        <TouchableOpacity
           className="py-4 rounded-xl flex-row items-center justify-center shadow-sm bg-primary"
           onPress={handleNext}
         >

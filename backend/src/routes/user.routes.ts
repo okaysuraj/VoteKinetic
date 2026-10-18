@@ -1,3 +1,5 @@
+// Voter and User Account API routes.
+
 import { Router } from 'express';
 import { requireAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 import { prisma } from '../db/prisma';
@@ -5,7 +7,8 @@ import { z } from 'zod';
 
 const router = Router();
 
-// Get current user profile
+// GET /api/user/profile (Protected (Voter/Any authenticated user))
+// Retrieves current authenticated user's profile, assigned organizational roles, and preferences.
 router.get('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const user = await prisma.user.findUnique({
@@ -27,16 +30,18 @@ router.get('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
   }
 });
 
+/** Schema validating user profile update payload */
 const updateProfileSchema = z.object({
   displayName: z.string().optional(),
   preferences: z.record(z.any()).optional(),
 });
 
-// Update current user profile
+// PUT /api/user/profile (Protected)
+// Updates mutable profile attributes (display name and arbitrary preference flags).
 router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const data = updateProfileSchema.parse(req.body);
-    
+
     const user = await prisma.user.update({
       where: { firebaseUid: req.user!.uid },
       data: {
@@ -51,7 +56,8 @@ router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// Get active sessions — real data from UserSession table
+// GET /api/user/sessions (Protected)
+// Retrieves all active device sessions associated with the user.
 router.get('/sessions', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const user = await prisma.user.findUnique({ where: { firebaseUid: req.user!.uid } });
@@ -68,7 +74,8 @@ router.get('/sessions', requireAuth, async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// Revoke session — real deletion
+// DELETE /api/user/sessions/:id (Protected)
+// Revokes and terminates a specific device session owned by the authenticated user.
 router.delete('/sessions/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
@@ -92,7 +99,8 @@ router.delete('/sessions/:id', requireAuth, async (req: AuthenticatedRequest, re
   }
 });
 
-// Get user activity logs — real data from AuditLog table
+// GET /api/user/activity (Protected)
+// Fetches chronological immutable audit trail records triggered by the user.
 router.get('/activity', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const user = await prisma.user.findUnique({ where: { firebaseUid: req.user!.uid } });

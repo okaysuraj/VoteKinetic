@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, FlatList, ActivityIndicator } from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { API_URL } from '../../config/api';
@@ -66,10 +66,10 @@ export const VoterActivityLogsScreen = () => {
           renderItem={({ item }) => (
             <View className="flex-row items-start py-4 border-b border-outline-variant">
               <View className="w-10 h-10 rounded-full bg-surface-container items-center justify-center mr-4 mt-1">
-                <Ionicons 
-                  name={item.action === 'VOTE_CAST' ? 'checkmark-circle' : item.action === 'LOGIN' ? 'log-in' : 'document-text'} 
-                  size={20} 
-                  color="#44474e" 
+                <Ionicons
+                  name={item.action === 'VOTE_CAST' ? 'checkmark-circle' : item.action === 'LOGIN' ? 'log-in' : 'document-text'}
+                  size={20}
+                  color="#44474e"
                 />
               </View>
               <View className="flex-1">

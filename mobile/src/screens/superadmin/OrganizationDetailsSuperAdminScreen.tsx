@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { organizationApi } from '../../api/client';
+import { organizationApi } from '../../api/organizations';
 import { useAuth } from '../../context/AuthContext';
 
 export const OrganizationDetailsSuperAdminScreen = () => {
@@ -11,7 +11,7 @@ export const OrganizationDetailsSuperAdminScreen = () => {
   const route = useRoute<any>();
   const { orgId } = route.params || {};
   const { user } = useAuth();
-  
+
   const [orgData, setOrgData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -21,7 +21,7 @@ export const OrganizationDetailsSuperAdminScreen = () => {
       setLoading(false);
       return;
     }
-    
+
     const fetchOrg = async () => {
       try {
         const res = await organizationApi.getById(user, orgId);
@@ -90,7 +90,7 @@ export const OrganizationDetailsSuperAdminScreen = () => {
                 ********************************
               </Text>
             </View>
-            <TouchableOpacity 
+            <TouchableOpacity
               className="mt-2 flex-row items-center justify-center p-3 border border-outline-variant rounded-lg"
               onPress={() => setShowModal(true)}
             >
@@ -149,13 +149,13 @@ export const OrganizationDetailsSuperAdminScreen = () => {
               This action will invalidate all current API sessions for {orgData?.name}. This process is irreversible.
             </Text>
             <View className="gap-3">
-              <TouchableOpacity 
+              <TouchableOpacity
                 className="py-3 bg-primary rounded-lg items-center"
                 onPress={handleRotateKey}
               >
                 <Text className="text-on-primary font-bold">Rotate Keys Now</Text>
               </TouchableOpacity>
-              <TouchableOpacity 
+              <TouchableOpacity
                 className="py-3 border border-outline-variant rounded-lg items-center"
                 onPress={() => setShowModal(false)}
               >

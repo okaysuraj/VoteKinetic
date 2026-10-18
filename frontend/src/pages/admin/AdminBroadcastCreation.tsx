@@ -1,29 +1,43 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { broadcastApi } from '../../api/notifications';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Send, Radio, Users, History, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Send, Radio, Users, History, ShieldAlert } from 'lucide-react';
 
 export const AdminBroadcastCreation: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [recipientType, setRecipientType] = useState('All Accredited Electors');
   const [urgency, setUrgency] = useState<'standard' | 'high'>('standard');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleDispatch = (e: React.FormEvent) => {
+  const handleDispatch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subject.trim() || !body.trim()) return;
+    if (!subject.trim() || !body.trim() || !user) return;
     setIsSending(true);
-    setTimeout(() => {
-      setIsSending(false);
+    setError('');
+    try {
+      await broadcastApi.create(user, {
+        title: subject,
+        content: body,
+        type: urgency === 'high' ? 'ALERT' : 'ANNOUNCEMENT',
+        audience: recipientType,
+        channels: ['in-app', 'email']
+      });
       navigate('/admin/broadcasts');
-    }, 1000);
+    } catch (err: any) {
+      setError(err?.error || err?.message || 'Failed to dispatch broadcast notice.');
+      setIsSending(false);
+    }
   };
 
   return (

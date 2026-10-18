@@ -1,22 +1,18 @@
+// Cryptographic Vote Receipt and Audit Proof View.
+
 import React, { useState } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { CivicHeader } from '../components/CivicHeader';
 import { CivicFooter } from '../components/CivicFooter';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
 import { StatusStamp } from '../components/ui/StatusStamp';
-import { 
-  CheckCircle2, 
-  Printer, 
-  Copy, 
-  Check, 
-  ShieldCheck, 
-  ArrowRight, 
-  QrCode,
-  Lock,
-  ExternalLink
-} from 'lucide-react';
+import { Printer, Copy, Check, ArrowRight, QrCode } from 'lucide-react';
 
+/**
+ * VoteReceipt component displaying cryptographic proof of ballot inclusion.
+ */
 export const VoteReceipt: React.FC = () => {
+
   const navigate = useNavigate();
   const location = useLocation();
   const [copied, setCopied] = useState(false);

@@ -1,63 +1,25 @@
+// Civic Ballot Repository and Election Catalog View.
+
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useActiveElections } from '../hooks/useElections';
 import { CivicHeader } from '../components/CivicHeader';
 import { CivicFooter } from '../components/CivicFooter';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
 import { StatusStamp } from '../components/ui/StatusStamp';
-import { CivicCard } from '../components/ui/CivicCard';
-import { 
-  Vote, 
-  Clock, 
-  Calendar, 
-  ArrowRight, 
-  FileText, 
-  CheckCircle2, 
-  Filter
-} from 'lucide-react';
 
+import { Clock, ArrowRight } from 'lucide-react';
+
+/**
+ * ElectionsList component rendering the public and authenticated voter ballot docket.
+ */
 export const ElectionsList: React.FC = () => {
-  const navigate = useNavigate();
+
   const [filter, setFilter] = useState<'active' | 'upcoming' | 'past'>('active');
   const { elections, loading } = useActiveElections();
 
-  const defaultElections = [
-    { 
-      id: 'elec-01', 
-      title: '2026 Institutional General Assembly', 
-      status: 'ACTIVE', 
-      endDate: 'Nov 05, 2026 • 20:00 UTC', 
-      type: 'Direct Plurality',
-      description: 'Annual election for the governing board and institutional oversight council.' 
-    },
-    { 
-      id: 'elec-02', 
-      title: 'Municipal Public Goods Referendum', 
-      status: 'ACTIVE', 
-      endDate: 'Tomorrow • 18:00 UTC', 
-      type: 'Civic Referendum',
-      description: 'Capital expenditure allocation for municipal green energy infrastructure.'
-    },
-    { 
-      id: 'elec-03', 
-      title: 'Departmental Faculty Executive Committee', 
-      status: 'PENDING', 
-      endDate: 'Opens: Jan 12, 2027 • 09:00 UTC', 
-      type: 'Ranked Choice',
-      description: 'Academic committee leadership rotation election.'
-    },
-    { 
-      id: 'elec-04', 
-      title: '2025 Constitutional Amendment Tally', 
-      status: 'COMPLETED', 
-      endDate: 'Concluded: Nov 14, 2025', 
-      type: 'Supermajority Referendum',
-      description: 'Formal amendment approving zero-knowledge cryptographic voter protocols.'
-    },
-  ];
-
-  const displayElections = elections && elections.length > 0 ? elections : defaultElections;
+  const displayElections = elections || [];
 
   const filteredElections = displayElections.filter((e: any) => {
     if (filter === 'active') return e.status === 'ACTIVE' || e.status === 'LIVE';
@@ -188,9 +150,9 @@ export const ElectionsList: React.FC = () => {
 
                     {isActive && (
                       <Link to={`/voter/ballot/${election.id}`} className="w-full sm:w-auto">
-                        <BrutalistButton 
-                          variant="civic" 
-                          size="md" 
+                        <BrutalistButton
+                          variant="civic"
+                          size="md"
                           iconRight={<ArrowRight size={16} />}
                           className="w-full sm:w-auto"
                         >

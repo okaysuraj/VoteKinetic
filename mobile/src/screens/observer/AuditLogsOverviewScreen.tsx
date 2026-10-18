@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
-import { adminApi } from '../../api/client';
+import { adminApi } from '../../api/admin';
 import { useAuth } from '../../context/AuthContext';
 
 export const AuditLogsOverviewScreen = () => {
@@ -13,7 +13,7 @@ export const AuditLogsOverviewScreen = () => {
   const [logs, setLogs] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  
+
   const [selectedLog, setSelectedLog] = useState<any>(null);
 
   const fetchLogs = async () => {
@@ -70,8 +70,8 @@ export const AuditLogsOverviewScreen = () => {
             {logs.map((log, index) => {
               const info = getLogTypeInfo(log.action);
               return (
-                <View 
-                  key={log.id} 
+                <View
+                  key={log.id}
                   className={`p-4 flex-row items-center justify-between ${index !== logs.length - 1 ? 'border-b border-outline-variant' : ''}`}
                 >
                   <View className="flex-1">
@@ -89,7 +89,7 @@ export const AuditLogsOverviewScreen = () => {
                       {new Date(log.createdAt).toLocaleString()}
                     </Text>
                   </View>
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     className="ml-4"
                     onPress={() => setSelectedLog(log)}
                   >
@@ -100,7 +100,7 @@ export const AuditLogsOverviewScreen = () => {
             })}
           </View>
         )}
-        
+
         {!loading && logs.length > 0 && (
           <View className="mt-4 mb-10 flex-row items-center justify-between">
             <Text className="text-xs text-on-surface-variant">Showing {logs.length} of {total} entries</Text>
@@ -141,13 +141,13 @@ export const AuditLogsOverviewScreen = () => {
                 </Text>
               </View>
               <View className="flex-row gap-3 justify-end">
-                <TouchableOpacity 
+                <TouchableOpacity
                   className="px-6 py-3 rounded-full border border-outline"
                   onPress={() => setSelectedLog(null)}
                 >
                   <Text className="text-on-surface font-bold">Close</Text>
                 </TouchableOpacity>
-                <TouchableOpacity 
+                <TouchableOpacity
                   className="px-6 py-3 rounded-full bg-primary flex-row items-center"
                   onPress={() => setSelectedLog(null)}
                 >

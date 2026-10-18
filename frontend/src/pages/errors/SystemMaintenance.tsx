@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { RefreshCw, Wrench, ArrowLeft, ShieldCheck, Activity } from 'lucide-react';
+import { RefreshCw, Wrench, ArrowLeft } from 'lucide-react';
 
 export const SystemMaintenance: React.FC = () => {
   const navigate = useNavigate();

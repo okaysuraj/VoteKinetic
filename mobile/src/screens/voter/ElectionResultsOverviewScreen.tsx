@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { tallyApi } from '../../api/client';
+import { tallyApi } from '../../api/elections';
 import { useAuth } from '../../context/AuthContext';
 import { useElection } from '../../hooks/useElections';
 
@@ -12,7 +12,7 @@ export const ElectionResultsOverviewScreen = () => {
   const route = useRoute<any>();
   const { electionId } = route.params || {};
   const { user } = useAuth();
-  
+
   const { election, loading: electionLoading } = useElection(electionId);
   const [tally, setTally] = useState<any>(null);
   const [loading, setLoading] = useState(true);

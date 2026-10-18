@@ -1,13 +1,27 @@
+// Brutalist Form Input Component.
+
 import React from 'react';
 
+/**
+ * Props for BrutalistInput extending standard HTML input attributes.
+ */
 export interface BrutalistInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  /** Label text rendered above input */
   label?: string;
+  /** Explanatory helper caption rendered below input */
   helperText?: string;
+  /** Error message string triggering red error border and error message alert */
   error?: string;
+  /** Monospace badge pill rendered opposite the label (e.g. 'OPTIONAL' or 'ENCRYPTED') */
   badge?: string;
+  /** Right-aligned interior input icon (e.g. password toggle eye or verification check) */
   iconRight?: React.ReactNode;
 }
 
+/**
+ * ForwardRef input field wrapped in civic brutalist typography,
+ * high-contrast borders, and focus rings.
+ */
 export const BrutalistInput = React.forwardRef<HTMLInputElement, BrutalistInputProps>(({
   label,
   helperText,
@@ -19,6 +33,7 @@ export const BrutalistInput = React.forwardRef<HTMLInputElement, BrutalistInputP
   iconRight,
   ...props
 }, ref) => {
+
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
   return (

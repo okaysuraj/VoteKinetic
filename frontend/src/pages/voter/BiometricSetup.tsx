@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Fingerprint, ArrowRight, ShieldCheck, CheckCircle2, Lock } from 'lucide-react';
+import { Fingerprint, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 export const BiometricSetup: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -68,8 +68,8 @@ export const BiometricSetup: React.FC = () => {
                 {isSuccess ? "ENCLAVE KEY BONDED" : isEnabling ? "EXCHANGING HARDWARE KEYS..." : "TOUCH SENSOR TO BIND"}
               </span>
               <p className="font-mono text-xs text-ink-secondary">
-                {isSuccess 
-                  ? "DEVICE SIGNATURE CONFIRMED" 
+                {isSuccess
+                  ? "DEVICE SIGNATURE CONFIRMED"
                   : "RAW BIOMETRIC DATA NEVER LEAVES SECURE HARDWARE"}
               </p>
             </div>

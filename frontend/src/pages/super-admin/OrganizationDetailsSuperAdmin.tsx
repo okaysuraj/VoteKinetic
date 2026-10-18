@@ -1,26 +1,14 @@
 import React from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  Building2, 
-  CreditCard, 
-  Key, 
-  ArrowLeft, 
-  ShieldCheck, 
-  Cpu, 
-  Layers, 
-  ExternalLink,
-  Lock,
-  Calendar,
-  ChevronRight
-} from 'lucide-react';
+import { CreditCard, Key, ArrowLeft, Layers } from 'lucide-react';
 
 export const OrganizationDetailsSuperAdmin: React.FC = () => {
-  const navigate = useNavigate();
+
   const { id } = useParams<{ id: string }>();
 
   const org = {
@@ -195,7 +183,7 @@ export const OrganizationDetailsSuperAdmin: React.FC = () => {
 
           <div className="space-y-3">
             {elections.map((elec) => (
-              <div 
+              <div
                 key={elec.id}
                 className="bg-canvas border-2 border-ink p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >

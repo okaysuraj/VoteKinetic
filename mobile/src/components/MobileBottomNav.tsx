@@ -1,17 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  LayoutDashboard,
-  Vote,
-  ShieldCheck,
-  User,
-  Home,
-  Settings,
-  Users,
-  BarChart3,
-  Eye,
-} from 'lucide-react-native';
+import { LayoutDashboard, Vote, ShieldCheck, User, Home, Settings, Users, BarChart3, Eye } from 'lucide-react-native';
 import { CIVIC_TOKENS } from '../fonts/loadFonts';
 
 type NavRole = 'voter' | 'admin' | 'super-admin' | 'observer';

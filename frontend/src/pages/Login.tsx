@@ -1,3 +1,5 @@
+// Voter Identity Authentication and Login View.
+
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
@@ -7,14 +9,18 @@ import { BrutalistButton } from '../components/ui/BrutalistButton';
 import { BrutalistInput } from '../components/ui/BrutalistInput';
 import { CivicCard } from '../components/ui/CivicCard';
 import { StatusStamp } from '../components/ui/StatusStamp';
-import { Lock, ArrowRight, ShieldCheck, KeyRound, AlertTriangle } from 'lucide-react';
+import { ArrowRight, AlertTriangle } from 'lucide-react';
 
+/**
+ * Login component rendering the identity portal and role quick-fill presets.
+ */
 export const Login: React.FC = () => {
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -24,7 +30,7 @@ export const Login: React.FC = () => {
     setIsLoading(true);
     try {
       await login(email, password);
-      navigate('/dashboard'); 
+      navigate('/dashboard');
     } catch (err: any) {
       setError(err.message || 'Authentication failed. Please verify your credentials.');
     } finally {
@@ -80,8 +86,8 @@ export const Login: React.FC = () => {
                   <span className="font-mono text-xs uppercase tracking-wider text-ink font-bold">
                     Passphrase
                   </span>
-                  <Link 
-                    to="/forgot-password" 
+                  <Link
+                    to="/forgot-password"
                     className="font-mono text-[11px] text-civic-blue hover:underline uppercase"
                   >
                     Forgot Key?
@@ -150,8 +156,8 @@ export const Login: React.FC = () => {
           {/* Registration Redirect */}
           <div className="border-2 border-ink bg-paper p-4 text-center font-mono text-xs flex flex-col sm:flex-row items-center justify-between gap-2 shadow-brutal-sm">
             <span className="text-ink-secondary">Unregistered citizen or observer?</span>
-            <Link 
-              to="/register" 
+            <Link
+              to="/register"
               className="text-civic-blue font-bold uppercase tracking-wider hover:underline"
             >
               Start Voter Registration →

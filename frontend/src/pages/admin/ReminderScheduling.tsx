@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Bell, Clock, Plus, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 
 export const ReminderScheduling: React.FC = () => {
   const navigate = useNavigate();

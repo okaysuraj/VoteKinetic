@@ -1,6 +1,9 @@
+// Client-side Firebase SDK configuration and initialization.
+
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 
+/** Firebase project web credentials */
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'mock',
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -10,5 +13,7 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID
 };
 
+/** Initialized Firebase client App instance */
 export const app = initializeApp(firebaseConfig);
+/** Firebase Authentication client service instance */
 export const auth = getAuth(app);

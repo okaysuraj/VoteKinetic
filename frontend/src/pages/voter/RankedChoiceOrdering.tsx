@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowUp, ArrowDown, ArrowRight, ShieldCheck, ListOrdered, CheckCircle2 } from 'lucide-react';
+import { ArrowUp, ArrowDown, ArrowRight, ListOrdered } from 'lucide-react';
 
 export const RankedChoiceOrdering: React.FC = () => {
   const navigate = useNavigate();

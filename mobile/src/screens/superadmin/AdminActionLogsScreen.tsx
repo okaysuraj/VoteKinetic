@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import { useAuditLogs } from '../../hooks/useAdmin';
@@ -47,7 +47,7 @@ export const AdminActionLogsScreen = () => {
             <Text className="text-xl font-bold text-primary mb-1">System Audit Ledger</Text>
             <Text className="text-sm text-on-surface-variant">Immutable record of all administrative actions</Text>
           </View>
-          <TouchableOpacity 
+          <TouchableOpacity
             className="p-3 bg-surface-container rounded-xl border border-outline-variant"
             onPress={() => fetchLogs()}
           >
@@ -67,7 +67,7 @@ export const AdminActionLogsScreen = () => {
             const isExpanded = expandedLog === log.id;
             return (
               <View key={log.id} className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden mb-4 shadow-sm">
-                <TouchableOpacity 
+                <TouchableOpacity
                   className="p-4 flex-row items-center"
                   onPress={() => toggleLog(log.id)}
                 >
@@ -86,10 +86,10 @@ export const AdminActionLogsScreen = () => {
                       {new Date(log.createdAt).toLocaleTimeString()}
                     </Text>
                   </View>
-                  <Ionicons 
-                    name={isExpanded ? "chevron-up" : "chevron-down"} 
-                    size={20} 
-                    color="#8e918f" 
+                  <Ionicons
+                    name={isExpanded ? "chevron-up" : "chevron-down"}
+                    size={20}
+                    color="#8e918f"
                     className="ml-3"
                   />
                 </TouchableOpacity>
@@ -115,7 +115,7 @@ export const AdminActionLogsScreen = () => {
             );
           })
         )}
-        
+
         {!loading && logs.length > 0 && (
           <View className="mt-4 mb-10 flex-row items-center justify-between border-t border-outline-variant pt-4">
             <Text className="text-xs text-on-surface-variant">Showing {logs.length} of {total} entries</Text>

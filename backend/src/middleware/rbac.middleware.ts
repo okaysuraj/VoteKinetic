@@ -1,7 +1,19 @@
+// Role-Based Access Control (RBAC) middleware for VoteKinetic API.
+
 import { Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from './auth.middleware';
 import { prisma } from '../db/prisma';
 
+/**
+ * Higher-order middleware factory that checks if the authenticated user
+ * holds at least one role matching `allowedRoles`.
+ *
+ * @param allowedRoles - Array of role strings authorized to access the route (e.g. ['SuperAdmin', 'ElectionAdmin'])
+ * @returns Express route middleware handler
+ *
+ * @example
+ * router.post('/create', requireAuth, requireRole(['ElectionAdmin', 'SuperAdmin']), createElectionHandler);
+ */
 export const requireRole = (allowedRoles: string[]) => {
   return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
@@ -9,7 +21,7 @@ export const requireRole = (allowedRoles: string[]) => {
         return res.status(401).json({ error: 'Unauthorized' });
       }
 
-      // Find user and their roles
+      // Find user and their associated roles via relational join
       const user = await prisma.user.findUnique({
         where: { firebaseUid: req.user.uid },
         include: {
@@ -24,7 +36,7 @@ export const requireRole = (allowedRoles: string[]) => {
       }
 
       const userRoles = user.roles.map(ur => ur.role.name);
-      
+
       const hasPermission = userRoles.some(role => allowedRoles.includes(role));
 
       if (!hasPermission) {

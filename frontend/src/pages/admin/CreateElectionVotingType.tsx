@@ -5,7 +5,7 @@ import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
+
 import { ArrowRight, ArrowLeft, Check, Vote, ListOrdered, CheckSquare2, FileCheck, X } from 'lucide-react';
 
 export const CreateElectionVotingType: React.FC = () => {

@@ -1,19 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { tallyApi, electionApi } from '../../api/client';
+import { tallyApi, electionApi } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
+
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Download, BarChart2, CheckCircle2, ShieldCheck, Trophy, Layers } from 'lucide-react';
+import { ArrowLeft, Download, ShieldCheck, Layers } from 'lucide-react';
 
 export const ElectionResultsOverview: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [election, setElection] = useState<any>(null);

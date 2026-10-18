@@ -1,25 +1,15 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  Eye, 
-  ShieldCheck, 
-  Key, 
-  FileCheck2, 
-  Activity, 
-  CheckCircle2, 
-  Cpu, 
-  Layers,
-  ArrowRight
-} from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 
 export const ObserverAuditView: React.FC = () => {
-  const navigate = useNavigate();
+
   const [attestationSigned, setAttestationSigned] = useState(false);
 
   const handleSignAttestation = () => {

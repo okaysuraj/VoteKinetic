@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, SafeAreaView, ScrollView, ActivityIndicator, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAuth } from '../../context/AuthContext';
-import { tallyApi } from '../../api/client';
+import { tallyApi } from '../../api/elections';
 
 export const ResultExportScreen = ({ route, navigation }: any) => {
   const { electionId } = route.params || {};
@@ -48,7 +48,7 @@ export const ResultExportScreen = ({ route, navigation }: any) => {
 
         <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-3">Select Format</Text>
         <View className="bg-surface-container border border-outline-variant rounded-xl overflow-hidden mb-8">
-          <TouchableOpacity 
+          <TouchableOpacity
             className={`flex-row justify-between items-center p-4 border-b border-outline-variant ${format === 'PDF' ? 'bg-surface-container-high' : ''}`}
             onPress={() => setFormat('PDF')}
           >
@@ -58,8 +58,8 @@ export const ResultExportScreen = ({ route, navigation }: any) => {
             </View>
             <Ionicons name={format === 'PDF' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'PDF' ? "#aec6ff" : "#8e918f"} />
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             className={`flex-row justify-between items-center p-4 border-b border-outline-variant ${format === 'CSV' ? 'bg-surface-container-high' : ''}`}
             onPress={() => setFormat('CSV')}
           >
@@ -69,8 +69,8 @@ export const ResultExportScreen = ({ route, navigation }: any) => {
             </View>
             <Ionicons name={format === 'CSV' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'CSV' ? "#aec6ff" : "#8e918f"} />
           </TouchableOpacity>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             className={`flex-row justify-between items-center p-4 ${format === 'JSON' ? 'bg-surface-container-high' : ''}`}
             onPress={() => setFormat('JSON')}
           >
@@ -82,7 +82,7 @@ export const ResultExportScreen = ({ route, navigation }: any) => {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className="bg-primary h-14 rounded-xl flex-row items-center justify-center shadow-sm mb-12"
           onPress={handleExport}
           disabled={generating}

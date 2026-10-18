@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { adminApi } from '../../api/client';
+import { adminApi } from '../../api/admin';
 import { useAuth } from '../../context/AuthContext';
 import { useElection } from '../../hooks/useElections';
 
@@ -12,7 +12,7 @@ export const ElectionStatusHistoryScreen = () => {
   const route = useRoute<any>();
   const { electionId } = route.params || {};
   const { user } = useAuth();
-  
+
   const { election, loading: electionLoading } = useElection(electionId);
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,10 +22,10 @@ export const ElectionStatusHistoryScreen = () => {
     const fetchLogs = async () => {
       try {
         const res = await adminApi.getAuditLogs(user, { limit: 100 });
-        // Client-side filter for now for prototype. 
+        // Client-side filter for now for prototype.
         // In real app, the API should accept entityId parameter.
-        const filtered = res.logs.filter((log: any) => 
-          log.entityId === electionId || 
+        const filtered = res.logs.filter((log: any) =>
+          log.entityId === electionId ||
           (log.details && log.details.electionId === electionId)
         );
         setLogs(filtered);
@@ -81,7 +81,7 @@ export const ElectionStatusHistoryScreen = () => {
         </View>
 
         <View className="ml-4 border-l-2 border-outline-variant pl-6 pb-10">
-          
+
           {/* Current Status Header */}
           <View className="relative mb-10">
             <View className="absolute -left-9 top-1 w-6 h-6 rounded-full bg-surface items-center justify-center border-2 border-secondary">
@@ -96,12 +96,12 @@ export const ElectionStatusHistoryScreen = () => {
             </View>
           </View>
 
-          {logs.map((log: any, index: number) => {
+          {logs.map((log: any, _index: number) => {
             const color = getStatusColor(log.action);
             const icon = getStatusIcon(log.action);
             return (
               <View key={log.id} className="relative mb-10">
-                <View 
+                <View
                   className="absolute -left-9 top-1 w-6 h-6 rounded-full items-center justify-center border-2 bg-surface"
                   style={{ borderColor: color }}
                 >

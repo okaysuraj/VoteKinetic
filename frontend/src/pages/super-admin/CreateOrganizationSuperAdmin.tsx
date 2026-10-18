@@ -3,19 +3,9 @@ import { useNavigate, Link } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
+
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  Building2, 
-  ShieldCheck, 
-  Key, 
-  ArrowLeft, 
-  CheckCircle2, 
-  Cpu, 
-  AlertTriangle,
-  Server,
-  FileCheck
-} from 'lucide-react';
+import { Building2, Key, ArrowLeft, Server, FileCheck } from 'lucide-react';
 
 export const CreateOrganizationSuperAdmin: React.FC = () => {
   const navigate = useNavigate();
@@ -97,8 +87,8 @@ export const CreateOrganizationSuperAdmin: React.FC = () => {
                 <label className="font-mono text-xs font-bold text-ink uppercase block">
                   Organization Legal Entity Name *
                 </label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -111,7 +101,7 @@ export const CreateOrganizationSuperAdmin: React.FC = () => {
                 <label className="font-mono text-xs font-bold text-ink uppercase block">
                   Governance Sector *
                 </label>
-                <select 
+                <select
                   value={sector}
                   onChange={(e) => setSector(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-sans text-xs focus:outline-none focus:ring-1 focus:ring-ink"
@@ -129,8 +119,8 @@ export const CreateOrganizationSuperAdmin: React.FC = () => {
                 <label className="font-mono text-xs font-bold text-ink uppercase block">
                   Authorized Officer Email *
                 </label>
-                <input 
-                  type="email" 
+                <input
+                  type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -158,12 +148,12 @@ export const CreateOrganizationSuperAdmin: React.FC = () => {
                   { tier: 'INSTITUTIONAL', nodes: '16 Nodes', rate: 'Dedicated Shard Partition' },
                   { tier: 'STANDARD', nodes: '8 Nodes', rate: 'Shared Quorum Pool' }
                 ].map((item) => (
-                  <div 
+                  <div
                     key={item.tier}
                     onClick={() => setTier(item.tier)}
                     className={`p-4 border-2 cursor-pointer transition-all ${
-                      tier === item.tier 
-                        ? 'border-ink bg-canvas shadow-brutal' 
+                      tier === item.tier
+                        ? 'border-ink bg-canvas shadow-brutal'
                         : 'border-ink/40 bg-paper hover:border-ink'
                     }`}
                   >
@@ -184,7 +174,7 @@ export const CreateOrganizationSuperAdmin: React.FC = () => {
                 <label className="font-mono text-xs font-bold text-ink uppercase block">
                   Dedicated Validator Nodes Allocation ({nodeCount} Nodes)
                 </label>
-                <input 
+                <input
                   type="range"
                   min="4"
                   max="64"
@@ -217,8 +207,8 @@ export const CreateOrganizationSuperAdmin: React.FC = () => {
                 <label className="font-mono text-xs font-bold text-ink uppercase block">
                   Administrator Ed25519 Public Key Digest *
                 </label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   required
                   value={rootKey}
                   onChange={(e) => setRootKey(e.target.value)}
@@ -237,9 +227,9 @@ export const CreateOrganizationSuperAdmin: React.FC = () => {
                 <span>NIST SP 800-53 / FIPS 140-3 Compliant Protocol</span>
               </div>
 
-              <BrutalistButton 
-                type="submit" 
-                variant="primary" 
+              <BrutalistButton
+                type="submit"
+                variant="primary"
                 size="lg"
                 disabled={submitting}
                 className="w-full sm:w-auto"

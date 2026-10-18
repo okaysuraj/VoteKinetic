@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { organizationApi } from '../../api/client';
+import { organizationApi } from '../../api/organizations';
 import { useAuth } from '../../context/AuthContext';
 
 export const OrganizationSettingsScreen = () => {
@@ -73,7 +73,7 @@ export const OrganizationSettingsScreen = () => {
 
       <ScrollView className="flex-1 px-4 py-6">
         <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-3">General Information</Text>
-        
+
         <View className="bg-surface-container border border-outline-variant rounded-xl p-4 mb-8">
           <Text className="text-on-surface text-sm font-bold mb-1">Organization Name</Text>
           <TextInput
@@ -82,7 +82,7 @@ export const OrganizationSettingsScreen = () => {
             onChangeText={setName}
             editable={!saving}
           />
-          
+
           <Text className="text-on-surface text-sm font-bold mb-1">Organization Type</Text>
           <TextInput
             className="border-b border-outline-variant py-2 mb-2 text-on-surface text-base"
@@ -92,7 +92,7 @@ export const OrganizationSettingsScreen = () => {
           />
         </View>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className="bg-primary h-14 rounded-xl flex-row items-center justify-center shadow-sm mb-6"
           onPress={handleSave}
           disabled={saving}
@@ -107,7 +107,7 @@ export const OrganizationSettingsScreen = () => {
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className="bg-error-container py-4 rounded-xl flex-row items-center justify-center shadow-sm mb-12 border border-error"
           onPress={() => Alert.alert('Confirm Deletion', 'Are you sure you want to delete this organization? This action is irreversible.', [
             { text: 'Cancel', style: 'cancel' },

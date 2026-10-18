@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Clock, ShieldCheck, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export const ElectionStatusHistory: React.FC = () => {
   const navigate = useNavigate();

@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowRight, ArrowLeft, ShieldCheck, Cpu, KeyRound, Lock, EyeOff, X } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Cpu, KeyRound, Lock, EyeOff, X } from 'lucide-react';
 
 export const CreateElectionSecuritySettings: React.FC = () => {
   const navigate = useNavigate();

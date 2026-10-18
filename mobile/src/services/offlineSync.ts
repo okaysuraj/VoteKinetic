@@ -1,66 +1,54 @@
+// Persist encrypted ballots offline and retry them when the dashboard requests a sync.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
-import { API_URL } from '../config/api';
+import { voteApi } from '../api/elections';
+import { ApiError } from '../api/request';
 
 const QUEUE_KEY = '@vote_queue';
 
+interface QueuedVote {
+  electionId: string;
+  encryptedPayload: string;
+  token: string;
+}
+
+async function readQueue(): Promise<QueuedVote[]> {
+  const stored = await AsyncStorage.getItem(QUEUE_KEY);
+  return stored ? JSON.parse(stored) : [];
+}
+
 export class OfflineSyncService {
-  /**
-   * Queues a vote if offline, or sends immediately if online.
-   */
   static async queueOrSendVote(electionId: string, encryptedPayload: string, token: string) {
-    const networkState = await Network.getNetworkStateAsync();
-    
-    if (networkState.isConnected && networkState.isInternetReachable) {
-      return await this.sendToServer({ electionId, encryptedPayload, token });
-    } else {
-      console.log('Device offline. Queuing vote for later sync.');
-      await this.addToQueue({ electionId, encryptedPayload, token });
-      return { status: 'queued', message: 'Vote will sync when online.' };
+    const network = await Network.getNetworkStateAsync();
+    if (network.isConnected && network.isInternetReachable) {
+      const result = await voteApi.submit(electionId, token, encryptedPayload);
+      return { status: 'sent' as const, ...result };
     }
-  }
 
-  private static async addToQueue(vote: any) {
-    const existing = await AsyncStorage.getItem(QUEUE_KEY);
-    const queue = existing ? JSON.parse(existing) : [];
-    queue.push(vote);
+    const queue = await readQueue();
+    queue.push({ electionId, encryptedPayload, token });
     await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+    return { status: 'queued' as const, message: 'Vote will sync when online.' };
   }
 
-  /**
-   * Called on app startup or network restoration
-   */
   static async syncQueue() {
-    const networkState = await Network.getNetworkStateAsync();
-    if (!networkState.isConnected) return;
+    const network = await Network.getNetworkStateAsync();
+    if (!network.isConnected) return;
 
-    const existing = await AsyncStorage.getItem(QUEUE_KEY);
-    if (!existing) return;
-
-    const queue = JSON.parse(existing);
+    const queue = await readQueue();
     if (queue.length === 0) return;
-
-    console.log(`Syncing ${queue.length} offline votes...`);
-    const remainingQueue = [];
+    const remaining: QueuedVote[] = [];
 
     for (const vote of queue) {
       try {
-        await this.sendToServer(vote);
-      } catch (err) {
-        remainingQueue.push(vote); // Keep in queue if sync fails
+        await voteApi.submit(vote.electionId, vote.token, vote.encryptedPayload);
+      } catch (error) {
+        // Expired tokens and closed elections cannot succeed on a later retry.
+        const rejected = error instanceof ApiError && [400, 403].includes(error.status);
+        if (!rejected) remaining.push(vote);
       }
     }
 
-    await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(remainingQueue));
-  }
-
-  private static async sendToServer(vote: any) {
-    const res = await fetch(`${API_URL}/vote/submit`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(vote)
-    });
-    if (!res.ok) throw new Error('Failed to send vote');
-    return res.json();
+    await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(remaining));
   }
 }

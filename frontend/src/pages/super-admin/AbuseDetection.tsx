@@ -1,35 +1,43 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/admin';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  ShieldAlert, 
-  ShieldCheck, 
-  ArrowLeft, 
-  AlertTriangle, 
-  Lock, 
-  Search, 
-  Radio, 
-  Zap,
-  Ban
-} from 'lucide-react';
+import { ShieldAlert, ArrowLeft, Search } from 'lucide-react';
 
 export const AbuseDetection: React.FC = () => {
-  const navigate = useNavigate();
+
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [shieldActive, setShieldActive] = useState(true);
+  const [events, setEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const events = [
-    { time: '14:02:11 UTC', type: 'Blinded Signature Replay Probe', geo: '192.168.1.104', severity: 'CRITICAL', action: 'BLOCKED', hash: '0x8f2a...390e' },
-    { time: '14:01:45 UTC', type: 'XSS Query Payload Sanitization', geo: '45.22.12.98', severity: 'HIGH', action: 'DROPPED', hash: '0x1c4d...88b1' },
-    { time: '13:59:02 UTC', type: 'Voter Registration Rate Limit Burst', geo: '103.2.1.22', severity: 'MEDIUM', action: 'THROTTLED', hash: '0x992b...fa32' },
-    { time: '13:45:19 UTC', type: 'SQL Injection in Docket Parameter', geo: '185.120.44.12', severity: 'CRITICAL', action: 'BLOCKED', hash: '0x334a...88e4' }
-  ];
+  useEffect(() => {
+    if (user) {
+      adminApi.getAbuseReports(user)
+        .then(res => {
+          const fetched = (res.reports || []).map((r: any) => ({
+            id: r.id,
+            time: r.createdAt ? new Date(r.createdAt).toLocaleTimeString() + ' UTC' : 'N/A',
+            type: r.reason || r.type || 'Anomalous Request Spike',
+            geo: r.ipAddress || r.source || '127.0.0.1',
+            severity: r.severity || 'MEDIUM',
+            action: r.status === 'RESOLVED' ? 'RESOLVED' : 'BLOCKED',
+            hash: r.id?.substring(0, 8) || '0x00...00'
+          }));
+          setEvents(fetched);
+        })
+        .catch(err => console.error('Failed to load abuse reports', err))
+        .finally(() => setLoading(false));
+    }
+  }, [user]);
 
-  const filteredEvents = events.filter(e => 
+  const filteredEvents = events.filter(e =>
     e.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
     e.geo.toLowerCase().includes(searchTerm.toLowerCase()) ||
     e.action.toLowerCase().includes(searchTerm.toLowerCase())
@@ -70,8 +78,8 @@ export const AbuseDetection: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap gap-2.5 shrink-0">
-              <BrutalistButton 
-                variant={shieldActive ? "primary" : "secondary"} 
+              <BrutalistButton
+                variant={shieldActive ? "primary" : "secondary"}
                 size="md"
                 onClick={() => setShieldActive(!shieldActive)}
               >
@@ -158,7 +166,7 @@ export const AbuseDetection: React.FC = () => {
 
             <div className="relative w-full sm:w-64">
               <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
-              <input 
+              <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -193,10 +201,10 @@ export const AbuseDetection: React.FC = () => {
                     </td>
                     <td className="p-3">
                       <span className={`px-2 py-0.5 font-bold text-[10px] ${
-                        evt.severity === 'CRITICAL' 
-                          ? 'bg-rose-100 text-rose-800' 
-                          : evt.severity === 'HIGH' 
-                          ? 'bg-amber-100 text-amber-900' 
+                        evt.severity === 'CRITICAL'
+                          ? 'bg-rose-100 text-rose-800'
+                          : evt.severity === 'HIGH'
+                          ? 'bg-amber-100 text-amber-900'
                           : 'bg-canvas text-ink-muted border border-ink/30'
                       }`}>
                         {evt.severity}

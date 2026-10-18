@@ -1,8 +1,15 @@
+// Civic Institutional Footer Component.
+
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Lock, FileCode, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Lock } from 'lucide-react';
 
+/**
+ * Standard application footer displaying security compliance credentials,
+ * civic protocol links, and open audit ledger access.
+ */
 export const CivicFooter: React.FC = () => {
+
   return (
     <footer className="w-full bg-paper border-t-2 border-ink mt-auto no-print">
       {/* Verification Ledger Banner */}

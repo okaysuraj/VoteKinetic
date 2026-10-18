@@ -1,9 +1,13 @@
+// Responsive Mobile Bottom Tab Navigation Component.
+
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { LayoutDashboard, Vote, ShieldCheck, User, Home, Settings, Users, BarChart3, Eye } from 'lucide-react';
 
+/** Supported navigation role categories */
 type NavRole = 'voter' | 'admin' | 'super-admin' | 'observer';
 
+/** Tab item configuration descriptor */
 interface NavItem {
   icon: React.ReactNode;
   label: string;
@@ -11,6 +15,7 @@ interface NavItem {
   matchPaths?: string[];
 }
 
+/** Role-specific bottom tab destinations */
 const NAV_CONFIGS: Record<NavRole, NavItem[]> = {
   voter: [
     { icon: <LayoutDashboard size={18} />, label: 'Dashboard', path: '/dashboard', matchPaths: ['/dashboard', '/voter/dashboard'] },
@@ -38,11 +43,17 @@ const NAV_CONFIGS: Record<NavRole, NavItem[]> = {
   ],
 };
 
+/** Props for MobileBottomNav */
 interface MobileBottomNavProps {
+  /** Active role to render matching navigation tab bar */
   role: NavRole;
 }
 
+/**
+ * Fixed bottom bar providing single-tap navigation on mobile viewport sizes.
+ */
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ role }) => {
+
   const navigate = useNavigate();
   const location = useLocation();
 

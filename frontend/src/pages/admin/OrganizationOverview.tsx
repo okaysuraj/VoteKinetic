@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { organizationApi } from '../../api/client';
+import { organizationApi } from '../../api/organizations';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
+
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Building2, Users, Settings, Vote, ShieldCheck, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Users, Settings, Vote, ExternalLink } from 'lucide-react';
 
 export const OrganizationOverview: React.FC = () => {
-  const navigate = useNavigate();
+
   const { orgId } = useParams();
   const { user } = useAuth();
 

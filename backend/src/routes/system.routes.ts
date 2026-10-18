@@ -1,13 +1,17 @@
+// System Diagnostics, Feature Flags, and Health Telemetry API routes.
+
 import { Router } from 'express';
 import { requireAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 import { requireRole } from '../middleware/rbac.middleware';
 import { prisma } from '../db/prisma';
 
 const router = Router();
+/** Guard ensuring only SuperAdmin can inspect system telemetry and mutate feature flags */
 const requireSuperAdmin = requireRole(['SUPER_ADMIN']);
 
-// Feature Flags — real data from FeatureFlag table
-router.get('/feature-flags', requireAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
+// GET /api/system/feature-flags (SuperAdmin only)
+// Retrieves key-value boolean map and metadata list of all active feature flags.
+router.get('/feature-flags', requireAuth, requireSuperAdmin, async (_req: AuthenticatedRequest, res) => {
   try {
     const flags = await prisma.featureFlag.findMany({
       orderBy: { key: 'asc' }
@@ -23,6 +27,8 @@ router.get('/feature-flags', requireAuth, requireSuperAdmin, async (req: Authent
   }
 });
 
+// PUT /api/system/feature-flags (SuperAdmin only)
+// Upserts a feature flag toggle state and description.
 router.put('/feature-flags', requireAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const { key, enabled, description } = req.body;
@@ -43,8 +49,9 @@ router.put('/feature-flags', requireAuth, requireSuperAdmin, async (req: Authent
   }
 });
 
-// Billing/Usage API — placeholder until Stripe integration
-router.get('/billing', requireAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
+// GET /api/system/billing (SuperAdmin only)
+// Retrieves current tenant platform usage counters (active voters, estimated API calls).
+router.get('/billing', requireAuth, requireSuperAdmin, async (_req: AuthenticatedRequest, res) => {
   try {
     // Real metrics from the DB to give meaningful data
     const [totalUsers, totalVotes] = await Promise.all([
@@ -68,8 +75,9 @@ router.get('/billing', requireAuth, requireSuperAdmin, async (req: Authenticated
   }
 });
 
-// Blockchain Sync API — placeholder for future integration
-router.post('/blockchain/sync', requireAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
+// POST /api/system/blockchain/sync (SuperAdmin only)
+// Placeholder endpoint verifying distributed ledger synchronization status.
+router.post('/blockchain/sync', requireAuth, requireSuperAdmin, async (_req: AuthenticatedRequest, res) => {
   try {
     res.json({
       isPlaceholder: true,
@@ -82,8 +90,9 @@ router.post('/blockchain/sync', requireAuth, requireSuperAdmin, async (req: Auth
   }
 });
 
-// System Health — real checks
-router.get('/health', requireAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
+// GET /api/system/health (SuperAdmin only)
+// Deep system health probe testing live PostgreSQL connectivity, process uptime, and memory usage.
+router.get('/health', requireAuth, requireSuperAdmin, async (_req: AuthenticatedRequest, res) => {
   try {
     // Test DB connection
     let dbConnection = 'DISCONNECTED';

@@ -1,7 +1,7 @@
-import React from 'react';
+
 import { View, Text, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import * as Clipboard from 'expo-clipboard';
@@ -93,7 +93,7 @@ export const ProfileOverviewScreen = () => {
         </View>
 
         <View className="gap-3 mb-8">
-          <TouchableOpacity 
+          <TouchableOpacity
             className="w-full bg-primary py-3 rounded-lg flex-row items-center justify-center"
             onPress={() => navigation.navigate('SecuritySessionManagement')}
           >

@@ -1,3 +1,5 @@
+// Voter Registration and Accreditation View.
+
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
@@ -7,22 +9,26 @@ import { BrutalistButton } from '../components/ui/BrutalistButton';
 import { BrutalistInput } from '../components/ui/BrutalistInput';
 import { CivicCard } from '../components/ui/CivicCard';
 import { StatusStamp } from '../components/ui/StatusStamp';
-import { UserPlus, ArrowRight, Shield, AlertTriangle, CheckSquare, Square } from 'lucide-react';
+import { ArrowRight, AlertTriangle, CheckSquare, Square } from 'lucide-react';
 
+/**
+ * Register component handling voter credential onboarding and legal declaration attestation.
+ */
 export const Register: React.FC = () => {
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmId, setConfirmId] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const { register } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    
+
     if (!confirmId) {
       setError('You must confirm your legal electoral identity declaration before proceeding.');
       return;
@@ -92,7 +98,7 @@ export const Register: React.FC = () => {
               />
 
               {/* Legal Declaration */}
-              <div 
+              <div
                 onClick={() => setConfirmId(!confirmId)}
                 className={`p-3.5 border-2 transition-all cursor-pointer select-none flex items-start gap-3 ${
                   confirmId
@@ -134,8 +140,8 @@ export const Register: React.FC = () => {
           {/* Login Redirect */}
           <div className="border-2 border-ink bg-paper p-4 text-center font-mono text-xs flex flex-col sm:flex-row items-center justify-between gap-2 shadow-brutal-sm">
             <span className="text-ink-secondary">Already hold accredited credentials?</span>
-            <Link 
-              to="/login" 
+            <Link
+              to="/login"
               className="text-civic-blue font-bold uppercase tracking-wider hover:underline"
             >
               Access Voting Station →

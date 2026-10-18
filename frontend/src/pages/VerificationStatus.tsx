@@ -5,7 +5,7 @@ import { CivicFooter } from '../components/CivicFooter';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
 import { CivicCard } from '../components/ui/CivicCard';
 import { StatusStamp } from '../components/ui/StatusStamp';
-import { ShieldCheck, ArrowRight, CheckCircle2, Key, Hash, FileCheck, Lock } from 'lucide-react';
+import { ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 export const VerificationStatus: React.FC = () => {
   const navigate = useNavigate();

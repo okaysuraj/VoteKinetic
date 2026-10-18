@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { View, Text, Animated, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { CIVIC_TOKENS } from '../../fonts/loadFonts';
@@ -10,7 +10,26 @@ export const SplashScreen = () => {
   const taglineOpacity = useRef(new Animated.Value(0)).current;
   const taglineTranslateY = useRef(new Animated.Value(12)).current;
 
+  const dotPulse = useRef(new Animated.Value(0.3)).current;
+
   useEffect(() => {
+    // Dot pulse animation
+    const pulseAnim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(dotPulse, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.timing(dotPulse, {
+          toValue: 0.3,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    pulseAnim.start();
+
     // Entrance animation
     Animated.sequence([
       Animated.parallel([
@@ -42,13 +61,17 @@ export const SplashScreen = () => {
 
     // Navigate to Login after 2s
     const timer = setTimeout(() => {
+      pulseAnim.stop();
       navigation.reset({
         index: 0,
         routes: [{ name: 'Login' }],
       });
     }, 2000);
 
-    return () => clearTimeout(timer);
+    return () => {
+      pulseAnim.stop();
+      clearTimeout(timer);
+    };
   }, []);
 
   return (
@@ -62,8 +85,11 @@ export const SplashScreen = () => {
           },
         ]}
       >
-        <View style={styles.logoBlock}>
-          <Text style={styles.logoText}>VK</Text>
+        <View style={styles.logoWrapper}>
+          <View style={styles.logoShadow} />
+          <View style={styles.logoBlock}>
+            <Text style={styles.logoText}>VK</Text>
+          </View>
         </View>
       </Animated.View>
 
@@ -78,7 +104,7 @@ export const SplashScreen = () => {
       </Animated.View>
 
       <View style={styles.footer}>
-        <View style={styles.statusDot} />
+        <Animated.View style={[styles.statusDot, { opacity: dotPulse }]} />
         <Text style={styles.footerText}>INITIALIZING SECURE SESSION</Text>
       </View>
     </View>
@@ -95,21 +121,32 @@ const styles = StyleSheet.create({
   logoContainer: {
     marginBottom: 24,
   },
+  logoWrapper: {
+    width: 76,
+    height: 76,
+    position: 'relative',
+  },
+  logoShadow: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    width: 76,
+    height: 76,
+    backgroundColor: CIVIC_TOKENS.civicBlue,
+  },
   logoBlock: {
-    width: 72,
-    height: 72,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 76,
+    height: 76,
     backgroundColor: CIVIC_TOKENS.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: CIVIC_TOKENS.ink,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 4,
   },
   logoText: {
     fontFamily: 'SpaceGrotesk-Bold',
-    fontSize: 28,
+    fontSize: 32,
     color: CIVIC_TOKENS.paper,
     letterSpacing: -1,
   },
@@ -137,9 +174,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: CIVIC_TOKENS.civicGreen,
   },
   footerText: {

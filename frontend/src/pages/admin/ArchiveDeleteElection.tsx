@@ -5,8 +5,8 @@ import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Archive, Trash2, ShieldAlert, AlertTriangle, X } from 'lucide-react';
+
+import { ArrowLeft, Archive, Trash2, AlertTriangle, X } from 'lucide-react';
 
 export const ArchiveDeleteElection: React.FC = () => {
   const navigate = useNavigate();

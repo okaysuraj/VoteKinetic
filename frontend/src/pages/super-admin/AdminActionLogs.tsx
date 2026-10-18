@@ -1,23 +1,14 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
+
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  FileText, 
-  ShieldCheck, 
-  ArrowLeft, 
-  Search, 
-  UserCheck, 
-  Layers, 
-  AlertTriangle,
-  Cpu
-} from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 
 export const AdminActionLogs: React.FC = () => {
-  const navigate = useNavigate();
+
   const [searchTerm, setSearchTerm] = useState('');
 
   const actionLogs = [
@@ -59,7 +50,7 @@ export const AdminActionLogs: React.FC = () => {
     }
   ];
 
-  const filteredLogs = actionLogs.filter(log => 
+  const filteredLogs = actionLogs.filter(log =>
     log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
     log.adminName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     log.id.toLowerCase().includes(searchTerm.toLowerCase())
@@ -123,7 +114,7 @@ export const AdminActionLogs: React.FC = () => {
         <div className="bg-paper border-2 border-ink p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:w-96">
             <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
-            <input 
+            <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

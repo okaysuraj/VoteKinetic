@@ -1,25 +1,21 @@
+// Official Civic Ballot Selection View.
+
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { electionApi } from '../api/client';
+import { electionApi } from '../api/elections';
 import { CivicHeader } from '../components/CivicHeader';
 import { CivicFooter } from '../components/CivicFooter';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
-import { StatusStamp } from '../components/ui/StatusStamp';
-import { 
-  CheckSquare, 
-  Square, 
-  ArrowRight, 
-  ArrowLeft, 
-  ShieldAlert, 
-  Info, 
-  FileText, 
-  Check,
-  Building2
-} from 'lucide-react';
 
+import { ArrowRight, ArrowLeft, ShieldAlert, Check } from 'lucide-react';
+
+/**
+ * Ballot component rendering the official voter selection slate.
+ */
 export const Ballot: React.FC = () => {
+
   const navigate = useNavigate();
   const { id } = useParams();
   const { user } = useAuth();
@@ -38,46 +34,15 @@ export const Ballot: React.FC = () => {
     }
   }, [id, user]);
 
-  const defaultCandidates = [
-    {
-      id: 'c1',
-      name: 'Dr. Julian Thorne',
-      party: 'Constitutional Coalition',
-      manifesto: 'Decentralized civic governance, zero-knowledge voter privacy, and transparent municipal budget allocation.',
-      registrationNumber: 'REG-THORNE-01'
-    },
-    {
-      id: 'c2',
-      name: 'Helena Vane',
-      party: 'Public Digital Alliance',
-      manifesto: 'Civic infrastructure modernization, universal digital accreditation, and high-speed institutional consensus.',
-      registrationNumber: 'REG-VANE-02'
-    },
-    {
-      id: 'c3',
-      name: 'Marcus Sterling',
-      party: 'Institutional Integrity Front',
-      manifesto: 'Strict multi-party cryptographic audits, threshold key management, and biometric key safeguards.',
-      registrationNumber: 'REG-STERLING-03'
-    },
-    {
-      id: 'c4',
-      name: 'Aisha Okafor',
-      party: 'Democracy Tech Union',
-      manifesto: 'Open-source civic software, verifiable vote receipts, and community-led algorithmic governance.',
-      registrationNumber: 'REG-OKAFOR-04'
-    }
-  ];
-
-  const candidates = (election?.candidates && election.candidates.length > 0) ? election.candidates : defaultCandidates;
+  const candidates = election?.candidates || [];
 
   const handleContinue = () => {
-    if (selectedCandidate) {
-      navigate(`/voter/review/${id || 'election-1'}`, { 
-        state: { 
-          candidate: selectedCandidate, 
-          election: election || { title: '2026 Institutional General Assembly' } 
-        } 
+    if (selectedCandidate && id) {
+      navigate(`/voter/review/${id}`, {
+        state: {
+          candidate: selectedCandidate,
+          election: election
+        }
       });
     }
   };
@@ -138,57 +103,66 @@ export const Ballot: React.FC = () => {
 
           {/* Candidate Ballot Rows */}
           <div className="space-y-4">
-            {candidates.map((candidate: any, index: number) => {
-              const isSelected = selectedCandidate?.id === candidate.id;
-              return (
-                <div
-                  key={candidate.id || index}
-                  onClick={() => setSelectedCandidate(candidate)}
-                  className={`border-2 p-5 transition-all cursor-pointer select-none ${
-                    isSelected
-                      ? 'border-ink bg-zinc-100 shadow-brutal-sm -translate-x-0.5 -translate-y-0.5'
-                      : 'border-wire-hairline bg-paper hover:border-ink hover:bg-canvas'
-                  }`}
-                >
-                  <div className="flex items-start gap-4">
-                    {/* Mechanical Square Punch Checkbox */}
-                    <div 
-                      className={`w-7 h-7 border-2 border-ink flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
-                        isSelected ? 'bg-ink text-paper' : 'bg-paper'
-                      }`}
-                    >
-                      {isSelected && <Check size={18} strokeWidth={3} />}
-                    </div>
-
-                    <div className="flex-grow flex flex-col gap-1">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-display font-bold text-lg md:text-xl text-ink uppercase">
-                            {candidate.name}
-                          </span>
-                        </div>
-                        <span className="font-mono text-xs font-bold text-civic-blue uppercase">
-                          {candidate.party || 'Independent'}
-                        </span>
+            {candidates.length > 0 ? (
+              candidates.map((candidate: any, index: number) => {
+                const isSelected = selectedCandidate?.id === candidate.id;
+                return (
+                  <div
+                    key={candidate.id || index}
+                    onClick={() => setSelectedCandidate(candidate)}
+                    className={`border-2 p-5 transition-all cursor-pointer select-none ${
+                      isSelected
+                        ? 'border-ink bg-zinc-100 shadow-brutal-sm -translate-x-0.5 -translate-y-0.5'
+                        : 'border-wire-hairline bg-paper hover:border-ink hover:bg-canvas'
+                    }`}
+                  >
+                    <div className="flex items-start gap-4">
+                      {/* Mechanical Square Punch Checkbox */}
+                      <div
+                        className={`w-7 h-7 border-2 border-ink flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                          isSelected ? 'bg-ink text-paper' : 'bg-paper'
+                        }`}
+                      >
+                        {isSelected && <Check size={18} strokeWidth={3} />}
                       </div>
 
-                      {candidate.manifesto && (
-                        <p className="font-sans text-xs md:text-sm text-ink-secondary leading-relaxed mt-1">
-                          {candidate.manifesto}
-                        </p>
-                      )}
+                      <div className="flex-grow flex flex-col gap-1">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-display font-bold text-lg md:text-xl text-ink uppercase">
+                              {candidate.name}
+                            </span>
+                          </div>
+                          <span className="font-mono text-xs font-bold text-civic-blue uppercase">
+                            {candidate.party || 'Independent'}
+                          </span>
+                        </div>
 
-                      <div className="mt-2 pt-2 border-t border-wire-hairline/60 flex items-center justify-between font-mono text-[11px] text-ink-muted">
-                        <span>CANDIDATE SLATE ID: {candidate.registrationNumber || `SLATE-${index + 1}`}</span>
-                        {isSelected && (
-                          <span className="text-ink font-bold">[BALLOT MARKED]</span>
+                        {(candidate.bio || candidate.manifesto) && (
+                          <p className="font-sans text-xs md:text-sm text-ink-secondary leading-relaxed mt-1">
+                            {candidate.bio || candidate.manifesto}
+                          </p>
                         )}
+
+                        <div className="mt-2 pt-2 border-t border-wire-hairline/60 flex items-center justify-between font-mono text-[11px] text-ink-muted">
+                          <span>CANDIDATE SLATE ID: {candidate.registrationNumber || `SLATE-${index + 1}`}</span>
+                          {isSelected && (
+                            <span className="text-ink font-bold">[BALLOT MARKED]</span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            ) : (
+              <div className="p-8 border-2 border-ink bg-canvas text-center">
+                <p className="font-mono text-sm text-ink font-bold mb-1">NO CANDIDATES REGISTERED</p>
+                <p className="font-sans text-xs text-ink-secondary">
+                  No candidates have been registered for this election docket yet. Please check back later.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Bottom Security Solemn Notice */}

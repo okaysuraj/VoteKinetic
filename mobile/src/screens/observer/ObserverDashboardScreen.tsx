@@ -1,7 +1,7 @@
-import React from 'react';
+
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { useAdminDashboard } from '../../hooks/useAdmin';
 
@@ -38,7 +38,7 @@ export const ObserverDashboardScreen = () => {
         )}
 
         <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-4">System Overview</Text>
-        
+
         <View className="flex-row flex-wrap justify-between mb-6">
           <View className="w-[48%] bg-surface-container border border-outline-variant rounded-xl p-4 mb-4">
             <Text className="text-on-surface-variant text-xs mb-1">Active Nodes</Text>
@@ -62,11 +62,11 @@ export const ObserverDashboardScreen = () => {
         </View>
 
         <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-4">Observer Tools</Text>
-        
+
         <View className="space-y-4">
-          <TouchableOpacity 
+          <TouchableOpacity
             className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex-row items-center"
-            onPress={() => navigation.navigate('ObserverElectionList')}
+            onPress={() => navigation.navigate('ElectionsList')}
           >
             <View className="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center mr-4">
               <Ionicons name="list-outline" size={24} color="#003258" />
@@ -78,9 +78,9 @@ export const ObserverDashboardScreen = () => {
             <Ionicons name="chevron-forward" size={24} color="#aec6ff" />
           </TouchableOpacity>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex-row items-center"
-            onPress={() => navigation.navigate('ObserverAuditView')}
+            onPress={() => navigation.navigate('AuditLedger')}
           >
             <View className="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center mr-4">
               <Ionicons name="document-text-outline" size={24} color="#003258" />
@@ -92,9 +92,9 @@ export const ObserverDashboardScreen = () => {
             <Ionicons name="chevron-forward" size={24} color="#aec6ff" />
           </TouchableOpacity>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex-row items-center"
-            onPress={() => navigation.navigate('ResultIntegrityVerification')}
+            onPress={() => navigation.navigate('ResultVerificationInfo', { electionId: '' })}
           >
             <View className="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center mr-4">
               <Ionicons name="shield-checkmark-outline" size={24} color="#003354" />

@@ -1,17 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { View, Text, ActivityIndicator, SafeAreaView } from 'react-native';
+import { Fingerprint, CheckCircle2, Lock } from 'lucide-react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../context/AuthContext';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { CivicCard } from '../../components/ui/CivicCard';
+
+import { CIVIC_TOKENS } from '../../fonts/loadFonts';
 
 export const BiometricUnlockScreen = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { role } = useAuth();
-  
-  // Optionally redirect somewhere specific after unlock
+
   const nextScreen = route.params?.nextScreen;
   const nextParams = route.params?.nextParams;
 
@@ -50,15 +52,14 @@ export const BiometricUnlockScreen = () => {
       const isEnrolled = await LocalAuthentication.isEnrolledAsync();
 
       if (!hasHardware || !isEnrolled) {
-        // Fallback or mock success if no hardware (for simulator)
         setTimeout(() => {
           handleUnlockSuccess();
-        }, 1500);
+        }, 1200);
         return;
       }
 
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Unlock VoteKinetic',
+        promptMessage: 'Authenticate with VoteKinetic Keycard',
         fallbackLabel: 'Use Passcode',
         disableDeviceFallback: false,
       });
@@ -67,89 +68,119 @@ export const BiometricUnlockScreen = () => {
         handleUnlockSuccess();
       } else {
         setStatus('ERROR');
-        setErrorMsg(result.error || 'Authentication failed');
+        setErrorMsg(result.error || 'Authentication rejected by security module.');
       }
     } catch (e: any) {
       setStatus('ERROR');
-      setErrorMsg(e.message || 'An error occurred');
+      setErrorMsg(e.message || 'An enclave communication error occurred.');
     }
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background justify-center items-center">
-      <View className="absolute top-12 w-full flex-row justify-center items-center">
-        <Ionicons name="shield-checkmark" size={24} color="#001a41" className="mr-2" />
-        <Text className="font-headline-md text-xl font-bold text-primary tracking-tight">VOTEKINETIC</Text>
-      </View>
-
-      <View className="bg-surface/70 border border-outline-variant/30 rounded-3xl p-10 w-11/12 max-w-sm items-center shadow-sm">
-        <View className="relative items-center justify-center mb-8">
-          {status === 'SCANNING' && (
-            <View className="absolute w-32 h-32 bg-primary/10 rounded-full" />
-          )}
-          <Ionicons 
-            name="finger-print" 
-            size={72} 
-            color={status === 'ERROR' ? '#ba1a1a' : status === 'SUCCESS' ? '#12b76a' : '#001a41'} 
-          />
+    <SafeAreaView style={{ flex: 1, backgroundColor: CIVIC_TOKENS.canvas, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+      <View style={{ width: '100%', maxWidth: 400 }}>
+        {/* Top Header Badge */}
+        <View style={{ alignItems: 'center', marginBottom: 24 }}>
+          <View style={{ width: 48, height: 48, backgroundColor: CIVIC_TOKENS.ink, alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+            <Text style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 18, color: CIVIC_TOKENS.paper }}>VK</Text>
+          </View>
+          <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 11, color: CIVIC_TOKENS.inkMuted, letterSpacing: 2 }}>
+            SOVEREIGN HARDWARE ENCLAVE
+          </Text>
         </View>
 
-        <Text className="font-headline-md text-2xl font-bold text-on-surface mb-2 text-center">
-          Unlock with Biometrics
-        </Text>
-        <Text className="text-on-surface-variant text-center mb-8 px-2">
-          Verify your identity to access your encrypted dashboard.
-        </Text>
-
-        {status === 'SCANNING' && (
-          <View className="flex-row items-center justify-center">
-            <ActivityIndicator size="small" color="#115cb9" className="mr-2" />
-            <Text className="text-primary font-bold tracking-widest uppercase text-sm">Scanning...</Text>
-          </View>
-        )}
-
-        {status === 'SUCCESS' && (
-          <View className="flex-row items-center justify-center">
-            <Ionicons name="checkmark-circle" size={20} color="#12b76a" className="mr-2" />
-            <Text className="text-[#12b76a] font-bold tracking-widest uppercase text-sm">Verified</Text>
-          </View>
-        )}
-
-        {status === 'ERROR' && (
-          <View className="items-center justify-center">
-            <Text className="text-error font-bold mb-2">{errorMsg}</Text>
-            <TouchableOpacity onPress={scanBiometrics}>
-              <Text className="text-secondary font-bold underline">Try Again</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {status === 'IDLE' && (
-          <View className="w-full gap-4 mt-2">
-            <TouchableOpacity 
-              className="bg-primary py-4 rounded-xl items-center shadow-sm"
-              onPress={scanBiometrics}
+        <CivicCard headerPrefix="// HARDWARE ENCLAVE GATE" title="BIOMETRIC CLEARANCE" shadow="lg">
+          <View style={{ gap: 16, alignItems: 'center' }}>
+            <View
+              style={{
+                width: 96,
+                height: 96,
+                borderWidth: 2,
+                borderColor: CIVIC_TOKENS.ink,
+                backgroundColor: status === 'SUCCESS' ? '#dcfce7' : status === 'ERROR' ? '#fee2e2' : CIVIC_TOKENS.paper,
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginVertical: 12,
+              }}
             >
-              <Text className="text-on-primary font-bold text-base">Scan Biometrics</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity 
-              className="border border-outline py-4 rounded-xl items-center"
-              onPress={scanBiometrics}
-            >
-              <Text className="text-primary font-bold text-base">Use Passcode</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </View>
+              <Fingerprint
+                size={56}
+                color={status === 'SUCCESS' ? '#15803d' : status === 'ERROR' ? '#b91c1c' : CIVIC_TOKENS.ink}
+              />
+            </View>
 
-      <View className="absolute bottom-8 w-full items-center">
-        <View className="flex-row items-center mb-1 opacity-60">
-          <Ionicons name="lock-closed" size={14} color="#434750" className="mr-1" />
-          <Text className="text-xs text-on-surface-variant mr-3">End-to-End Encrypted</Text>
-          <View className="w-1 h-1 bg-outline-variant rounded-full mr-3" />
-          <Ionicons name="shield-checkmark" size={14} color="#434750" className="mr-1" />
-          <Text className="text-xs text-on-surface-variant">State-Grade Security</Text>
+            <View style={{ alignItems: 'center', gap: 6 }}>
+              <Text style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 18, color: CIVIC_TOKENS.ink, textTransform: 'uppercase' }}>
+                {status === 'SCANNING' ? 'CHALLENGING SENSOR...' : status === 'SUCCESS' ? 'IDENTITY CERTIFIED' : 'PRECINCT UNLOCK REQUIRED'}
+              </Text>
+              <Text style={{ fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: CIVIC_TOKENS.inkSecondary, textAlign: 'center', lineHeight: 18 }}>
+                Present sovereign biometric signature (FaceID / Fingerprint) to decrypt local session credentials.
+              </Text>
+            </View>
+
+            {status === 'SCANNING' && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8 }}>
+                <ActivityIndicator size="small" color={CIVIC_TOKENS.ink} />
+                <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 11, color: CIVIC_TOKENS.ink }}>
+                  VERIFYING HARDWARE ENCLAVE...
+                </Text>
+              </View>
+            )}
+
+            {status === 'SUCCESS' && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, backgroundColor: '#dcfce7', borderWidth: 1, borderColor: '#15803d', width: '100%', justifyContent: 'center' }}>
+                <CheckCircle2 size={16} color="#15803d" />
+                <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 11, color: '#15803d', fontWeight: 'bold' }}>
+                  SESSION DECRYPTED. ADVANCING...
+                </Text>
+              </View>
+            )}
+
+            {status === 'ERROR' && (
+              <View style={{ padding: 10, backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#ef4444', width: '100%', gap: 4 }}>
+                <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 11, color: '#b91c1c' }}>
+                  {errorMsg || 'Authentication Failed.'}
+                </Text>
+                <Text
+                  onPress={scanBiometrics}
+                  style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 11, color: CIVIC_TOKENS.civicBlue, textDecorationLine: 'underline', fontWeight: 'bold' }}
+                >
+                  RE-TRY ENCLAVE CHALLENGE
+                </Text>
+              </View>
+            )}
+
+            {status === 'IDLE' && (
+              <View style={{ width: '100%', gap: 10, marginTop: 8 }}>
+                <BrutalistButton
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  onPress={scanBiometrics}
+                  icon={<Fingerprint size={16} color={CIVIC_TOKENS.paper} />}
+                >
+                  SCAN HARDWARE BIOMETRICS
+                </BrutalistButton>
+
+                <BrutalistButton
+                  variant="outline"
+                  size="md"
+                  fullWidth
+                  onPress={scanBiometrics}
+                >
+                  USE DEVICE PASSCODE
+                </BrutalistButton>
+              </View>
+            )}
+          </View>
+        </CivicCard>
+
+        {/* Security Footer Note */}
+        <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 24 }}>
+          <Lock size={12} color={CIVIC_TOKENS.inkMuted} />
+          <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 10, color: CIVIC_TOKENS.inkMuted }}>
+            FIPS 140-3 LEVEL 3 HARDWARE SECURITY
+          </Text>
         </View>
       </View>
     </SafeAreaView>

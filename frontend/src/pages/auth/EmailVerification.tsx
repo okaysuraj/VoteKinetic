@@ -1,11 +1,11 @@
 import React, { useState, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { MailCheck, ArrowRight, ShieldCheck, RefreshCw, AlertTriangle } from 'lucide-react';
+import { ArrowRight, RefreshCw, AlertTriangle } from 'lucide-react';
 
 export const EmailVerification: React.FC = () => {
   const [code, setCode] = useState(['', '', '', '', '', '']);
@@ -26,7 +26,7 @@ export const EmailVerification: React.FC = () => {
     const newCode = [...code];
     newCode[index] = value ? value.slice(-1) : '';
     setCode(newCode);
-    
+
     if (value && index < 5) {
       inputRefs[index + 1].current?.focus();
     }

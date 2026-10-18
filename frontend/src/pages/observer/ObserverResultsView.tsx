@@ -1,25 +1,14 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  CheckCircle2, 
-  ShieldCheck, 
-  Download, 
-  ArrowLeft, 
-  Hash, 
-  FileCheck2, 
-  Layers, 
-  Cpu, 
-  Share2,
-  Lock
-} from 'lucide-react';
+import { Download, ArrowLeft, Hash, Layers } from 'lucide-react';
 
 export const ObserverResultsView: React.FC = () => {
-  const navigate = useNavigate();
+
   const [downloadSuccess, setDownloadSuccess] = useState(false);
 
   const election = {
@@ -34,19 +23,19 @@ export const ObserverResultsView: React.FC = () => {
   };
 
   const candidates = [
-    { 
-      name: 'Dr. Helena Vance', 
-      party: 'Infrastructure & Digital Rights Coalition', 
-      pct: '54.2%', 
-      votes: '760,200', 
+    {
+      name: 'Dr. Helena Vance',
+      party: 'Infrastructure & Digital Rights Coalition',
+      pct: '54.2%',
+      votes: '760,200',
       winner: true,
       proofHash: '0x7a81...b2f1'
     },
-    { 
-      name: 'Marcus Thorne', 
-      party: 'Liberty Front Alliance', 
-      pct: '45.8%', 
-      votes: '642,691', 
+    {
+      name: 'Marcus Thorne',
+      party: 'Liberty Front Alliance',
+      pct: '45.8%',
+      votes: '642,691',
       winner: false,
       proofHash: '0x3c99...e4d0'
     }
@@ -92,8 +81,8 @@ export const ObserverResultsView: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap gap-2.5 shrink-0">
-              <BrutalistButton 
-                variant="primary" 
+              <BrutalistButton
+                variant="primary"
                 size="md"
                 onClick={handleExportAuditManifest}
               >
@@ -141,7 +130,7 @@ export const ObserverResultsView: React.FC = () => {
           </div>
 
           {candidates.map((c, idx) => (
-            <div 
+            <div
               key={idx}
               className={`bg-paper border-2 p-6 transition-all ${
                 c.winner ? 'border-ink shadow-brutal ring-2 ring-emerald-600/30' : 'border-ink shadow-sm'
@@ -182,7 +171,7 @@ export const ObserverResultsView: React.FC = () => {
 
               {/* High-Contrast Vote Share Meter */}
               <div className="mt-4 w-full bg-canvas border border-ink h-3 overflow-hidden">
-                <div 
+                <div
                   className={`h-full transition-all duration-500 ${c.winner ? 'bg-ink' : 'bg-ink/50'}`}
                   style={{ width: c.pct }}
                 />

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 export const CreateElectionSecuritySettingsScreen = () => {
@@ -49,10 +49,10 @@ export const CreateElectionSecuritySettingsScreen = () => {
               Utilizes AES-256-GCM for the private key and RSA-OAEP for vote payloads. Mandatory for compliance.
             </Text>
           </View>
-          <Switch 
-            value={encryption} 
-            onValueChange={() => {}} 
-            disabled 
+          <Switch
+            value={encryption}
+            onValueChange={() => {}}
+            disabled
             trackColor={{ false: '#44474e', true: '#115cb9' }}
           />
         </View>
@@ -67,10 +67,10 @@ export const CreateElectionSecuritySettingsScreen = () => {
               Decouples voter identity from the cast ballot. Prevents any association between user profile and vote.
             </Text>
           </View>
-          <Switch 
-            value={anonymity} 
-            onValueChange={() => {}} 
-            disabled 
+          <Switch
+            value={anonymity}
+            onValueChange={() => {}}
+            disabled
             trackColor={{ false: '#44474e', true: '#115cb9' }}
           />
         </View>
@@ -85,10 +85,10 @@ export const CreateElectionSecuritySettingsScreen = () => {
               Records all significant election events to the central audit log for verification.
             </Text>
           </View>
-          <Switch 
-            value={audit} 
-            onValueChange={() => {}} 
-            disabled 
+          <Switch
+            value={audit}
+            onValueChange={() => {}}
+            disabled
             trackColor={{ false: '#44474e', true: '#115cb9' }}
           />
         </View>
@@ -101,7 +101,7 @@ export const CreateElectionSecuritySettingsScreen = () => {
       </ScrollView>
 
       <View className="p-4 border-t border-outline-variant bg-surface">
-        <TouchableOpacity 
+        <TouchableOpacity
           className="py-4 rounded-xl flex-row items-center justify-center shadow-sm bg-primary"
           onPress={handleNext}
         >

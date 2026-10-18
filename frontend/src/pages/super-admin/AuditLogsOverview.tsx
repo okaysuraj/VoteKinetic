@@ -1,27 +1,17 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
-import { adminApi } from '../../api/client';
+import { adminApi } from '../../api/admin';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  FileText, 
-  ShieldCheck, 
-  ArrowLeft, 
-  Search, 
-  Download, 
-  CheckCircle2, 
-  Key, 
-  Layers,
-  Database
-} from 'lucide-react';
+import { FileText, ArrowLeft, Search } from 'lucide-react';
 
 export const AuditLogsOverview: React.FC = () => {
-  const navigate = useNavigate();
+
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -40,7 +30,7 @@ export const AuditLogsOverview: React.FC = () => {
 
   const logs = logsData?.logs || defaultLogs;
 
-  const filteredLogs = logs.filter((log: any) => 
+  const filteredLogs = logs.filter((log: any) =>
     log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
     log.entityId.toLowerCase().includes(searchTerm.toLowerCase()) ||
     log.hash.toLowerCase().includes(searchTerm.toLowerCase())
@@ -156,7 +146,7 @@ export const AuditLogsOverview: React.FC = () => {
         <div className="bg-paper border-2 border-ink p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:w-96">
             <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
-            <input 
+            <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

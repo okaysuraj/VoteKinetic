@@ -6,18 +6,33 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { BrutalistInput } from '../../components/ui/BrutalistInput';
 import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowRight, ArrowLeft, Lock, FileText, X } from 'lucide-react';
+
+import { ArrowRight, Lock, X } from 'lucide-react';
 
 export const CreateElectionBasicInfo: React.FC = () => {
   const navigate = useNavigate();
   const [orgName] = useState('Global Democratic Initiative');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('votekinetic_wizard_draft') || '{}').title || '';
+    } catch {
+      return '';
+    }
+  });
+  const [description, setDescription] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('votekinetic_wizard_draft') || '{}').description || '';
+    } catch {
+      return '';
+    }
+  });
 
   const handleNext = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate('/admin/create-election/step-2');
+    const currentDraft = JSON.parse(sessionStorage.getItem('votekinetic_wizard_draft') || '{}');
+    const updated = { ...currentDraft, title, description };
+    sessionStorage.setItem('votekinetic_wizard_draft', JSON.stringify(updated));
+    navigate('/admin/create-election/step-2', { state: updated });
   };
 
   return (

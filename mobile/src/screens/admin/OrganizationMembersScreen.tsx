@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, FlatList, ActivityIndicator, Alert } from 'react-native';
+import { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { organizationApi } from '../../api/client';
+import { organizationApi } from '../../api/organizations';
 import { useAuth } from '../../context/AuthContext';
 
 export const OrganizationMembersScreen = () => {
@@ -17,7 +17,7 @@ export const OrganizationMembersScreen = () => {
 
   useEffect(() => {
     if (user && orgId) {
-      organizationApi.getMembers(user, orgId)
+      organizationApi.listMembers(user, orgId)
         .then((res: any) => setMembers(res.members || []))
         .catch((err: any) => {
           console.error(err);

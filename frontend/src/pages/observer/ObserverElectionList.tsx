@@ -3,20 +3,9 @@ import { useNavigate, Link } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
+
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  Eye, 
-  ShieldCheck, 
-  Search, 
-  SlidersHorizontal, 
-  ArrowUpRight, 
-  Cpu, 
-  CheckCircle2, 
-  Clock, 
-  FileCheck,
-  ChevronRight
-} from 'lucide-react';
+import { Eye, ShieldCheck, Search, FileCheck, ChevronRight } from 'lucide-react';
 
 export const ObserverElectionList: React.FC = () => {
   const navigate = useNavigate();
@@ -63,7 +52,7 @@ export const ObserverElectionList: React.FC = () => {
   ];
 
   const filteredElections = elections.filter(e => {
-    const matchesSearch = e.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    const matchesSearch = e.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           e.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           e.jurisdiction.toLowerCase().includes(searchTerm.toLowerCase());
     if (filterStatus === 'ALL') return matchesSearch;
@@ -128,7 +117,7 @@ export const ObserverElectionList: React.FC = () => {
         <div className="bg-paper border-2 border-ink p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
-            <input 
+            <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -143,8 +132,8 @@ export const ObserverElectionList: React.FC = () => {
                 key={status}
                 onClick={() => setFilterStatus(status)}
                 className={`px-3 py-1.5 font-mono text-xs uppercase border transition-colors ${
-                  filterStatus === status 
-                    ? 'bg-ink text-paper border-ink font-bold' 
+                  filterStatus === status
+                    ? 'bg-ink text-paper border-ink font-bold'
                     : 'bg-paper text-ink border-ink hover:bg-canvas'
                 }`}
               >
@@ -157,7 +146,7 @@ export const ObserverElectionList: React.FC = () => {
         {/* Election Audit Cards List */}
         <div className="space-y-4">
           {filteredElections.map((elec) => (
-            <div 
+            <div
               key={elec.id}
               onClick={() => navigate(`/observer/results`)}
               className="bg-paper border-2 border-ink p-6 hover:shadow-brutal transition-all cursor-pointer group flex flex-col md:flex-row md:items-center justify-between gap-6"

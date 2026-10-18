@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { CheckCircle2, Receipt, ArrowLeft, ShieldCheck, Lock } from 'lucide-react';
+import { CheckCircle2, Receipt, ArrowLeft, ShieldCheck } from 'lucide-react';
 
 export const AlreadyVoted: React.FC = () => {
   const navigate = useNavigate();

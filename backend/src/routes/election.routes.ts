@@ -1,14 +1,19 @@
+// Election Lifecycle and Ballot Configuration API routes.
+
 import { Router } from 'express';
 import { requireAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 import { requireRole } from '../middleware/rbac.middleware';
 import { prisma } from '../db/prisma';
 import { EncryptionService } from '../services/encryption.service';
 import { z } from 'zod';
+import candidateRoutes from './candidate.routes';
 
 const router = Router();
+/** Access guard requiring SuperAdmin or OrgAdmin privileges */
 const requireAdmin = requireRole(['SUPER_ADMIN', 'ORG_ADMIN']);
 
-// Get elections user is eligible for
+// GET /api/elections/my (Protected (Voter))
+// Retrieves elections in which the current authenticated voter is registered and eligible to vote.
 router.get('/my', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const user = await prisma.user.findUnique({ where: { firebaseUid: req.user!.uid } });
@@ -32,27 +37,9 @@ router.get('/my', requireAuth, async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// Update election status
-router.patch('/:id/status', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
-  try {
-    const { id } = req.params;
-    const { status } = req.body;
-    
-    if (!status) return res.status(400).json({ error: 'status is required' });
-
-    const election = await prisma.election.update({
-      where: { id },
-      data: { status }
-    });
-
-    res.json({ election });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to update status' });
-  }
-});
-
-// List active elections (Voter scoped)
-router.get('/', requireAuth, async (req: AuthenticatedRequest, res) => {
+// GET /api/elections (Protected)
+// Lists publicly discoverable elections currently in ACTIVE voting status.
+router.get('/', requireAuth, async (_req: AuthenticatedRequest, res) => {
   try {
     const elections = await prisma.election.findMany({
       where: { status: 'ACTIVE' },
@@ -74,8 +61,9 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// List ALL elections (Admin scoped)
-router.get('/all', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+// GET /api/elections/all (Admin only)
+// Comprehensive election inventory across all statuses including turnout counts.
+router.get('/all', requireAuth, requireAdmin, async (_req: AuthenticatedRequest, res) => {
   try {
     const elections = await prisma.election.findMany({
       include: {
@@ -91,11 +79,12 @@ router.get('/all', requireAuth, requireAdmin, async (req: AuthenticatedRequest, 
   }
 });
 
-// Get single election details
+// GET /api/elections/:id (Protected)
+// Retrieves detailed metadata, candidate roster, and caller's specific eligibility & voting status.
 router.get('/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
-    
+
     const election = await prisma.election.findUnique({
       where: { id },
       include: {
@@ -124,7 +113,7 @@ router.get('/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
       });
     }
 
-    res.json({ 
+    res.json({
       election,
       isEligible: !!userEligibility,
       hasVoted: userEligibility?.hasVoted || false
@@ -134,54 +123,74 @@ router.get('/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   }
 });
 
+/** Validation schema for creating a new election */
 const createElectionSchema = z.object({
-  organizationId: z.string().uuid(),
+  organizationId: z.string().optional(),
   title: z.string().min(3),
   description: z.string().optional(),
-  startDate: z.string().datetime(),
-  endDate: z.string().datetime(),
+  type: z.enum(['SINGLE_CHOICE', 'MULTI_CHOICE', 'RANKED']).optional().default('SINGLE_CHOICE'),
+  startDate: z.string(),
+  endDate: z.string(),
   candidates: z.array(z.object({
     name: z.string(),
     bio: z.string().optional()
-  }))
+  })).optional().default([])
 });
 
-// Create new election (Admin scoped)
+// POST /api/elections (Admin only)
+// Provisions a new election, generates RSA asymmetric keys, seals private key,
 router.post('/', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const data = createElectionSchema.parse(req.body);
-    
+
+    let orgId = data.organizationId;
+    if (!orgId) {
+      const firstOrg = await prisma.organization.findFirst();
+      if (!firstOrg) {
+        const createdOrg = await prisma.organization.create({
+          data: { name: 'Default Organization' }
+        });
+        orgId = createdOrg.id;
+      } else {
+        orgId = firstOrg.id;
+      }
+    }
+
     // Generate RSA key pair for this election
     const { publicKey, privateKey } = EncryptionService.generateKeyPair();
-    
+
     // Encrypt private key using local KMS equivalent
     const encryptedPrivateKey = EncryptionService.encryptPrivateKey(privateKey);
 
     const election = await prisma.election.create({
       data: {
-        organizationId: data.organizationId,
+        organizationId: orgId,
         title: data.title,
         description: data.description,
+        type: data.type,
         startDate: new Date(data.startDate),
         endDate: new Date(data.endDate),
         publicKey: publicKey,
         encryptedPrivateKey: encryptedPrivateKey,
-        candidates: {
-          create: data.candidates
-        }
+        ...(data.candidates && data.candidates.length > 0 && {
+          candidates: {
+            create: data.candidates
+          }
+        })
       },
       include: {
         candidates: true
       }
     });
-    
+
     res.json({ election });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
 });
 
-// Delete election
+// DELETE /api/elections/:id (Admin only)
+// Permanently deletes an election record and cascade-deletes associated candidates/votes.
 router.delete('/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
@@ -192,23 +201,26 @@ router.delete('/:id', requireAuth, requireAdmin, async (req: AuthenticatedReques
   }
 });
 
+/** Validation schema for updating mutable election fields */
 const updateElectionSchema = z.object({
   title: z.string().min(3).optional(),
   description: z.string().optional(),
-  startDate: z.string().datetime().optional(),
-  endDate: z.string().datetime().optional(),
+  type: z.enum(['SINGLE_CHOICE', 'MULTI_CHOICE', 'RANKED']).optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
 });
 
-// Update election details (Admin scoped)
+// PATCH /api/elections/:id (Admin only)
+// Modifies election metadata; prohibited if election is CLOSED or ARCHIVED.
 router.patch('/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const data = updateElectionSchema.parse(req.body);
-    
+
     const existing = await prisma.election.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Election not found' });
-    if (existing.status === 'ACTIVE' || existing.status === 'CLOSED' || existing.status === 'ARCHIVED') {
-       return res.status(403).json({ error: 'Cannot modify election details in this status' });
+    if (existing.status === 'CLOSED' || existing.status === 'ARCHIVED') {
+       return res.status(403).json({ error: 'Cannot modify election details in closed or archived status' });
     }
 
     const election = await prisma.election.update({
@@ -216,127 +228,47 @@ router.patch('/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest
       data: {
         ...(data.title && { title: data.title }),
         ...(data.description !== undefined && { description: data.description }),
+        ...(data.type && { type: data.type }),
         ...(data.startDate && { startDate: new Date(data.startDate) }),
         ...(data.endDate && { endDate: new Date(data.endDate) }),
       }
     });
-    
+
     res.json({ election });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
 });
 
-// Update election status (Admin scoped)
+/** Validation schema for transitioning election lifecycle status */
 const updateStatusSchema = z.object({
   status: z.enum(['DRAFT', 'SCHEDULED', 'ACTIVE', 'PAUSED', 'CLOSED', 'ARCHIVED'])
 });
 
+// PATCH /api/elections/:id/status (Admin only)
+// Updates election lifecycle stage (e.g. DRAFT to ACTIVE, ACTIVE to CLOSED).
 router.patch('/:id/status', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const { status } = updateStatusSchema.parse(req.body);
-    
+
     const election = await prisma.election.update({
       where: { id },
       data: { status }
     });
-    
+
     res.json({ election });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
 });
 
-// Create a candidate
-router.post('/:id/candidates', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
-  try {
-    const { id } = req.params;
-    const { name, bio, imageUrl, order } = req.body;
-    
-    const candidate = await prisma.candidate.create({
-      data: {
-        electionId: id,
-        name,
-        bio,
-        imageUrl,
-        order: order || 0
-      }
-    });
-
-    res.status(201).json(candidate);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to create candidate' });
-  }
-});
-
-// Update a candidate
-router.patch('/:id/candidates/:candidateId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
-  try {
-    const { id, candidateId } = req.params;
-    const { name, bio, imageUrl } = req.body;
-    
-    const candidate = await prisma.candidate.update({
-      where: { id: candidateId, electionId: id },
-      data: {
-        ...(name && { name }),
-        ...(bio !== undefined && { bio }),
-        ...(imageUrl && { imageUrl })
-      }
-    });
-
-    res.json(candidate);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to update candidate' });
-  }
-});
-
-// Delete a candidate
-router.delete('/:id/candidates/:candidateId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
-  try {
-    const { id, candidateId } = req.params;
-    
-    await prisma.candidate.delete({
-      where: { id: candidateId, electionId: id }
-    });
-
-    res.json({ success: true });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to delete candidate' });
-  }
-});
-
-// Reorder candidates
-router.post('/:id/candidates/reorder', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
-  try {
-    const { id } = req.params;
-    const { orders } = req.body; // Array of { id: string, order: number }
-
-    if (!Array.isArray(orders)) {
-      return res.status(400).json({ error: 'orders must be an array' });
-    }
-
-    // Update orders in a transaction
-    await prisma.$transaction(
-      orders.map((item) => 
-        prisma.candidate.update({
-          where: { id: item.id },
-          data: { order: item.order }
-        })
-      )
-    );
-
-    res.json({ success: true, message: 'Candidates reordered successfully' });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to reorder candidates' });
-  }
-});
-
-// Clone an election
+// POST /api/elections/:id/clone (Admin only)
+// Duplicates an election template, generating fresh RSA keys and copying candidates into a DRAFT.
 router.post('/:id/clone', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
-    
+
     const sourceElection = await prisma.election.findUnique({
       where: { id },
       include: { candidates: true }
@@ -377,5 +309,7 @@ router.post('/:id/clone', requireAuth, requireAdmin, async (req: AuthenticatedRe
     res.status(500).json({ error: 'Failed to clone election' });
   }
 });
+
+router.use(candidateRoutes);
 
 export default router;

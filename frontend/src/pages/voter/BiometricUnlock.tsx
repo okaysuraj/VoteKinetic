@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Fingerprint, CheckCircle2, ArrowRight, ShieldCheck, Key } from 'lucide-react';
+import { Fingerprint, CheckCircle2, ArrowRight } from 'lucide-react';
 
 export const BiometricUnlock: React.FC = () => {
   const navigate = useNavigate();

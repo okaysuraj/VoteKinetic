@@ -1,25 +1,48 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, UserPlus, Image, FileText, CheckCircle2, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, UserPlus, Image, FileText } from 'lucide-react';
 
 export const AddCandidate: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
   const [fullName, setFullName] = useState('');
   const [party, setParty] = useState('');
   const [position, setPosition] = useState('');
   const [bio, setBio] = useState('');
   const [imageUrl, setImageUrl] = useState('https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=400');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    navigate(id ? `/admin/elections/${id}/candidates` : '/admin/dashboard');
+    if (!user) return;
+    if (!id) {
+      setError('Please select an active election first.');
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    try {
+      await electionApi.addCandidate(user, id, {
+        name: fullName,
+        bio: `${party ? `[${party}] ` : ''}${bio}`,
+        imageUrl: imageUrl || undefined
+      });
+      navigate(`/admin/elections/${id}/candidates`);
+    } catch (err: any) {
+      setError(err?.error || err?.message || 'Failed to register candidate.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

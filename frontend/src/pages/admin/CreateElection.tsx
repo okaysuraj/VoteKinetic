@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { organizationApi, electionApi } from '../../api/client';
+import { organizationApi } from '../../api/organizations';
+import { electionApi } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
@@ -21,6 +22,7 @@ export const CreateElection: React.FC = () => {
     organizationId: '',
     title: '',
     description: '',
+    type: 'SINGLE_CHOICE',
     startDate: '',
     endDate: '',
   });
@@ -86,6 +88,7 @@ export const CreateElection: React.FC = () => {
         organizationId: formData.organizationId,
         title: formData.title,
         description: formData.description,
+        type: formData.type || 'SINGLE_CHOICE',
         startDate: new Date(formData.startDate).toISOString(),
         endDate: new Date(formData.endDate).toISOString(),
         candidates: validCandidates,
@@ -202,6 +205,21 @@ export const CreateElection: React.FC = () => {
                   placeholder="Statutory scope and purpose of this democratic balloting event..."
                   className="w-full bg-canvas border-2 border-ink p-2.5 font-sans text-xs text-ink focus:outline-none focus:bg-paper resize-none"
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs font-bold text-ink uppercase">
+                  Voting System / Balloting Type
+                </label>
+                <select
+                  value={formData.type}
+                  onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                  className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
+                >
+                  <option value="SINGLE_CHOICE">SINGLE CHOICE (Plurality)</option>
+                  <option value="MULTI_CHOICE">MULTI CHOICE (Approval / Multiple Picks)</option>
+                  <option value="RANKED">RANKED CHOICE (Instant Runoff Voting)</option>
+                </select>
               </div>
             </div>
 

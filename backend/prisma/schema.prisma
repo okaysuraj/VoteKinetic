@@ -105,28 +105,38 @@ model Eligibility {
   hasVoted    Boolean  @default(false)
 
   election    Election @relation(fields: [electionId], references: [id])
+  tokens      VotingToken[]
+
   @@unique([electionId, email])
+  @@index([email])
 }
 
 model VotingToken {
-  id          String   @id @default(uuid())
-  electionId  String
-  tokenHash   String   @unique // Hashed version of the token sent to the user
-  expiresAt   DateTime
-  isUsed      Boolean  @default(false)
-  usedAt      DateTime?
+  id            String   @id @default(uuid())
+  electionId    String
+  eligibilityId String?
+  tokenHash     String   @unique // Hashed version of the token sent to the user
+  expiresAt     DateTime
+  isUsed        Boolean  @default(false)
+  usedAt        DateTime?
 
-  election    Election @relation(fields: [electionId], references: [id])
+  election      Election @relation(fields: [electionId], references: [id])
+  eligibility   Eligibility? @relation(fields: [eligibilityId], references: [id], onDelete: SetNull)
+
+  @@index([tokenHash])
+  @@index([electionId, isUsed])
 }
 
 model EncryptedVote {
-  id          String   @id @default(uuid())
-  electionId  String
-  encryptedPayload String // The encrypted choice(s)
-  voteHash    String   @unique // Hash of the encrypted payload for integrity
-  submittedAt DateTime @default(now())
+  id               String   @id @default(uuid())
+  electionId       String
+  encryptedPayload String   // The encrypted choice(s)
+  voteHash         String   @unique // Hash of the encrypted payload for integrity
+  submittedAt      DateTime @default(now())
 
-  election    Election @relation(fields: [electionId], references: [id])
+  election         Election @relation(fields: [electionId], references: [id])
+
+  @@index([electionId, submittedAt])
 }
 
 model AuditLog {
@@ -140,6 +150,10 @@ model AuditLog {
   createdAt   DateTime @default(now())
 
   user        User?    @relation(fields: [userId], references: [id])
+
+  @@index([entityId, createdAt])
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model PlatformSettings {
@@ -207,6 +221,8 @@ model UserSession {
   createdAt   DateTime @default(now())
 
   user        User     @relation(fields: [userId], references: [id])
+
+  @@index([userId, lastActive])
 }
 
 model Broadcast {

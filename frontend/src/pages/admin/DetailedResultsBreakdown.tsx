@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { tallyApi } from '../../api/client';
+import { tallyApi } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Download, BarChart2, ShieldCheck, CheckCircle2 } from 'lucide-react';
+
+import { ArrowLeft, Download, BarChart2, ShieldCheck } from 'lucide-react';
 
 export const DetailedResultsBreakdown: React.FC = () => {
   const navigate = useNavigate();

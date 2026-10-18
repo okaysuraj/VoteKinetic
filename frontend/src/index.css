@@ -70,7 +70,7 @@
 /* Architectural Grid Textures */
 .bg-civic-grid {
   background-size: 32px 32px;
-  background-image: 
+  background-image:
     linear-gradient(to right, rgba(9, 9, 11, 0.05) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(9, 9, 11, 0.05) 1px, transparent 1px);
 }

@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Fingerprint, MapPin, ShieldCheck, CheckCircle2, ArrowRight, Lock, Key, RefreshCw } from 'lucide-react';
+import { Fingerprint, MapPin, CheckCircle2, ArrowRight, Lock, RefreshCw } from 'lucide-react';
 
 export const EligibilityStatus: React.FC = () => {
   const navigate = useNavigate();

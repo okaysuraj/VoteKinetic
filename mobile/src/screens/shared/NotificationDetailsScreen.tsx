@@ -1,31 +1,11 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-  TouchableOpacity,
-} from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  ShieldAlert,
-  BarChart3,
-  Vote,
-  Settings,
-  Info,
-  Clock,
-  CheckCircle2,
-  ChevronLeft,
-  Share2,
-  ExternalLink,
-  ShieldCheck,
-  AlertTriangle,
-} from 'lucide-react-native';
-import { RootStackParamList } from '../../../App';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ShieldAlert, BarChart3, Vote, Settings, Info, Clock, ChevronLeft, ShieldCheck, AlertTriangle } from 'lucide-react-native';
+import type { RootStackParamList } from '../../navigation/types';
 import { useAuth } from '../../context/AuthContext';
-import { notificationApi, NotificationItem } from '../../api/client';
+import { notificationApi, NotificationItem } from '../../api/notifications';
 import { MobileTopBar } from '../../components/MobileTopBar';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';

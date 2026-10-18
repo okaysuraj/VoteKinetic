@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { notificationApi, NotificationItem } from '../../api/client';
+import { notificationApi, NotificationItem } from '../../api/notifications';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Bell, ArrowLeft, Calendar, ShieldCheck, Vote } from 'lucide-react';
+import { ArrowLeft, Calendar, Vote } from 'lucide-react';
 
 export const NotificationDetails: React.FC = () => {
   const navigate = useNavigate();

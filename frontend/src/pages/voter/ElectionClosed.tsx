@@ -7,7 +7,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Lock, BarChart3, Receipt, ArrowLeft, ShieldCheck } from 'lucide-react';
+import { Receipt, ArrowLeft } from 'lucide-react';
 
 export const ElectionClosed: React.FC = () => {
   const { id } = useParams<{ id: string }>();

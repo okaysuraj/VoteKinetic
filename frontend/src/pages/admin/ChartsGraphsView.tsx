@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, BarChart3, Users, Activity, Clock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Users, Clock } from 'lucide-react';
 
 export const ChartsGraphsView: React.FC = () => {
   const navigate = useNavigate();

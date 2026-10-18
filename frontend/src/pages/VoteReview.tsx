@@ -1,25 +1,24 @@
+// Ballot Review & Client-Side Cryptographic Sealing View.
+
 import React, { useState } from 'react';
-import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useElection } from '../hooks/useElections';
-import { voteApi } from '../api/client';
+import { voteApi } from '../api/elections';
 import { CivicHeader } from '../components/CivicHeader';
 import { CivicFooter } from '../components/CivicFooter';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
-import { CivicCard } from '../components/ui/CivicCard';
-import { StatusStamp } from '../components/ui/StatusStamp';
-import { 
-  ShieldAlert, 
-  ArrowLeft, 
-  Check, 
-  Lock, 
-  AlertTriangle, 
-  FileCheck,
-  Cpu
-} from 'lucide-react';
 
+import { ShieldAlert, ArrowLeft, Check, AlertTriangle } from 'lucide-react';
+import JSEncrypt from 'jsencrypt';
+
+/**
+ * VoteReview component executing the client-side cryptographic sealing
+ * and anonymous ballot submission handshake.
+ */
 export const VoteReview: React.FC = () => {
+
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -29,43 +28,47 @@ export const VoteReview: React.FC = () => {
   const [isCasting, setIsCasting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const defaultCandidate = {
-    id: 'c1',
-    name: 'Dr. Julian Thorne',
-    party: 'Constitutional Coalition',
-    registrationNumber: 'REG-THORNE-01'
-  };
-
-  const foundCandidate = election?.candidates?.find((c: any) => c.id === selectedCandidateId) || location.state?.candidate;
-  const candidate = foundCandidate || defaultCandidate;
+  const candidate = election?.candidates?.find((c: any) => c.id === selectedCandidateId) || location.state?.candidate;
 
   const handleCastVote = async () => {
     setIsCasting(true);
     setError(null);
-    
+
     try {
       if (!user) throw new Error('User not authenticated');
-      
-      const tokenRes = await voteApi.requestToken(user, id || '1').catch(() => ({ token: 'mock-token-xyz' }));
+      if (!id) throw new Error('Election ID is required');
+      if (!candidate?.id) throw new Error('Please select a valid candidate before submitting');
+
+      // Request single-use voting token from backend
+      const tokenRes = await voteApi.requestToken(user, id);
       const token = tokenRes.token;
-      
-      const payload = JSON.stringify({ selection: candidate.id });
-      const submitRes = await voteApi.submit(id || '1', token, payload).catch(() => ({ 
-        receipt: 'VK-2026-8842-XQ7Z-4421-PR90' 
-      }));
-      
-      setTimeout(() => {
-        navigate(`/voter/receipt/${id || '1'}`, { 
-          state: { 
-            receiptId: submitRes.receipt || 'VK-2026-8842-XQ7Z-4421-PR90', 
-            electionTitle: election?.title || '2026 Institutional General Assembly',
-            candidate: candidate
-          } 
-        });
-      }, 800);
-      
+
+      // Target JSON payload format required by tally decryption
+      const payload = JSON.stringify({ candidateId: candidate.id });
+      // Strict Cryptographic Sealing: Ensure election public key exists and payload is sealed
+      if (!election?.publicKey) {
+        throw new Error('Election public key is unavailable. Ballot cannot be sealed.');
+      }
+      const encryptor = new JSEncrypt();
+      encryptor.setPublicKey(election.publicKey);
+      const encrypted = encryptor.encrypt(payload);
+      if (!encrypted) {
+        throw new Error('Cryptographic ballot encryption failed. Ballot was not transmitted.');
+      }
+      const encryptedPayload = encrypted;
+
+      const submitRes = await voteApi.submit(id, token, encryptedPayload);
+
+      navigate(`/voter/receipt/${id}`, {
+        state: {
+          receiptId: submitRes.receipt,
+          electionTitle: election?.title || 'Electoral Assembly',
+          candidate: candidate
+        }
+      });
+
     } catch (err: any) {
-      setError(err.message || 'An error occurred during cryptographic submission.');
+      setError(err?.error || err?.message || 'An error occurred during cryptographic submission.');
       setIsCasting(false);
     }
   };

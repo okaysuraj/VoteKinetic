@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Scale, ShieldCheck, Lock, Receipt, ArrowRight, CheckSquare, Square } from 'lucide-react';
+import { ShieldCheck, Lock, Receipt, ArrowRight, CheckSquare, Square } from 'lucide-react';
 
 export const ElectionRulesInstructions: React.FC = () => {
   const { id } = useParams<{ id: string }>();

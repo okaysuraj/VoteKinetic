@@ -1,73 +1,38 @@
-import { useEffect, useCallback } from 'react';
-import { useApi } from './useApi';
-import { electionApi } from '../api/client';
+// Election queries use the existing React Query cache.
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../context/AuthContext';
+import { electionApi } from '../api/elections';
 
-/**
- * Hook for voters to list active elections.
- */
 export function useActiveElections() {
-  const { data, loading, error, request } = useApi(electionApi.listActive);
+  const { user } = useAuth();
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['elections', 'active', user?.uid],
+    queryFn: () => electionApi.listActive(user!),
+    enabled: !!user,
+  });
 
-  const fetchElections = useCallback(() => {
-    request();
-  }, [request]);
-
-  useEffect(() => {
-    fetchElections();
-  }, [fetchElections]);
-
-  return { 
-    elections: data?.elections || [], 
-    loading, 
-    error, 
-    refresh: fetchElections 
+  return {
+    elections: data?.elections ?? [],
+    loading: isLoading,
+    error: error?.message ?? null,
+    refresh: refetch,
   };
 }
 
-/**
- * Hook for admins to list all elections.
- */
-export function useAllElections() {
-  const { data, loading, error, request } = useApi(electionApi.listAll);
-
-  const fetchElections = useCallback(() => {
-    request();
-  }, [request]);
-
-  useEffect(() => {
-    fetchElections();
-  }, [fetchElections]);
-
-  return { 
-    elections: data?.elections || [], 
-    loading, 
-    error, 
-    refresh: fetchElections 
-  };
-}
-
-/**
- * Hook to get a single election's details.
- */
 export function useElection(electionId: string) {
-  const { data, loading, error, request } = useApi(electionApi.getById);
+  const { user } = useAuth();
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ['election', electionId, user?.uid],
+    queryFn: () => electionApi.getById(user!, electionId),
+    enabled: !!user && !!electionId,
+  });
 
-  const fetchElection = useCallback(() => {
-    if (electionId) {
-      request(electionId);
-    }
-  }, [request, electionId]);
-
-  useEffect(() => {
-    fetchElection();
-  }, [fetchElection]);
-
-  return { 
-    election: data?.election, 
-    isEligible: data?.isEligible || false,
-    hasVoted: data?.hasVoted || false,
-    loading, 
-    error, 
-    refresh: fetchElection 
+  return {
+    election: data?.election,
+    isEligible: data?.isEligible ?? false,
+    hasVoted: data?.hasVoted ?? false,
+    loading: isLoading,
+    error: error?.message ?? null,
+    refresh: refetch,
   };
 }

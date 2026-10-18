@@ -1,22 +1,33 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { sendPasswordResetEmail } from 'firebase/auth';
+import { auth } from '../../firebase';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { BrutalistInput } from '../../components/ui/BrutalistInput';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { KeyRound, ArrowRight, ArrowLeft, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { ArrowRight, ArrowLeft, CheckCircle2, ShieldAlert } from 'lucide-react';
 
 export const ForgotPassword = () => {
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email) {
+    if (!email) return;
+    setLoading(true);
+    setError('');
+    try {
+      await sendPasswordResetEmail(auth, email);
       setSubmitted(true);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to transmit recovery link.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -109,8 +120,8 @@ export const ForgotPassword = () => {
 
           {/* Back to Login */}
           <div className="border-2 border-ink bg-paper p-4 text-center font-mono text-xs flex items-center justify-center gap-2 shadow-brutal-sm">
-            <Link 
-              to="/login" 
+            <Link
+              to="/login"
               className="text-ink font-bold uppercase tracking-wider hover:text-civic-blue flex items-center gap-1.5"
             >
               <ArrowLeft size={14} />

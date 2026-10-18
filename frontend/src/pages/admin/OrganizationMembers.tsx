@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
-import { useNavigate, Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, UserPlus, Search, Shield, KeyRound, Trash2, CheckCircle2, X } from 'lucide-react';
+import { ArrowLeft, UserPlus, Search, Shield, X } from 'lucide-react';
 
 export const OrganizationMembers: React.FC = () => {
-  const navigate = useNavigate();
+
   const { orgId } = useParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [showInviteModal, setShowInviteModal] = useState(false);

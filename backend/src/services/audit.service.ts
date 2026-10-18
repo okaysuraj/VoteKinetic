@@ -1,14 +1,21 @@
+// Immutable Audit Logging service for VoteKinetic platform.
+
 import { prisma } from '../db/prisma';
 
+/**
+ * Service class responsible for creating append-only audit log records
+ * in the database for civic transparency, forensics, and observer verification.
+ */
 export class AuditService {
   /**
    * Logs a critical action to the immutable audit log table.
-   * @param action The action performed (e.g. VOTE_CAST, ELECTION_CREATED)
-   * @param entityType The type of entity affected (e.g. ELECTION, USER)
-   * @param entityId The ID of the affected entity
-   * @param userId The user who performed the action (optional, e.g. for anonymous voting)
-   * @param details Additional JSON details
-   * @param ipAddress The IP address of the requester (if available)
+   *
+   * @param action - Verb representing the event (e.g. 'VOTE_CAST', 'ELECTION_CREATED', 'ROLE_ASSIGNED')
+   * @param entityType - Domain entity type affected (e.g. 'ELECTION', 'USER', 'BALLOT', 'ORGANIZATION')
+   * @param entityId - Identifier of the entity operated on
+   * @param userId - Optional ID of the user performing the action (omitted or masked for anonymous voting)
+   * @param details - Arbitrary metadata or diff payload to be JSON-serialized
+   * @param ipAddress - Client IP address extracted from the incoming HTTP request
    */
   static async log(
     action: string,
@@ -29,10 +36,8 @@ export class AuditService {
           ipAddress
         }
       });
-      console.log(`[AUDIT] ${action} on ${entityType} ${entityId}`);
     } catch (error) {
       console.error('[AUDIT ERROR] Failed to write to audit log:', error);
-      // In a highly secure environment, an audit failure might halt the system or trigger an alert.
     }
   }
 }

@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Smartphone, Laptop, ShieldCheck, Key, Lock, LogOut, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { Smartphone, Laptop, ShieldCheck, Key, LogOut, CheckCircle2, ShieldAlert } from 'lucide-react';
 
 export const SecuritySessionManagement: React.FC = () => {
-  const navigate = useNavigate();
+
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
   const [biometricEnabled, setBiometricEnabled] = useState(true);
   const [revokedNotice, setRevokedNotice] = useState(false);

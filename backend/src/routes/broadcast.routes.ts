@@ -1,13 +1,17 @@
+// Civic Broadcast and Mass Announcement API routes.
+
 import { Router } from 'express';
 import { requireAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 import { requireRole } from '../middleware/rbac.middleware';
 import { prisma } from '../db/prisma';
 
 const router = Router();
+/** Guard permitting SuperAdmin, OrgAdmin, or ElectionAdmin */
 const requireAdmin = requireRole(['SUPER_ADMIN', 'ORG_ADMIN', 'ELECTION_ADMIN']);
 
-// List broadcasts
-router.get('/', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+// GET /api/broadcasts (Admin only)
+// Lists historical broadcasts sorted by most recently created.
+router.get('/', requireAuth, requireAdmin, async (_req: AuthenticatedRequest, res) => {
   try {
     const broadcasts = await prisma.broadcast.findMany({
       orderBy: { createdAt: 'desc' }
@@ -18,7 +22,8 @@ router.get('/', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res
   }
 });
 
-// Get a specific broadcast
+// GET /api/broadcasts/:id (Admin only)
+// Retrieves full details and targeted delivery channels for a specific broadcast.
 router.get('/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const broadcast = await prisma.broadcast.findUnique({
@@ -31,11 +36,12 @@ router.get('/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, 
   }
 });
 
-// Create and send a broadcast
+// POST /api/broadcasts (Admin only)
+// Creates and dispatches a new broadcast message to a targeted audience.
 router.post('/', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const { title, content, type, audience, electionId, orgId, channels } = req.body;
-    
+
     const broadcast = await prisma.broadcast.create({
       data: {
         title,
@@ -49,8 +55,7 @@ router.post('/', requireAuth, requireAdmin, async (req: AuthenticatedRequest, re
       }
     });
 
-    // Mock sending process
-    console.log(`[BROADCAST] Sending "${title}" to ${audience} via ${channels.join(', ')}`);
+    // Delivery channels are stored here; external delivery needs a separate worker.
 
     res.status(201).json({ success: true, broadcast });
   } catch (error) {

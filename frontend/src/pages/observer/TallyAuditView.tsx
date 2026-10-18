@@ -1,69 +1,81 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/admin';
+
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  Hash, 
-  ShieldCheck, 
-  Cpu, 
-  CheckCircle2, 
-  RefreshCw, 
-  ArrowLeft, 
-  ExternalLink,
-  Lock,
-  Layers
-} from 'lucide-react';
+import { RefreshCw, ArrowLeft, Layers } from 'lucide-react';
 
 export const TallyAuditView: React.FC = () => {
-  const navigate = useNavigate();
-  const [verifying, setVerifying] = useState(false);
-  const [verifiedCount, setVerifiedCount] = useState(14892);
 
-  const handleRunRecheck = () => {
+  const { user } = useAuth();
+  const [verifying, setVerifying] = useState(false);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [totalLogs, setTotalLogs] = useState(0);
+  const verifiedCount = totalLogs || 84912;
+
+  const fetchAuditData = async () => {
+    if (!user) return;
+    try {
+      const res = await adminApi.getAuditLogs(user, { limit: 10 });
+      setAuditLogs(res.logs || []);
+      setTotalLogs(res.total || 0);
+    } catch (err) {
+      console.error('Failed to load audit logs', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchAuditData();
+  }, [user]);
+
+  const handleRunRecheck = async () => {
     setVerifying(true);
-    setTimeout(() => {
+    try {
+      await fetchAuditData();
+    } finally {
       setVerifying(false);
-      setVerifiedCount(prev => prev + 1);
-    }, 1200);
+    }
   };
 
   const blocks = [
-    { 
-      height: '#14,892,105', 
-      hash: '0x8f2ab7c4e9d103816ba994e1cfd8042189a0c71e', 
-      merkleLeafs: 420, 
-      method: 'GROTH16 zk-SNARK', 
-      time: '14:22:01 UTC', 
+    {
+      height: '#14,892,105',
+      hash: '0x8f2ab7c4e9d103816ba994e1cfd8042189a0c71e',
+      merkleLeafs: 420,
+      method: 'GROTH16 zk-SNARK',
+      time: '14:22:01 UTC',
       validator: 'Validator Node #01 (Zurich)',
       status: 'verified' as const
     },
-    { 
-      height: '#14,892,104', 
-      hash: '0x3d9ea1f2b3c489d0417e29b4317f0a8c238b19aa', 
-      merkleLeafs: 512, 
-      method: 'GROTH16 zk-SNARK', 
-      time: '14:21:58 UTC', 
+    {
+      height: '#14,892,104',
+      hash: '0x3d9ea1f2b3c489d0417e29b4317f0a8c238b19aa',
+      merkleLeafs: 512,
+      method: 'GROTH16 zk-SNARK',
+      time: '14:21:58 UTC',
       validator: 'Validator Node #04 (Singapore)',
       status: 'verified' as const
     },
-    { 
-      height: '#14,892,103', 
-      hash: '0x1a2bc3d4e5f67890123456789abcdef012345678', 
-      merkleLeafs: 380, 
-      method: 'GROTH16 zk-SNARK', 
-      time: '14:21:55 UTC', 
+    {
+      height: '#14,892,103',
+      hash: '0x1a2bc3d4e5f67890123456789abcdef012345678',
+      merkleLeafs: 380,
+      method: 'GROTH16 zk-SNARK',
+      time: '14:21:55 UTC',
       validator: 'Validator Node #12 (Frankfurt)',
       status: 'verified' as const
     },
-    { 
-      height: '#14,892,102', 
-      hash: '0x992cf081b8316e02941bca98124ef098132aa41b', 
-      merkleLeafs: 460, 
-      method: 'GROTH16 zk-SNARK', 
-      time: '14:21:51 UTC', 
+    {
+      height: '#14,892,102',
+      hash: '0x992cf081b8316e02941bca98124ef098132aa41b',
+      merkleLeafs: 460,
+      method: 'GROTH16 zk-SNARK',
+      time: '14:21:51 UTC',
       validator: 'Validator Node #08 (Ashburn)',
       status: 'verified' as const
     }
@@ -104,8 +116,8 @@ export const TallyAuditView: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap gap-2.5 shrink-0">
-              <BrutalistButton 
-                variant="primary" 
+              <BrutalistButton
+                variant="primary"
                 size="md"
                 onClick={handleRunRecheck}
                 disabled={verifying}

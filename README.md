@@ -1,93 +1,72 @@
-# Vote Kinetic
+# VoteKinetic
 
-**Live Website:** [https://votekinetic.netlify.app](https://votekinetic.netlify.app)
+A voting platform with an Express API, a React web app, and an Expo mobile app.
 
-Vote Kinetic is a cryptographic voting platform featuring a secure Node.js backend, a responsive React web interface, and a native React Native (Expo) mobile companion app.
+| Folder | Purpose | Start command |
+| --- | --- | --- |
+| `backend/` | Authentication, elections, encrypted votes, results, and PostgreSQL access | `npm run dev:api` |
+| `frontend/` | Web app for voters, administrators, and observers | `npm run dev:web` |
+| `mobile/` | Expo app for the same user roles | `npm run dev:mobile` |
 
----
+Each app has its own dependencies and lockfile. Run the commands below from the repository root.
 
-# VoteKinetic Project Audit Report & Deployment Guide
+## Local setup
 
-This report evaluates the current implementation status of the VoteKinetic UI, its backend wiring, and a detailed guide on how to deploy this stack to production using Netlify (Frontend) and Render (Backend).
+1. Install a Node.js version supported by the installed Expo SDK, npm, and PostgreSQL.
+2. Create a Firebase project with Email/Password authentication enabled. Obtain the client configuration and a server service account.
+3. Install dependencies:
 
-## 1. UI Implementation Audit
-
-The platform's design was comprehensively scoped in the `skills/` directory, which included mockups for ~193 distinct screens across Web and Mobile.
-
-### Web Frontend (`votekinetic-web-ui`)
-- **Implemented Screens**: ~38
-- **Missing Screens**: ~58
-- **Status**: Core voting flows, admin dashboards, security management, and authentication have been successfully translated into React code inside `frontend/src/pages/`. Features like public audit portals and detailed candidate registration wizards remain unimplemented.
-
-### Mobile Companion App (`votekinetic-mobile-ui`)
-- **Implemented Screens**: ~49
-- **Missing Screens**: ~48
-- **Status**: The Expo app contains a robust implementation of the primary voter interfaces, biometric security setups, election browsing, and observer dashboards. Background sync and offline queues are still missing.
-
-## 2. API & Database Wiring Status
-
-- **Database Connectivity**: The backend utilizes `Prisma` connected to a PostgreSQL database. The core tables (`Organization`, `User`, `Election`, `EncryptedVote`, `Eligibility`) are successfully migrating and persisting data.
-- **Frontend/Mobile API Integration**: 
-  - The latest iterations (Phase 5) successfully replaced mock data with live API integrations. 
-  - Screens like `PlatformSettings`, `EditElection`, and `SecurityManagement` actively communicate with the Node.js backend using `@tanstack/react-query` and standard `fetch` wrappers.
-  - Changes to these screens actively mutate the PostgreSQL database in real-time.
-- **Authentication**: Fully wired to Firebase for both Web and Mobile. The backend verifies incoming Firebase ID tokens using the Firebase Admin SDK.
-- **Remaining Wiring**: While core flows are connected, many of the missing UI screens will require entirely new backend routes to be developed and wired.
-
----
-
-## 3. Production Deployment Guide
-
-Follow this guide to deploy the backend as a standard web service on **Render**, and the frontend as a static site on **Netlify**.
-
-### Phase 1: Render Deployment (Backend Web Service)
-
-1. **Create a new Web Service** on Render.
-2. Connect your GitHub repository.
-3. Configure the service settings:
-   - **Root Directory**: `backend`
-   - **Environment**: Node
-   - **Build Command**: `npm install && npm run prisma:generate && npm run build`
-   - **Start Command**: `npm run start`
-4. **Environment Variables**:
-   Add the following variables in the Render dashboard:
-   - `DATABASE_URL`: Your production PostgreSQL connection string (e.g., from Neon or Supabase).
-   - `FIREBASE_PROJECT_ID`: Your Firebase project ID.
-   - `FIREBASE_CLIENT_EMAIL`: The client email from your Firebase Admin Service Account.
-   - `FIREBASE_PRIVATE_KEY`: Your Firebase Admin private key. *(Note: Ensure the newlines `\n` are parsed correctly by Render, or parse them dynamically in your `index.ts`)*.
-   - `PORT`: (Optional) Render automatically assigns this, but it defaults to `10000`.
-   - `NODE_ENV`: `production`
-
-5. Deploy! Once active, grab the public URL (e.g., `https://votekinetic-backend-xyz.onrender.com`).
-
-### Phase 2: Netlify Deployment (Web Frontend)
-
-1. **Create a new Site** on Netlify.
-2. Connect the same GitHub repository.
-3. Configure the build settings:
-   - **Base directory**: `frontend`
-   - **Build command**: `npm run build`
-   - **Publish directory**: `frontend/dist`
-4. **Environment Variables**:
-   Add the following variables in the Netlify dashboard:
-   - `VITE_API_URL`: Your Render backend URL appended with `/api` (e.g., `https://votekinetic-backend-xyz.onrender.com/api`).
-   - `VITE_FIREBASE_API_KEY`: Firebase Client API Key.
-   - `VITE_FIREBASE_AUTH_DOMAIN`: Firebase Client Auth Domain.
-   - `VITE_FIREBASE_PROJECT_ID`: Firebase Client Project ID.
-   - `VITE_FIREBASE_STORAGE_BUCKET`: Firebase Client Storage Bucket.
-   - `VITE_FIREBASE_MESSAGING_SENDER_ID`: Firebase Client Messaging Sender ID.
-   - `VITE_FIREBASE_APP_ID`: Firebase Client App ID.
-
-5. **Client-Side Routing Fix**:
-   Since React uses client-side routing, you must create a `_redirects` file in the `frontend/public/` folder containing the following line to prevent 404 errors on refresh:
+   ```sh
+   npm ci --prefix backend
+   npm ci --prefix frontend
+   npm ci --prefix mobile
    ```
-   /*    /index.html   200
+
+4. Copy each app's `.env.example` to `.env` and fill in the values. Client Firebase settings must belong to the same project as the backend service account.
+5. Prepare a local database:
+
+   ```sh
+   npm run prisma:generate --prefix backend
+   npx --prefix backend prisma db push --schema backend/prisma/schema.prisma
    ```
-6. Deploy!
 
-### Phase 3: Post-Deployment Verification
+   `db push` is for local setup. For production schema changes, create, review, and deploy Prisma migrations. Do not use the local setup command against a production database.
 
-1. Navigate to your Netlify URL.
-2. Attempt to register a new user or log in.
-3. Observe the network tab to ensure API requests are successfully hitting your Render domain without CORS errors.
-4. If CORS blocks the request, update `cors` configuration in `backend/src/index.ts` to explicitly allow your Netlify domain.
+6. Start the API and either app in separate terminals:
+
+   ```sh
+   npm run dev:api
+   npm run dev:web
+   npm run dev:mobile
+   ```
+
+The API defaults to port **5000** and the web app to **5173**. API URLs include the `/api` suffix. The public liveness endpoint is `http://localhost:5000/health`.
+
+For the Android emulator, use `http://10.0.2.2:5000/api`. For a physical phone, use the computer's LAN address and ensure both devices can reach each other.
+
+The optional `npm run seed --prefix backend` command creates development roles and demo accounts. It writes to both Firebase and PostgreSQL; use a development project.
+
+## Checks and builds
+
+```sh
+npm run check
+npm run build
+```
+
+`check` runs TypeScript checks for all three apps. `build` produces `backend/dist` and `frontend/dist`. To verify mobile bundling separately:
+
+```sh
+npm run build:mobile
+```
+
+Device behavior still needs a simulator or phone check.
+
+## Deployment
+
+- **Backend:** use `backend` as the service root. Run `npm ci`, `npm run prisma:generate`, and `npm run build`; start with `npm start`. Configure the values shown in `backend/.env.example`, set `NODE_ENV=production`, and set `FRONTEND_URL` to the deployed web origin.
+- **Web:** the root `netlify.toml` builds `frontend` and serves `dist`, including the fallback for client-side routes. Set the `VITE_*` environment values before building.
+- **Mobile:** configure the `EXPO_PUBLIC_*` values for the intended backend before creating a native build.
+
+Keep `MASTER_KEY` stable and backed up: existing election private keys are encrypted with it.
+
+See [the maintenance guide](docs/ARCHITECTURE_AND_CODEBASE_GUIDE.md) for where to make changes.

@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { userApi } from '../../api/client';
+import { userApi } from '../../api/account';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { User, Key, Mail, ShieldCheck, Copy, Check, Lock, Bell, ArrowRight, ShieldAlert } from 'lucide-react';
+import { User, Key, ShieldCheck, Copy, Check, Lock, ShieldAlert } from 'lucide-react';
 
 export const VoterProfile: React.FC = () => {
   const { user } = useAuth();

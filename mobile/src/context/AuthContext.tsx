@@ -1,74 +1,56 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+// Synchronize Firebase identity with backend roles and expose account actions.
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { auth } from '../firebase';
-import { API_URL } from '../config/api';
+import { authApi } from '../api/account';
 
-export type UserRole = 'SUPER_ADMIN' | 'ORG_ADMIN' | 'ELECTION_ADMIN' | 'OBSERVER' | 'AUDITOR' | 'VOTER' | null;
+export type UserRole = 'SUPER_ADMIN' | 'ORG_ADMIN' | 'ADMIN' | 'ELECTION_ADMIN' | 'OBSERVER' | 'AUDITOR' | 'VOTER' | null;
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   role: UserRole;
-  login: (email: string, pass: string) => Promise<void>;
-  register: (email: string, pass: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType>({} as AuthContextType);
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const rolePriority = ['SUPER_ADMIN', 'ORG_ADMIN', 'ELECTION_ADMIN', 'OBSERVER', 'AUDITOR', 'VOTER'] as const;
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState<UserRole>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    return onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
+      setLoading(true);
+
       if (firebaseUser) {
         try {
-          const token = await firebaseUser.getIdToken();
-          const response = await fetch(`${API_URL}/users/sync`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            }
-          });
-          const data = await response.json();
-          const userRoles: string[] = data.user?.roles?.map((r: any) => r.role?.name) || [];
-
-          // Determine highest-priority role
-          if (userRoles.includes('SUPER_ADMIN')) {
-            setRole('SUPER_ADMIN');
-          } else if (userRoles.includes('ORG_ADMIN')) {
-            setRole('ORG_ADMIN');
-          } else if (userRoles.includes('ELECTION_ADMIN')) {
-            setRole('ELECTION_ADMIN');
-          } else if (userRoles.includes('OBSERVER')) {
-            setRole('OBSERVER');
-          } else if (userRoles.includes('AUDITOR')) {
-            setRole('AUDITOR');
-          } else {
-            setRole('VOTER');
-          }
+          const { user: syncedUser } = await authApi.syncUser(firebaseUser);
+          // Normalize the legacy ADMIN name before selecting the most privileged role.
+          const roles = syncedUser.roles.map(({ role }) => role.name === 'ADMIN' ? 'ORG_ADMIN' : role.name);
+          setRole(rolePriority.find(role => roles.includes(role)) ?? 'VOTER');
         } catch (error) {
-          console.error('Failed to sync mobile user:', error);
-          setRole('VOTER'); // Default to VOTER on sync failure
+          console.error('Failed to synchronize account:', error);
+          setRole('VOTER');
         }
       } else {
         setRole(null);
       }
       setLoading(false);
     });
-    return unsubscribe;
   }, []);
 
-  const login = async (email: string, pass: string) => {
-    await signInWithEmailAndPassword(auth, email, pass);
+  const login = async (email: string, password: string) => {
+    await signInWithEmailAndPassword(auth, email, password);
   };
 
-  const register = async (email: string, pass: string) => {
-    await createUserWithEmailAndPassword(auth, email, pass);
+  const register = async (email: string, password: string) => {
+    await createUserWithEmailAndPassword(auth, email, password);
   };
 
   const logout = async () => {
@@ -80,6 +62,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       {children}
     </AuthContext.Provider>
   );
-};
+}
 
-export const useAuth = () => useContext(AuthContext);
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within AuthProvider.');
+  return context;
+}

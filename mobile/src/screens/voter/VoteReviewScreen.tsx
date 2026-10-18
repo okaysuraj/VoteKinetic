@@ -1,17 +1,19 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as LocalAuthentication from 'expo-local-authentication';
+import JSEncrypt from 'jsencrypt';
 import { useAuth } from '../../context/AuthContext';
-import { voteApi } from '../../api/client';
+import { voteApi } from '../../api/elections';
+import { OfflineSyncService } from '../../services/offlineSync';
 
 export const VoteReviewScreen = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
-  
+
   const { electionId, title, publicKey, candidate } = route.params || {};
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,24 +35,39 @@ export const VoteReviewScreen = () => {
         }
       }
 
-      // We skip actual JSEncrypt implementation here for the stub since it's a UI demo, 
-      // but in reality we would use the publicKey to encrypt the payload.
+      // Cryptographic vote packaging
       const payload = JSON.stringify({ candidateId: candidate.id });
-      const encryptedPayload = payload; // Placeholder for real encryption
+
+      // Strict Cryptographic Sealing: Ensure election public key exists and payload is sealed
+      if (!publicKey) {
+        throw new Error('Election public key is unavailable. Ballot cannot be sealed.');
+      }
+      const encryptor = new JSEncrypt();
+      encryptor.setPublicKey(publicKey);
+      const enc = encryptor.encrypt(payload);
+      if (!enc) {
+        throw new Error('Cryptographic ballot encryption failed. Ballot was not transmitted.');
+      }
+      const encryptedPayload = enc;
 
       const tokenData = await voteApi.requestToken(user!, electionId);
-      const result = await voteApi.submit(electionId, tokenData.token, encryptedPayload);
+      const result = await OfflineSyncService.queueOrSendVote(electionId, encryptedPayload, tokenData.token);
 
-      navigation.navigate('VoteReceipt', { 
-        electionId, 
-        title, 
-        candidate,
-        receiptId: result.receipt || 'VK-RECEIPT-' + Math.floor(Math.random() * 1000000)
-      });
+      if (result.status === 'queued') {
+        Alert.alert('Offline Mode', 'Your vote is cryptographically sealed and queued locally. It will automatically submit once internet is restored.');
+        navigation.navigate('VoterDashboard');
+      } else {
+        navigation.navigate('VoteReceipt', {
+          electionId,
+          title,
+          candidate,
+          receiptHash: result.receipt || 'SUBMITTED'
+        });
+      }
     } catch (error: any) {
       console.error('Vote submission error:', error);
       Alert.alert(
-        'Vote Failed', 
+        'Vote Failed',
         error?.error || error?.message || 'Failed to submit your vote. Please try again.'
       );
     } finally {
@@ -88,7 +105,7 @@ export const VoteReviewScreen = () => {
 
         <View className="bg-surface-container border border-outline-variant rounded-xl p-6 mb-8">
           <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-4">You are voting for</Text>
-          
+
           <View className="flex-row items-center mb-4 pb-4 border-b border-outline-variant">
             <View className="w-16 h-16 rounded-full bg-primary-container flex items-center justify-center mr-4">
               <Text className="text-on-primary-container font-bold text-2xl">
@@ -100,7 +117,7 @@ export const VoteReviewScreen = () => {
               {candidate.party && <Text className="text-on-surface-variant mt-1">{candidate.party}</Text>}
             </View>
           </View>
-          
+
           <View>
             <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-1">Election</Text>
             <Text className="text-on-surface font-bold">{title}</Text>
@@ -119,7 +136,7 @@ export const VoteReviewScreen = () => {
       </ScrollView>
 
       <View className="p-4 border-t border-outline-variant bg-surface">
-        <TouchableOpacity 
+        <TouchableOpacity
           className={`py-4 rounded-xl flex-row items-center justify-center ${isSubmitting ? 'bg-surface-container-high' : 'bg-primary'}`}
           disabled={isSubmitting}
           onPress={handleConfirmVote}

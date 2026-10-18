@@ -1,0 +1,9 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Hard brutalist shadow in Civic Blue (#0047FF) -->
+  <rect x="7" y="7" width="50" height="50" fill="#0047FF" />
+  <!-- Main ink block -->
+  <rect x="3" y="3" width="50" height="50" fill="#09090B" stroke="#09090B" stroke-width="2" />
+  <!-- Space Grotesk Bold Monogram Vectors -->
+  <polygon points="15.88,37.59 11,18.41 14.73,18.41 18.78,35.26 19.17,35.26 23.22,18.41 26.95,18.41 22.07,37.59" fill="#FFFFFF" />
+  <polygon points="29.76,37.59 29.76,18.41 33.38,18.41 33.38,26.03 33.87,26.03 40.09,18.41 44.73,18.41 36.72,27.86 45,37.59 40.23,37.59 33.87,29.81 33.38,29.81 33.38,37.59" fill="#FFFFFF" />
+</svg>

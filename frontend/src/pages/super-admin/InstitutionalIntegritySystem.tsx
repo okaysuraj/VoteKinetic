@@ -1,24 +1,14 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  ShieldCheck, 
-  Lock, 
-  ArrowLeft, 
-  RefreshCw, 
-  CheckCircle2, 
-  Cpu, 
-  Database, 
-  Layers,
-  FileCheck
-} from 'lucide-react';
+import { ArrowLeft, RefreshCw, Layers } from 'lucide-react';
 
 export const InstitutionalIntegritySystem: React.FC = () => {
-  const navigate = useNavigate();
+
   const [reconciling, setReconciling] = useState(false);
   const [lastCheck, setLastCheck] = useState('45 SECONDS AGO');
 
@@ -72,8 +62,8 @@ export const InstitutionalIntegritySystem: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap gap-2.5 shrink-0">
-              <BrutalistButton 
-                variant="primary" 
+              <BrutalistButton
+                variant="primary"
                 size="md"
                 onClick={handleRunReconciliation}
                 disabled={reconciling}

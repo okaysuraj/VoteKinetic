@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { notificationApi, NotificationItem } from '../../api/client';
+import { notificationApi, NotificationItem } from '../../api/notifications';
 import { useNavigate } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
@@ -8,7 +8,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Bell, ShieldAlert, Vote, Info, Check, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Bell, ShieldAlert, Vote, ArrowRight, ArrowLeft } from 'lucide-react';
 
 export const NotificationsInbox: React.FC = () => {
   const { user } = useAuth();

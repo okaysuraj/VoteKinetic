@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Activity, ShieldCheck, Terminal, Cpu, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Terminal, ArrowLeft } from 'lucide-react';
 
 export const ResultIntegrityVerification: React.FC = () => {
   const navigate = useNavigate();

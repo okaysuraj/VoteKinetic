@@ -1,12 +1,18 @@
+// Anonymous Voting and Cryptographic Ballot Ingestion API routes.
+
 import { Router } from 'express';
 import { requireAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 import { prisma } from '../db/prisma';
 import crypto from 'crypto';
-import { z } from 'zod';
+
 import rateLimit from 'express-rate-limit';
 
 const router = Router();
 
+/**
+ * Strict Rate Limiter for Voting endpoints.
+ * Caps requests at 10 per minute per IP to prevent ballot spamming and token exhaustion attacks.
+ */
 const voteLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 10, // 10 requests per minute
@@ -15,11 +21,26 @@ const voteLimiter = rateLimit({
   message: { error: 'Too many voting requests, please try again later.' }
 });
 
-// Step 1: Request a voting token
+// POST /api/vote/token (Protected (Eligible Voter))
+// Step 1 of the voting protocol. Validates voter eligibility and election ACTIVE status,
 router.post('/token', requireAuth, voteLimiter, async (req: AuthenticatedRequest, res) => {
   try {
     const { electionId } = req.body;
+    if (!electionId) {
+      return res.status(400).json({ error: 'Election ID is required' });
+    }
     const userEmail = req.user!.email!;
+
+    // Verify election is active
+    const election = await prisma.election.findUnique({
+      where: { id: electionId }
+    });
+    if (!election) {
+      return res.status(404).json({ error: 'Election not found' });
+    }
+    if (election.status !== 'ACTIVE') {
+      return res.status(400).json({ error: `Election is not active (current status: ${election.status})` });
+    }
 
     // Verify eligibility
     const eligibility = await prisma.eligibility.findUnique({
@@ -35,7 +56,7 @@ router.post('/token', requireAuth, voteLimiter, async (req: AuthenticatedRequest
       return res.status(403).json({ error: 'Not eligible to vote in this election' });
     }
     if (eligibility.hasVoted) {
-      return res.status(403).json({ error: 'Already voted' });
+      return res.status(403).json({ error: 'Already voted in this election' });
     }
 
     // Generate token
@@ -44,23 +65,24 @@ router.post('/token', requireAuth, voteLimiter, async (req: AuthenticatedRequest
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
 
     await prisma.$transaction(async (tx) => {
-      await tx.votingToken.create({
+      // Invalidate any previously uncast tokens for this eligibility
+      await tx.votingToken.updateMany({
+        where: {
+          eligibilityId: eligibility.id,
+          isUsed: false
+        },
         data: {
-          electionId,
-          tokenHash,
-          expiresAt
+          isUsed: true
         }
       });
 
-      await tx.eligibility.update({
-        where: {
-          electionId_email: {
-            electionId,
-            email: userEmail
-          }
-        },
+      // Issue fresh token tied to eligibility (eligibility.hasVoted remains false until /submit)
+      await tx.votingToken.create({
         data: {
-          hasVoted: true
+          electionId,
+          eligibilityId: eligibility.id,
+          tokenHash,
+          expiresAt
         }
       });
     });
@@ -68,41 +90,67 @@ router.post('/token', requireAuth, voteLimiter, async (req: AuthenticatedRequest
     // Return the raw token (only sent once to client)
     res.json({ token: rawToken, expiresAt });
   } catch (error) {
+    console.error('Error generating vote token:', error);
     res.status(500).json({ error: 'Failed to generate token' });
   }
 });
 
-// Step 2: Submit an encrypted vote
+// POST /api/vote/submit (Public / Anonymous with valid voting token)
+// Step 2 of the voting protocol (Anonymous). Verifies the single-use token against its SHA-256 hash,
 router.post('/submit', voteLimiter, async (req, res) => {
   try {
     const { electionId, token, encryptedPayload } = req.body;
 
-    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    if (!electionId || !token || !encryptedPayload) {
+      return res.status(400).json({ error: 'Missing electionId, token, or encryptedPayload' });
+    }
 
-    // 1. Verify and consume token atomically
-    const activeToken = await prisma.votingToken.findUnique({
-      where: { tokenHash }
+    // Verify election is active
+    const election = await prisma.election.findUnique({
+      where: { id: electionId }
     });
-
-    if (!activeToken || activeToken.isUsed || activeToken.electionId !== electionId) {
-      return res.status(403).json({ error: 'Invalid or used voting token' });
-    }
-    if (new Date() > activeToken.expiresAt) {
-      return res.status(403).json({ error: 'Voting token expired' });
+    if (!election || election.status !== 'ACTIVE') {
+      return res.status(400).json({ error: 'Election is not currently open for voting' });
     }
 
-    // 2. Hash encrypted payload for integrity
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
     const voteHash = crypto.createHash('sha256').update(encryptedPayload).digest('hex');
 
-    // 3. Perform transaction to record vote and invalidate token
+    // Perform atomic transaction: conditionally burn token to prevent race condition,
+    // mark voter as voted, save vote, and write audit log.
     await prisma.$transaction(async (tx) => {
-      // Mark token as used
-      await tx.votingToken.update({
-        where: { id: activeToken.id },
-        data: { isUsed: true, usedAt: new Date() }
+      // 1. Atomically consume the token ensuring it hasn't been used concurrently
+      const consumeResult = await tx.votingToken.updateMany({
+        where: {
+          tokenHash,
+          electionId,
+          isUsed: false,
+          expiresAt: { gt: new Date() }
+        },
+        data: {
+          isUsed: true,
+          usedAt: new Date()
+        }
       });
 
-      // Insert append-only vote
+      if (consumeResult.count !== 1) {
+        throw new Error('TOKEN_INVALID_OR_ALREADY_USED');
+      }
+
+      // 2. Fetch the consumed token to retrieve eligibilityId
+      const consumedToken = await tx.votingToken.findUnique({
+        where: { tokenHash }
+      });
+
+      // 3. Atomically mark voter eligibility as hasVoted = true
+      if (consumedToken?.eligibilityId) {
+        await tx.eligibility.update({
+          where: { id: consumedToken.eligibilityId },
+          data: { hasVoted: true }
+        });
+      }
+
+      // 4. Insert append-only encrypted vote
       await tx.encryptedVote.create({
         data: {
           electionId,
@@ -110,10 +158,23 @@ router.post('/submit', voteLimiter, async (req, res) => {
           voteHash
         }
       });
+
+      // 5. Audit log entry
+      await tx.auditLog.create({
+        data: {
+          action: 'BALLOT_CAST_ANONYMOUS',
+          entityType: 'Election',
+          entityId: electionId,
+          details: JSON.stringify({ voteHash, timestamp: new Date() })
+        }
+      });
     });
 
     res.json({ success: true, receipt: voteHash });
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.message === 'TOKEN_INVALID_OR_ALREADY_USED') {
+      return res.status(403).json({ error: 'Invalid, expired, or already used voting token' });
+    }
     console.error('Vote submission error:', error);
     res.status(500).json({ error: 'Failed to submit vote' });
   }

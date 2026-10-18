@@ -1,15 +1,26 @@
+// Civic Institutional Header Component.
+
 import React from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { StatusStamp } from './ui/StatusStamp';
 import { BrutalistButton } from './ui/BrutalistButton';
-import { Shield, Bell, User as UserIcon, LogOut, CheckCircle2 } from 'lucide-react';
+import { Bell, User as UserIcon, LogOut } from 'lucide-react';
 
+/**
+ * Props for the CivicHeader component.
+ */
 interface CivicHeaderProps {
+  /** Optional active election title displayed in the telemetry bar */
   currentElectionTitle?: string;
 }
 
+/**
+ * Top navigation header providing brand identity, telemetry status,
+ * role-specific navigation menus, and voter session management.
+ */
 export const CivicHeader: React.FC<CivicHeaderProps> = ({ currentElectionTitle }) => {
+
   const navigate = useNavigate();
   const location = useLocation();
   const { user, role, logout } = useAuth();
@@ -55,7 +66,7 @@ export const CivicHeader: React.FC<CivicHeaderProps> = ({ currentElectionTitle }
       {/* Primary Masthead */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 md:h-18 flex items-center justify-between">
         {/* Brand / Logo */}
-        <div 
+        <div
           onClick={() => navigate(user ? '/dashboard' : '/')}
           className="flex items-center gap-3 cursor-pointer select-none group"
         >

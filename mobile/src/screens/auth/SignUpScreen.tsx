@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
@@ -29,7 +29,7 @@ export const SignUpScreen = () => {
   };
 
   return (
-    <KeyboardAvoidingView 
+    <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={{ flex: 1, backgroundColor: '#f9f9fc' }}
     >
@@ -42,7 +42,7 @@ export const SignUpScreen = () => {
         </View>
 
         <View style={{ backgroundColor: '#ffffff', borderRadius: 16, padding: 24, borderWidth: 1, borderColor: '#c4c6d0' }}>
-          
+
           <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1a1c1e', marginBottom: 8 }}>Email Address</Text>
           <TextInput
             style={{ backgroundColor: '#f9f9fc', height: 48, borderRadius: 8, paddingHorizontal: 16, borderWidth: 1, borderColor: '#c4c6d0', marginBottom: 20 }}
@@ -64,7 +64,7 @@ export const SignUpScreen = () => {
 
           {error ? <Text style={{ color: '#ba1a1a', fontSize: 12, marginBottom: 16 }}>{error}</Text> : null}
 
-          <TouchableOpacity 
+          <TouchableOpacity
             style={{ backgroundColor: '#001b44', height: 48, borderRadius: 8, justifyContent: 'center', alignItems: 'center', marginTop: 16 }}
             onPress={handleSignUp}
             disabled={loading}
@@ -76,7 +76,7 @@ export const SignUpScreen = () => {
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             style={{ marginTop: 24, alignItems: 'center' }}
             onPress={() => navigation.navigate('Login')}
           >

@@ -1,12 +1,5 @@
 import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  View,
-  ActivityIndicator,
-  StyleSheet,
-  ViewStyle,
-} from 'react-native';
+import { TouchableOpacity, Text, View, ActivityIndicator, StyleSheet, ViewStyle } from 'react-native';
 import { CIVIC_TOKENS } from '../../fonts/loadFonts';
 
 export interface BrutalistButtonProps {
@@ -18,6 +11,7 @@ export interface BrutalistButtonProps {
   icon?: React.ReactNode;
   fullWidth?: boolean;
   isLoading?: boolean;
+  loading?: boolean;
   disabled?: boolean;
   onPress?: () => void;
   style?: ViewStyle;
@@ -77,6 +71,7 @@ export const BrutalistButton: React.FC<BrutalistButtonProps> = ({
   icon,
   fullWidth = false,
   isLoading = false,
+  loading = false,
   disabled = false,
   onPress,
   style,
@@ -84,7 +79,8 @@ export const BrutalistButton: React.FC<BrutalistButtonProps> = ({
   const sizeConfig = SIZE_CONFIG[size];
   const variantConfig = VARIANT_CONFIG[variant];
   const resolvedIconRight = iconRight || icon;
-  const isDisabled = disabled || isLoading;
+  const isBusy = isLoading || loading;
+  const isDisabled = disabled || isBusy;
 
   return (
     <TouchableOpacity
@@ -112,7 +108,7 @@ export const BrutalistButton: React.FC<BrutalistButtonProps> = ({
         style,
       ]}
     >
-      {isLoading ? (
+      {isBusy ? (
         <ActivityIndicator size="small" color={variantConfig.text} />
       ) : (
         iconLeft && <View style={styles.iconWrap}>{iconLeft}</View>

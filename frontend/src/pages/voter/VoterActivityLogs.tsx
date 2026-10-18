@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Vote, Key, ShieldAlert, FileText, Download, CheckCircle2, ArrowLeft, ShieldCheck } from 'lucide-react';
+import { ShieldAlert, Download, ArrowLeft, ShieldCheck } from 'lucide-react';
 
 export const VoterActivityLogs: React.FC = () => {
   const navigate = useNavigate();

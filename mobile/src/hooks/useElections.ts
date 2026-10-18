@@ -1,11 +1,12 @@
+// Cached election lists and voter eligibility details.
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
-import { electionApi } from '../api/client';
+import { electionApi } from '../api/elections';
 
 export function useActiveElections() {
   const { user } = useAuth();
   const { data, isLoading: loading, error, refetch: refresh } = useQuery({
-    queryKey: ['elections', 'active'],
+    queryKey: ['elections', 'active', user?.uid],
     queryFn: () => electionApi.listActive(user!),
     enabled: !!user,
   });
@@ -13,23 +14,7 @@ export function useActiveElections() {
   return {
     elections: data?.elections || [],
     loading,
-    error: error ? String(error) : null,
-    refresh,
-  };
-}
-
-export function useMyElections() {
-  const { user } = useAuth();
-  const { data, isLoading: loading, error, refetch: refresh } = useQuery({
-    queryKey: ['elections', 'my'],
-    queryFn: () => electionApi.listMyElections(user!),
-    enabled: !!user,
-  });
-
-  return {
-    elections: data?.elections || [],
-    loading,
-    error: error ? String(error) : null,
+    error: error?.message ?? null,
     refresh,
   };
 }
@@ -37,7 +22,7 @@ export function useMyElections() {
 export function useAllElections() {
   const { user } = useAuth();
   const { data, isLoading: loading, error, refetch: refresh } = useQuery({
-    queryKey: ['elections', 'all'],
+    queryKey: ['elections', 'all', user?.uid],
     queryFn: () => electionApi.listAll(user!),
     enabled: !!user,
   });
@@ -45,7 +30,7 @@ export function useAllElections() {
   return {
     elections: data?.elections || [],
     loading,
-    error: error ? String(error) : null,
+    error: error?.message ?? null,
     refresh,
   };
 }
@@ -53,7 +38,7 @@ export function useAllElections() {
 export function useElection(electionId: string) {
   const { user } = useAuth();
   const { data, isLoading: loading, error, refetch: refresh } = useQuery({
-    queryKey: ['election', electionId],
+    queryKey: ['election', electionId, user?.uid],
     queryFn: () => electionApi.getById(user!, electionId),
     enabled: !!user && !!electionId,
   });
@@ -63,7 +48,7 @@ export function useElection(electionId: string) {
     isEligible: data?.isEligible || false,
     hasVoted: data?.hasVoted || false,
     loading,
-    error: error ? String(error) : null,
+    error: error?.message ?? null,
     refresh,
   };
 }

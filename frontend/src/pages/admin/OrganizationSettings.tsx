@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Building2, MapPin, ShieldCheck, Save, Users } from 'lucide-react';
+import { ArrowLeft, Building2, MapPin, ShieldCheck, Save } from 'lucide-react';
 
 export const OrganizationSettings: React.FC = () => {
   const navigate = useNavigate();

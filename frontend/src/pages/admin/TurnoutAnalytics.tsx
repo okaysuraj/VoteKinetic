@@ -5,8 +5,8 @@ import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Download, BarChart3, PieChart, Activity } from 'lucide-react';
+
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Download, BarChart3, PieChart } from 'lucide-react';
 
 export const TurnoutAnalytics: React.FC = () => {
   const navigate = useNavigate();

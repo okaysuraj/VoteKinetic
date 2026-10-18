@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { ArrowLeft, Check } from 'lucide-react-native';
 import { useElection } from '../../hooks/useElections';
+import { CivicCard } from '../../components/ui/CivicCard';
+import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { StatusStamp } from '../../components/ui/StatusStamp';
+import { CIVIC_TOKENS } from '../../fonts/loadFonts';
 
 export const BallotScreen = () => {
   const navigation = useNavigation<any>();
@@ -12,21 +16,64 @@ export const BallotScreen = () => {
   const { election, loading, error, refresh } = useElection(electionId);
   const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
 
+  useEffect(() => {
+    if (election && election.type === 'RANKED') {
+      navigation.replace('RankedChoiceBallot', { electionId: election.id });
+    }
+  }, [election]);
+
   if (loading) {
     return (
-      <SafeAreaView className="flex-1 bg-background justify-center items-center">
-        <ActivityIndicator size="large" color="#115cb9" />
+      <SafeAreaView
+        style={{
+          flex: 1,
+          backgroundColor: CIVIC_TOKENS.canvas,
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
+      >
+        <ActivityIndicator size="large" color={CIVIC_TOKENS.ink} />
+        <Text
+          style={{
+            fontFamily: 'SpaceMono',
+            marginTop: 12,
+            fontSize: 12,
+            color: CIVIC_TOKENS.inkMuted,
+            textTransform: 'uppercase',
+          }}
+        >
+          // Loading Secure Ballot Enclave...
+        </Text>
       </SafeAreaView>
     );
   }
 
   if (error || !election) {
     return (
-      <SafeAreaView className="flex-1 bg-background justify-center items-center p-4">
-        <Text className="text-error mb-4">{error || 'Election not found'}</Text>
-        <TouchableOpacity className="bg-primary px-6 py-2 rounded-lg" onPress={() => refresh()}>
-          <Text className="text-white font-bold">Retry</Text>
-        </TouchableOpacity>
+      <SafeAreaView
+        style={{
+          flex: 1,
+          backgroundColor: CIVIC_TOKENS.canvas,
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: 24,
+        }}
+      >
+        <CivicCard headerPrefix="// ERROR" title="BALLOT UNAVAILABLE">
+          <Text
+            style={{
+              fontFamily: 'SpaceGrotesk',
+              color: CIVIC_TOKENS.civicRed,
+              marginBottom: 16,
+              fontSize: 13,
+            }}
+          >
+            {error || 'Unable to retrieve cryptographic election descriptor.'}
+          </Text>
+          <BrutalistButton variant="primary" onPress={() => refresh()}>
+            RETRY CONNECTION
+          </BrutalistButton>
+        </CivicCard>
       </SafeAreaView>
     );
   }
@@ -35,89 +82,244 @@ export const BallotScreen = () => {
 
   const handleReview = () => {
     if (!selectedCandidate) {
-      Alert.alert('No Selection', 'Please select a candidate before proceeding.');
+      Alert.alert('No Candidate Selected', 'You must select a candidate on the ballot to proceed.');
       return;
     }
 
     navigation.navigate('VoteReview', {
       electionId: election.id,
+      candidateId: selectedCandidate.id,
       title: election.title,
       publicKey: election.publicKey,
-      candidate: selectedCandidate
+      candidate: selectedCandidate,
     });
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-4 border-b border-outline-variant">
-        <TouchableOpacity onPress={() => navigation.goBack()} className="p-2 -ml-2">
-          <Ionicons name="close" size={24} color="#aec6ff" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: CIVIC_TOKENS.canvas }}>
+      {/* Top Header */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: 16,
+          paddingVertical: 12,
+          backgroundColor: CIVIC_TOKENS.paper,
+          borderBottomWidth: 2,
+          borderBottomColor: CIVIC_TOKENS.ink,
+        }}
+      >
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={{ flexDirection: 'row', alignItems: 'center' }}
+        >
+          <ArrowLeft size={18} color={CIVIC_TOKENS.ink} />
+          <Text
+            style={{
+              fontFamily: 'SpaceMono',
+              fontSize: 12,
+              color: CIVIC_TOKENS.ink,
+              marginLeft: 8,
+              textTransform: 'uppercase',
+            }}
+          >
+            EXIT
+          </Text>
         </TouchableOpacity>
-        <Text className="font-bold text-xl text-primary flex-1 text-center mr-8">Official Ballot</Text>
+        <Text
+          style={{
+            fontFamily: 'SpaceGrotesk-Bold',
+            fontSize: 14,
+            color: CIVIC_TOKENS.ink,
+            letterSpacing: 1,
+            textTransform: 'uppercase',
+          }}
+        >
+          OFFICIAL BALLOT
+        </Text>
+        <StatusStamp status="live" label="ENCRYPTED" size="sm" />
       </View>
 
-      <ScrollView className="flex-1 px-4 py-6">
-        <View className="mb-6">
-          <Text className="text-2xl font-bold text-on-surface mb-2">{election.title}</Text>
-          <Text className="text-on-surface-variant leading-relaxed">
-            Please carefully review the candidates below. You can only select one candidate for this election. Tap a candidate to make your selection.
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        {/* Election Metadata Card */}
+        <CivicCard
+          headerPrefix="// BALLOT INSTRUCTIONS"
+          title={election.title.toUpperCase()}
+          style={{ marginBottom: 16 }}
+        >
+          <View style={{ flexDirection: 'row', gap: 6, marginVertical: 8 }}>
+            <StatusStamp
+              status="verified"
+              label={election.type ? `${election.type.replace('_', ' ')}` : 'SINGLE CHOICE'}
+            />
+            <StatusStamp
+              status="mono"
+              label={`${candidates.length} CANDIDATES`}
+            />
+          </View>
+          <Text
+            style={{
+              fontFamily: 'SpaceGrotesk',
+              fontSize: 13,
+              color: CIVIC_TOKENS.inkSecondary,
+              lineHeight: 18,
+            }}
+          >
+            Select exactly one candidate below. Once submitted, your ballot will be encrypted
+            client-side using the election public key (RSA-4096) before transmission to the ledger.
           </Text>
-        </View>
+        </CivicCard>
+
+        {/* Candidate List */}
+        <Text
+          style={{
+            fontFamily: 'SpaceMono',
+            fontSize: 11,
+            color: CIVIC_TOKENS.inkMuted,
+            textTransform: 'uppercase',
+            marginBottom: 8,
+          }}
+        >
+          // ACCREDITED CANDIDATES
+        </Text>
 
         {candidates.length === 0 ? (
-          <View className="bg-surface-container border border-outline-variant rounded-xl p-8 items-center">
-            <Ionicons name="person-outline" size={48} color="#939aa1" className="mb-4" />
-            <Text className="text-on-surface font-bold text-lg mb-2">No Candidates</Text>
-            <Text className="text-on-surface-variant text-center">There are currently no candidates registered for this election.</Text>
-          </View>
+          <CivicCard headerPrefix="// NOTICE" title="NO REGISTERED CANDIDATES">
+            <Text
+              style={{
+                fontFamily: 'SpaceGrotesk',
+                fontSize: 13,
+                color: CIVIC_TOKENS.inkMuted,
+                paddingVertical: 12,
+              }}
+            >
+              There are currently no candidates registered for this ballot.
+            </Text>
+          </CivicCard>
         ) : (
-          <View className="space-y-4">
-            {candidates.map((candidate: any) => {
-              const isSelected = selectedCandidate?.id === candidate.id;
-              
-              return (
-                <TouchableOpacity 
-                  key={candidate.id}
-                  className={`bg-surface-container border ${isSelected ? 'border-secondary' : 'border-outline-variant'} rounded-xl p-4 flex-row items-center`}
-                  onPress={() => setSelectedCandidate(candidate)}
-                  activeOpacity={0.7}
-                >
-                  <View className="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center mr-4 overflow-hidden">
+          candidates.map((candidate: any, _index: number) => {
+            const isSelected = selectedCandidate?.id === candidate.id;
+            return (
+              <TouchableOpacity
+                key={candidate.id}
+                onPress={() => setSelectedCandidate(candidate)}
+                activeOpacity={0.8}
+                style={{
+                  backgroundColor: isSelected ? '#F8F9FA' : CIVIC_TOKENS.paper,
+                  borderWidth: 2,
+                  borderColor: isSelected ? CIVIC_TOKENS.civicBlue : CIVIC_TOKENS.ink,
+                  borderLeftWidth: isSelected ? 6 : 2,
+                  borderLeftColor: isSelected ? CIVIC_TOKENS.civicBlue : CIVIC_TOKENS.ink,
+                  padding: 16,
+                  marginBottom: 12,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  {/* Candidate Avatar or Index Badge */}
+                  <View
+                    style={{
+                      width: 44,
+                      height: 44,
+                      backgroundColor: isSelected ? CIVIC_TOKENS.civicBlue : CIVIC_TOKENS.ink,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      marginRight: 14,
+                    }}
+                  >
                     {candidate.imageUrl ? (
-                      <Image source={{ uri: candidate.imageUrl }} className="w-full h-full" />
+                      <Image
+                        source={{ uri: candidate.imageUrl }}
+                        style={{ width: '100%', height: '100%' }}
+                      />
                     ) : (
-                      <Text className="text-on-primary-container font-bold text-lg">
+                      <Text
+                        style={{
+                          fontFamily: 'SpaceMono',
+                          fontSize: 14,
+                          fontWeight: 'bold',
+                          color: CIVIC_TOKENS.paper,
+                        }}
+                      >
                         {candidate.name.charAt(0)}
                       </Text>
                     )}
                   </View>
-                  <View className="flex-1">
-                    <Text className="text-on-surface font-bold text-lg">{candidate.name}</Text>
-                    {candidate.party && <Text className="text-on-surface-variant text-sm mt-1">{candidate.party}</Text>}
+
+                  {/* Candidate Info */}
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        fontFamily: 'SpaceGrotesk-Bold',
+                        fontSize: 16,
+                        color: CIVIC_TOKENS.ink,
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      {candidate.name}
+                    </Text>
+                    {candidate.party ? (
+                      <Text
+                        style={{
+                          fontFamily: 'SpaceMono',
+                          fontSize: 11,
+                          color: CIVIC_TOKENS.inkMuted,
+                          marginTop: 2,
+                          textTransform: 'uppercase',
+                        }}
+                      >
+                        // {candidate.party}
+                      </Text>
+                    ) : null}
+                    {candidate.bio ? (
+                      <Text
+                        style={{
+                          fontFamily: 'SpaceGrotesk',
+                          fontSize: 12,
+                          color: CIVIC_TOKENS.inkSecondary,
+                          marginTop: 4,
+                          lineHeight: 16,
+                        }}
+                        numberOfLines={2}
+                      >
+                        {candidate.bio}
+                      </Text>
+                    ) : null}
                   </View>
-                  <View className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${isSelected ? 'border-secondary bg-secondary' : 'border-outline-variant'}`}>
-                    {isSelected && <Ionicons name="checkmark" size={16} color="#ffffff" />}
+
+                  {/* Selection Indicator Checkbox */}
+                  <View
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderWidth: 2,
+                      borderColor: isSelected ? CIVIC_TOKENS.civicBlue : CIVIC_TOKENS.ink,
+                      backgroundColor: isSelected ? CIVIC_TOKENS.civicBlue : CIVIC_TOKENS.paper,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      marginLeft: 12,
+                    }}
+                  >
+                    {isSelected && <Check size={16} color="#FFFFFF" strokeWidth={3} />}
                   </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })
         )}
 
-        <View className="h-24" />
+        {/* Review Selection Action Button */}
+        <View style={{ marginTop: 12 }}>
+          <BrutalistButton
+            variant="primary"
+            size="lg"
+            onPress={handleReview}
+            disabled={!selectedCandidate}
+          >
+            REVIEW & ENCRYPT SELECTION →
+          </BrutalistButton>
+        </View>
       </ScrollView>
-
-      <View className="p-4 border-t border-outline-variant bg-surface">
-        <TouchableOpacity 
-          className={`py-4 rounded-xl items-center ${selectedCandidate ? 'bg-primary' : 'bg-surface-container-high'}`}
-          disabled={!selectedCandidate}
-          onPress={handleReview}
-        >
-          <Text className={`font-bold ${selectedCandidate ? 'text-white' : 'text-on-surface-variant'}`}>
-            Review Selection
-          </Text>
-        </TouchableOpacity>
-      </View>
     </SafeAreaView>
   );
 };

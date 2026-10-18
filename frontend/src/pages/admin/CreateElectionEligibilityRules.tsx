@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowRight, ArrowLeft, ShieldCheck, Key, Fingerprint, Plus, Trash2, X, Users } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Key, Fingerprint, Plus, Trash2, X, Users } from 'lucide-react';
 
 export const CreateElectionEligibilityRules: React.FC = () => {
   const navigate = useNavigate();

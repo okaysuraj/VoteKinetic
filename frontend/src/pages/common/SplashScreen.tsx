@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { StatusStamp } from '../../components/ui/StatusStamp';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { ArrowRight, ShieldCheck, Cpu, Terminal } from 'lucide-react';
+import { ArrowRight, Terminal } from 'lucide-react';
 
 export const SplashScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -59,7 +59,7 @@ export const SplashScreen: React.FC = () => {
         {/* Solid Mechanical Progress Bar */}
         <div className="space-y-2">
           <div className="w-full h-4 bg-canvas border-2 border-ink overflow-hidden p-0.5">
-            <div 
+            <div
               className="h-full bg-ink transition-all duration-300"
               style={{ width: `${progress}%` }}
             />

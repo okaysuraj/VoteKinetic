@@ -1,28 +1,21 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { systemApi } from '../../api/admin';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
+
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  Flag, 
-  ShieldCheck, 
-  ArrowLeft, 
-  CheckCircle2, 
-  Lock, 
-  Fingerprint, 
-  Layers, 
-  Cpu,
-  Save,
-  Zap
-} from 'lucide-react';
+import { Flag, ArrowLeft, Save } from 'lucide-react';
 
 export const FeatureFlagsSuperAdmin: React.FC = () => {
-  const navigate = useNavigate();
-  const [saved, setSaved] = useState(false);
 
-  const [flags, setFlags] = useState({
+  const { user } = useAuth();
+  const [saved, setSaved] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const [flags, setFlags] = useState<Record<string, boolean>>({
     biometric: true,
     zkp: true,
     offlineQueue: true,
@@ -31,13 +24,36 @@ export const FeatureFlagsSuperAdmin: React.FC = () => {
     strictNullifierCheck: true
   });
 
-  const toggleFlag = (key: keyof typeof flags) => {
+  useEffect(() => {
+    if (user) {
+      systemApi.getFeatureFlags(user)
+        .then(res => {
+          if (res.flags && Object.keys(res.flags).length > 0) {
+            setFlags(prev => ({ ...prev, ...res.flags }));
+          }
+        })
+        .catch(err => console.error('Failed to fetch flags', err))
+        .finally(() => setLoading(false));
+    }
+  }, [user]);
+
+  const toggleFlag = (key: string) => {
     setFlags(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+  const handleSave = async () => {
+    if (!user) return;
+    try {
+      await Promise.all(
+        Object.entries(flags).map(([key, enabled]) =>
+          systemApi.updateFeatureFlag(user, { key, enabled })
+        )
+      );
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err) {
+      console.error('Failed to save flags', err);
+    }
   };
 
   const flagConfigs = [
@@ -114,8 +130,8 @@ export const FeatureFlagsSuperAdmin: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap gap-2.5 shrink-0">
-              <BrutalistButton 
-                variant="primary" 
+              <BrutalistButton
+                variant="primary"
                 size="md"
                 onClick={handleSave}
               >
@@ -148,7 +164,7 @@ export const FeatureFlagsSuperAdmin: React.FC = () => {
             {flagConfigs.map((flag) => {
               const active = flags[flag.key];
               return (
-                <div 
+                <div
                   key={flag.key}
                   className="bg-canvas border-2 border-ink p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
@@ -170,17 +186,17 @@ export const FeatureFlagsSuperAdmin: React.FC = () => {
                     <span className="font-mono text-xs font-bold text-ink">
                       {active ? 'ACTIVE' : 'DISABLED'}
                     </span>
-                    <button 
+                    <button
                       type="button"
                       onClick={() => toggleFlag(flag.key)}
                       className={`w-12 h-6 border-2 border-ink relative transition-colors ${
                         active ? 'bg-ink' : 'bg-paper'
                       }`}
                     >
-                      <div 
+                      <div
                         className={`w-4 h-4 border border-ink transition-transform ${
                           active ? 'bg-paper translate-x-6' : 'bg-ink translate-x-0.5'
-                        }`} 
+                        }`}
                       />
                     </button>
                   </div>
@@ -194,8 +210,8 @@ export const FeatureFlagsSuperAdmin: React.FC = () => {
             <span className="font-mono text-xs text-ink-secondary">
               // Modifying flags broadcasts signed state updates to all consensus validator nodes.
             </span>
-            <BrutalistButton 
-              variant="primary" 
+            <BrutalistButton
+              variant="primary"
               size="md"
               onClick={handleSave}
             >

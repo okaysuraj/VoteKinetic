@@ -1,26 +1,45 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Save, Image, FileText, Trash2, Eye } from 'lucide-react';
+import { ArrowLeft, Save, Image, FileText, Eye } from 'lucide-react';
 
 export const EditCandidate: React.FC = () => {
   const navigate = useNavigate();
   const { id, candidateId } = useParams<{ id: string; candidateId: string }>();
+  const { user } = useAuth();
 
   const [displayName, setDisplayName] = useState('Dr. Elena Sterling');
   const [party, setParty] = useState('Independent Civic Coalition');
   const [position, setPosition] = useState('City Council - District 4');
   const [bio, setBio] = useState('Promoting community investments, open municipal data, and transparent civic policies.');
   const [imageUrl, setImageUrl] = useState('https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=400');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleCommit = (e: React.FormEvent) => {
+  const handleCommit = async (e: React.FormEvent) => {
     e.preventDefault();
-    navigate(-1);
+    if (!user || !id || !candidateId) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      await electionApi.updateCandidate(user, id, candidateId, {
+        name: displayName,
+        bio: `${party ? `[${party}] ` : ''}${bio}`,
+        imageUrl: imageUrl || undefined
+      });
+      navigate(-1);
+    } catch (err: any) {
+      setError(err?.error || err?.message || 'Failed to update candidate.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

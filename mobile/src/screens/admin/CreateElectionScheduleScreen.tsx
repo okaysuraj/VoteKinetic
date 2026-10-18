@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 export const CreateElectionScheduleScreen = () => {
@@ -17,11 +17,11 @@ export const CreateElectionScheduleScreen = () => {
       Alert.alert('Validation Error', 'Please enter both start and end dates.');
       return;
     }
-    
+
     // Validate format roughly
     const start = new Date(startDateStr);
     const end = new Date(endDateStr);
-    
+
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
       Alert.alert('Validation Error', 'Invalid date format. Use YYYY-MM-DD');
       return;
@@ -31,7 +31,7 @@ export const CreateElectionScheduleScreen = () => {
       Alert.alert('Validation Error', 'End date must be after start date.');
       return;
     }
-    
+
     navigation.navigate('CreateElectionVotingType', {
       electionData: {
         ...electionData,
@@ -50,7 +50,7 @@ export const CreateElectionScheduleScreen = () => {
         <Text className="font-bold text-xl text-primary flex-1 text-center mr-8">Step 2 of 6</Text>
       </View>
 
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
       >
@@ -61,7 +61,7 @@ export const CreateElectionScheduleScreen = () => {
           <View className="flex-row justify-between gap-4 mb-6">
             <View className="flex-1 bg-surface-container border border-outline-variant rounded-xl p-4 shadow-sm">
               <Text className="text-on-surface-variant font-bold text-xs mb-2 uppercase">Start Date</Text>
-              <TextInput 
+              <TextInput
                 className="text-on-surface font-bold text-lg border-b border-outline-variant pb-2"
                 placeholder="YYYY-MM-DD"
                 placeholderTextColor="#8e918f"
@@ -71,7 +71,7 @@ export const CreateElectionScheduleScreen = () => {
             </View>
             <View className="flex-1 bg-surface-container border border-outline-variant rounded-xl p-4 shadow-sm">
               <Text className="text-on-surface-variant font-bold text-xs mb-2 uppercase">End Date</Text>
-              <TextInput 
+              <TextInput
                 className="text-on-surface font-bold text-lg border-b border-outline-variant pb-2"
                 placeholder="YYYY-MM-DD"
                 placeholderTextColor="#8e918f"
@@ -94,7 +94,7 @@ export const CreateElectionScheduleScreen = () => {
         </ScrollView>
 
         <View className="p-4 border-t border-outline-variant bg-surface">
-          <TouchableOpacity 
+          <TouchableOpacity
             className={`py-4 rounded-xl flex-row items-center justify-center shadow-sm ${!startDateStr || !endDateStr ? 'bg-surface-container-highest opacity-50' : 'bg-primary'}`}
             onPress={handleNext}
             disabled={!startDateStr || !endDateStr}

@@ -1,18 +1,41 @@
-import React, { useState, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { adminApi } from '../../api/admin';
+import { electionApi } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, UploadCloud, FileSpreadsheet, Download, CheckCircle2, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, UploadCloud, FileSpreadsheet, Download, CheckCircle2, ShieldCheck } from 'lucide-react';
 
 export const ImportVotersUpload: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [elections, setElections] = useState<any[]>([]);
+  const [selectedElectionId, setSelectedElectionId] = useState(searchParams.get('electionId') || '');
+  const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  useEffect(() => {
+    if (user) {
+      electionApi.listAll(user)
+        .then(res => {
+          const list = res.elections || [];
+          setElections(list);
+          if (!selectedElectionId && list.length > 0) {
+            setSelectedElectionId(list[0].id);
+          }
+        })
+        .catch(err => console.error('Failed to load elections', err));
+    }
+  }, [user]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -20,13 +43,34 @@ export const ImportVotersUpload: React.FC = () => {
     }
   };
 
-  const handleImport = () => {
-    if (!file) return;
+  const handleImport = async () => {
+    if (!file || !user) return;
+    if (!selectedElectionId) {
+      setError('Please select an election docket for enrollment.');
+      return;
+    }
+
     setIsProcessing(true);
-    setTimeout(() => {
+    setError('');
+
+    try {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const csvContent = event.target?.result as string;
+        try {
+          await adminApi.importVoters(user, selectedElectionId, csvContent);
+          setSuccessMsg('Voters successfully registered.');
+          setTimeout(() => navigate('/admin/voters'), 1000);
+        } catch (apiErr: any) {
+          setError(apiErr?.error || apiErr?.message || 'Failed to import voters.');
+          setIsProcessing(false);
+        }
+      };
+      reader.readAsText(file);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to read CSV file.');
       setIsProcessing(false);
-      navigate('/admin/voters');
-    }, 1200);
+    }
   };
 
   return (

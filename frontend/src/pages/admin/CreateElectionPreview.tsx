@@ -1,15 +1,20 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi } from '../../api/elections';
+import { organizationApi } from '../../api/organizations';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, CheckCircle2, ShieldAlert, Cpu, Calendar, Users, Key, Stamp, X, FileText } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ShieldAlert, Cpu, Calendar, Users, Stamp, X, FileText } from 'lucide-react';
 
 export const CreateElectionPreview: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [isDeploying, setIsDeploying] = useState(false);
 
@@ -19,12 +24,52 @@ export const CreateElectionPreview: React.FC = () => {
     setShowConfirmModal(true);
   };
 
-  const handleConfirmLaunch = () => {
+  const handleConfirmLaunch = async () => {
     setIsDeploying(true);
-    setTimeout(() => {
+    try {
+      if (!user) throw new Error('Authentication required');
+
+      const draftFromStorage = (() => {
+        try {
+          return JSON.parse(sessionStorage.getItem('votekinetic_wizard_draft') || '{}');
+        } catch {
+          return {};
+        }
+      })();
+      const stateData = { ...draftFromStorage, ...(location.state || {}) };
+      let orgId = stateData.organizationId;
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+      if (!orgId || !uuidRegex.test(orgId)) {
+        const orgRes = await organizationApi.list(user);
+        if (orgRes.organizations && orgRes.organizations.length > 0) {
+          orgId = orgRes.organizations[0].id;
+        } else {
+          throw new Error('No valid organization found. Please register an organization first.');
+        }
+      }
+
+      const payload = {
+        title: stateData.title || '2026 Civic Council Election',
+        description: stateData.description || 'Annual representative assembly and constitutional governance election.',
+        type: stateData.type || 'SINGLE_CHOICE',
+        startDate: stateData.startDate ? new Date(stateData.startDate).toISOString() : new Date().toISOString(),
+        endDate: stateData.endDate ? new Date(stateData.endDate).toISOString() : new Date(Date.now() + 86400000 * 7).toISOString(),
+        organizationId: orgId,
+        candidates: stateData.candidates && stateData.candidates.length > 0 ? stateData.candidates : [
+          { name: 'Dr. Julian Thorne', bio: 'Constitutional civic reform candidate' },
+          { name: 'Helena Vane', bio: 'Public infrastructure candidate' }
+        ]
+      };
+
+      await electionApi.create(user, payload);
+      sessionStorage.removeItem('votekinetic_wizard_draft');
       setShowConfirmModal(false);
       navigate('/admin/dashboard');
-    }, 1200);
+    } catch (err: any) {
+      alert(err?.error || err?.message || 'Failed to deploy election.');
+      setIsDeploying(false);
+    }
   };
 
   return (

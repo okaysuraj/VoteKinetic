@@ -1,24 +1,14 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
+
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  Database, 
-  ShieldCheck, 
-  ArrowLeft, 
-  Save, 
-  Lock, 
-  FileCheck, 
-  AlertTriangle,
-  Clock,
-  Archive
-} from 'lucide-react';
+import { ArrowLeft, Save, Lock, Archive } from 'lucide-react';
 
 export const ComplianceDataRetention: React.FC = () => {
-  const navigate = useNavigate();
+
   const [standard, setStandard] = useState('VVSG 2.0 (Federal Voluntary Voting System Guidelines)');
   const [retentionYears, setRetentionYears] = useState(7);
   const [legalHold, setLegalHold] = useState(false);
@@ -92,7 +82,7 @@ export const ComplianceDataRetention: React.FC = () => {
                 <label className="font-mono text-xs font-bold text-ink uppercase block">
                   Applicable Compliance Standard *
                 </label>
-                <select 
+                <select
                   value={standard}
                   onChange={(e) => setStandard(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-sans text-xs focus:outline-none focus:ring-1 focus:ring-ink"
@@ -113,7 +103,7 @@ export const ComplianceDataRetention: React.FC = () => {
                     {retentionYears * 365} DAYS ENFORCED
                   </span>
                 </div>
-                <input 
+                <input
                   type="range"
                   min="1"
                   max="25"
@@ -158,10 +148,10 @@ export const ComplianceDataRetention: React.FC = () => {
                       legalHold ? 'bg-ink' : 'bg-paper'
                     }`}
                   >
-                    <div 
+                    <div
                       className={`w-4 h-4 border border-ink transition-transform ${
                         legalHold ? 'bg-paper translate-x-6' : 'bg-ink translate-x-0.5'
-                      }`} 
+                      }`}
                     />
                   </button>
                 </div>
@@ -182,10 +172,10 @@ export const ComplianceDataRetention: React.FC = () => {
                       autoShred ? 'bg-ink' : 'bg-paper'
                     }`}
                   >
-                    <div 
+                    <div
                       className={`w-4 h-4 border border-ink transition-transform ${
                         autoShred ? 'bg-paper translate-x-6' : 'bg-ink translate-x-0.5'
-                      }`} 
+                      }`}
                     />
                   </button>
                 </div>
@@ -198,9 +188,9 @@ export const ComplianceDataRetention: React.FC = () => {
                 // Retention policies are signed and sealed to genesis block.
               </span>
 
-              <BrutalistButton 
-                type="submit" 
-                variant="primary" 
+              <BrutalistButton
+                type="submit"
+                variant="primary"
                 size="md"
                 className="w-full sm:w-auto"
               >

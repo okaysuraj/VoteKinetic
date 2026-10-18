@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
-import { adminApi } from '../../api/client';
 
 export const SyncStatusScreen = () => {
   const navigation = useNavigation<any>();
@@ -46,7 +45,7 @@ export const SyncStatusScreen = () => {
               <Text className="text-on-surface font-mono">CONNECTED (24 Nodes)</Text>
             </View>
           </View>
-          
+
           <View className="flex-row justify-between items-center mb-4 pb-4 border-b border-outline-variant">
             <Text className="text-on-surface font-bold text-base">Last Sync</Text>
             <Text className="text-on-surface font-mono">{new Date(Date.now() - 3600000).toLocaleString()}</Text>
@@ -57,9 +56,9 @@ export const SyncStatusScreen = () => {
             <Text className="text-primary font-bold text-lg">14</Text>
           </View>
         </View>
-        
+
         <View className="space-y-4">
-          <TouchableOpacity 
+          <TouchableOpacity
             className={`py-4 rounded-xl flex-row items-center justify-center shadow-sm ${syncing ? 'bg-surface-container-high' : 'bg-primary'}`}
             onPress={handleSync}
             disabled={syncing}

@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Download, FileText, FileSpreadsheet, Code2, CheckCircle2, ShieldCheck, Stamp } from 'lucide-react';
+import { ArrowLeft, Download, FileText, FileSpreadsheet, Code2, CheckCircle2 } from 'lucide-react';
 
 export const ResultExportScreen: React.FC = () => {
   const navigate = useNavigate();

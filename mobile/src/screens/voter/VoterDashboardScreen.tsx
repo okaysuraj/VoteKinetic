@@ -1,32 +1,25 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { useAuth } from '../../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import { electionApi } from '../../api/client';
-import {
-  ShieldCheck,
-  Lock,
-  Vote,
-  ChevronRight,
-  ArrowRight,
-  Bell,
-  Key,
-  Clock,
-  LayoutDashboard,
-  Fingerprint,
-} from 'lucide-react-native';
+import { electionApi } from '../../api/elections';
+import { ShieldCheck, Lock, Vote, ChevronRight, Bell, Key, Clock, Fingerprint } from 'lucide-react-native';
 import { MobileTopBar } from '../../components/MobileTopBar';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
 import { CIVIC_TOKENS } from '../../fonts/loadFonts';
+import { OfflineSyncService } from '../../services/offlineSync';
 
 export const VoterDashboardScreen = () => {
   const { user, logout } = useAuth();
   const navigation = useNavigation<any>();
-  const insets = useSafeAreaInsets();
+
+  React.useEffect(() => {
+    OfflineSyncService.syncQueue().catch((error) => console.error('Offline vote sync failed:', error));
+  }, []);
 
   const { data: electionsData, isLoading: loading } = useQuery({
     queryKey: ['active-elections'],

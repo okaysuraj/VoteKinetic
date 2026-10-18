@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
-import { adminApi } from '../../api/client';
+import { adminApi } from '../../api/admin';
 import { useAuth } from '../../context/AuthContext';
 
 export const SuperAdminDashboardScreen = () => {
@@ -84,7 +84,7 @@ export const SuperAdminDashboardScreen = () => {
             <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs">Security Alerts</Text>
             {alerts.length > 0 && <View className="bg-error px-2 py-0.5 rounded-full"><Text className="text-[10px] text-white font-bold">{alerts.length}</Text></View>}
           </View>
-          
+
           {alerts.length === 0 ? (
             <Text className="text-on-surface-variant text-sm italic">No recent security anomalies detected.</Text>
           ) : (
@@ -100,20 +100,28 @@ export const SuperAdminDashboardScreen = () => {
           )}
         </View>
 
-        <TouchableOpacity 
-          className="bg-primary py-4 rounded-xl flex-row items-center justify-center shadow-sm mb-4"
+        <TouchableOpacity
+          className="bg-primary py-4 rounded-xl flex-row items-center justify-center shadow-sm mb-3"
           onPress={() => navigation.navigate('OrganizationListSuperAdmin')}
         >
           <Ionicons name="business" size={20} color="#ffffff" className="mr-2" />
-          <Text className="font-bold text-white text-lg">Manage Organizations</Text>
+          <Text className="font-bold text-white text-base">Manage Organizations</Text>
         </TouchableOpacity>
-        
-        <TouchableOpacity 
+
+        <TouchableOpacity
+          className="bg-surface-container-high border border-outline-variant py-4 rounded-xl flex-row items-center justify-center shadow-sm mb-3"
+          onPress={() => navigation.navigate('VoterRegistry')}
+        >
+          <Ionicons name="people" size={20} color="#00639b" className="mr-2" />
+          <Text className="font-bold text-on-surface text-base">Voter Accreditation Registry</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           className="bg-secondary-container py-4 rounded-xl flex-row items-center justify-center shadow-sm mb-12"
-          onPress={() => Alert.alert('Coming Soon', 'Platform settings are currently locked.')}
+          onPress={() => navigation.navigate('PlatformSettings')}
         >
           <Ionicons name="settings-outline" size={20} color="#003354" className="mr-2" />
-          <Text className="font-bold text-on-secondary-container text-lg">Platform Settings</Text>
+          <Text className="font-bold text-on-secondary-container text-base">Platform Settings</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

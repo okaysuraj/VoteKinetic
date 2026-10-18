@@ -1,43 +1,40 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { broadcastApi } from '../../api/notifications';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, Plus, Radio, Search, CheckCircle2, FileText } from 'lucide-react';
+import { ArrowLeft, Plus, Radio, Search } from 'lucide-react';
 
 export const BroadcastHistory: React.FC = () => {
-  const navigate = useNavigate();
-  const [searchTerm, setSearchTerm] = useState('');
 
-  const broadcasts = [
-    {
-      id: 'BC-90210-A',
-      title: '2026 Sovereign Municipal Assembly - Genesis Poll Activation',
-      status: 'DELIVERED',
-      recipients: '452,000 Accredited Electors',
-      dateSent: '2026-10-24 · 09:00 UTC',
-      hash: '0x889a...210f'
-    },
-    {
-      id: 'BC-88432-F',
-      title: 'Jurisdiction-Wide FIPS 140-3 Hardware Enclave Advisory',
-      status: 'DELIVERED',
-      recipients: '890,231 Registered Electors',
-      dateSent: '2026-10-20 · 16:15 UTC',
-      hash: '0x12bb...901a'
-    },
-    {
-      id: 'BC-77610-X',
-      title: 'Emergency Quorum & Precinct Polling Window Clarification',
-      status: 'DELIVERED',
-      recipients: '44,002 District Electors',
-      dateSent: '2026-10-18 · 11:30 UTC',
-      hash: '0x77fa...33d1'
+  const { user } = useAuth();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [broadcasts, setBroadcasts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (user) {
+      broadcastApi.list(user)
+        .then(res => {
+          const list = (res.broadcasts || []).map((b: any) => ({
+            id: b.id?.substring(0, 8) || 'BC-001',
+            title: b.title,
+            status: 'DELIVERED',
+            recipients: b.audience || 'All Electors',
+            dateSent: b.createdAt ? new Date(b.createdAt).toLocaleDateString() : 'Today',
+            hash: b.id ? '0x' + b.id.replace(/-/g, '').substring(0, 8) : '0x00...00'
+          }));
+          setBroadcasts(list);
+        })
+        .catch(err => console.error('Failed to load broadcasts', err))
+        .finally(() => setLoading(false));
     }
-  ];
+  }, [user]);
 
   const filtered = broadcasts.filter(b =>
     b.title.toLowerCase().includes(searchTerm.toLowerCase()) ||

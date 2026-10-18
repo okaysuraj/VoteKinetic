@@ -1,30 +1,10 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-  Alert,
-} from 'react-native';
+import { useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  User,
-  Mail,
-  Shield,
-  LogOut,
-  ChevronRight,
-  Bell,
-  Fingerprint,
-  Clock,
-  Edit3,
-  Check,
-  X,
-} from 'lucide-react-native';
+import { User, Mail, Shield, LogOut, ChevronRight, Bell, Fingerprint, Clock, Edit3, Check, X } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
-import { userApi } from '../../api/client';
+import { userApi } from '../../api/account';
 import { MobileTopBar } from '../../components/MobileTopBar';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { CivicCard } from '../../components/ui/CivicCard';

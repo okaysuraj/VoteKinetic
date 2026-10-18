@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
+
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import { organizationApi } from '../../api/client';
+import { organizationApi } from '../../api/organizations';
 import { useAuth } from '../../context/AuthContext';
 
 export const OrganizationOverviewScreen = () => {
@@ -77,15 +77,15 @@ export const OrganizationOverviewScreen = () => {
           </View>
         </View>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           className="bg-secondary-container py-4 rounded-xl flex-row items-center justify-center shadow-sm mb-4"
           onPress={() => navigation.navigate('OrganizationMembers', { orgId: org?.id })}
         >
           <Ionicons name="people" size={20} color="#003354" className="mr-2" />
           <Text className="font-bold text-on-secondary-container text-lg">Manage Members</Text>
         </TouchableOpacity>
-        
-        <TouchableOpacity 
+
+        <TouchableOpacity
           className="bg-surface-container-high py-4 rounded-xl flex-row items-center justify-center shadow-sm mb-12"
           onPress={() => navigation.navigate('OrganizationSettings', { orgId: org?.id })}
         >

@@ -1,24 +1,14 @@
 import React from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { 
-  CreditCard, 
-  Download, 
-  ArrowLeft, 
-  FileText, 
-  Cpu, 
-  CheckCircle2, 
-  Clock, 
-  Layers,
-  Database
-} from 'lucide-react';
+import { Download, ArrowLeft, FileText } from 'lucide-react';
 
 export const OrganizationBillingSuperAdmin: React.FC = () => {
-  const navigate = useNavigate();
+
   const { id } = useParams<{ id: string }>();
 
   const invoices = [
@@ -168,7 +158,7 @@ export const OrganizationBillingSuperAdmin: React.FC = () => {
                       </span>
                     </td>
                     <td className="p-3 text-right">
-                      <button 
+                      <button
                         onClick={() => alert(`Downloading signed receipt for ${inv.id}`)}
                         className="p-1 border border-ink hover:bg-ink hover:text-paper transition-colors"
                         title="Download Signed PDF"

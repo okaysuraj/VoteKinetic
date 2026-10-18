@@ -6,7 +6,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { UserPlus, ArrowLeft, ShieldCheck, UserCheck, ExternalLink } from 'lucide-react';
+import { UserPlus, ArrowLeft } from 'lucide-react';
 
 export const CandidateList: React.FC = () => {
   const { id } = useParams();

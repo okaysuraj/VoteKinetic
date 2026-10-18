@@ -1,28 +1,23 @@
+// Primary Voter Dashboard and Civic Command Center.
+
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { electionApi, userApi } from '../api/client';
+import { electionApi } from '../api/elections';
+import { userApi } from '../api/account';
 import { CivicHeader } from '../components/CivicHeader';
 import { CivicFooter } from '../components/CivicFooter';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
 import { CivicCard } from '../components/ui/CivicCard';
 import { StatusStamp } from '../components/ui/StatusStamp';
-import { 
-  Vote, 
-  ShieldCheck, 
-  Key, 
-  Clock, 
-  Calendar, 
-  ArrowRight, 
-  CheckCircle2, 
-  FileText, 
-  ExternalLink,
-  Copy,
-  Check
-} from 'lucide-react';
+import { Vote, ShieldCheck, Clock, ArrowRight, ExternalLink, Copy, Check } from 'lucide-react';
 
+/**
+ * VoterDashboard component presenting personal civic participation console.
+ */
 export const VoterDashboard: React.FC = () => {
+
   const navigate = useNavigate();
   const { user } = useAuth();
   const [identityStrength, setIdentityStrength] = useState(0);
@@ -44,41 +39,7 @@ export const VoterDashboard: React.FC = () => {
         electionApi.listMyElections(user).catch(() => ({ elections: [] })),
         userApi.getActivityLogs(user).catch(() => ({ activity: [] }))
       ]).then(([electionsRes, logsRes]) => {
-        // Provide rich default mock data if empty for a complete brutalist experience
-        const fetched = electionsRes.elections || [];
-        if (fetched.length === 0) {
-          setElections([
-            {
-              id: 'elec-2026-01',
-              title: '2026 Institutional General Assembly',
-              status: 'ACTIVE',
-              type: 'PLURALITY',
-              startDate: new Date().toISOString(),
-              endDate: new Date(Date.now() + 86400000 * 3).toISOString(),
-              description: 'Election for institutional council representatives and constitutional board members.',
-            },
-            {
-              id: 'elec-2026-02',
-              title: 'Municipal Infrastructure Referendum',
-              status: 'ACTIVE',
-              type: 'REFERENDUM',
-              startDate: new Date().toISOString(),
-              endDate: new Date(Date.now() + 86400000 * 5).toISOString(),
-              description: 'Bond allocation referendum for civic zero-knowledge computing infrastructure.',
-            },
-            {
-              id: 'elec-2026-03',
-              title: 'Faculty Executive Committee',
-              status: 'PENDING',
-              type: 'RANKED_CHOICE',
-              startDate: new Date(Date.now() + 86400000 * 7).toISOString(),
-              endDate: new Date(Date.now() + 86400000 * 14).toISOString(),
-              description: 'Ranked-choice election for departmental executive chairs.',
-            },
-          ]);
-        } else {
-          setElections(fetched);
-        }
+        setElections(electionsRes.elections || []);
         setLogs(logsRes.activity || []);
       }).finally(() => {
         setLoading(false);
@@ -86,12 +47,15 @@ export const VoterDashboard: React.FC = () => {
     }
   }, [user]);
 
-  const mockReceiptHash = '0x8a92b4f177c19de34aa890124ec678912345bcda90ef1';
+  const latestVoteLog = logs.find((l: any) => l.action === 'VOTE_CAST' || l.action === 'VOTE_SUBMITTED' || l.metadata?.receipt);
+  const activeReceiptHash = latestVoteLog?.metadata?.receipt || latestVoteLog?.metadata?.hash || null;
 
   const handleCopyHash = () => {
-    navigator.clipboard.writeText(mockReceiptHash);
-    setCopiedHash(true);
-    setTimeout(() => setCopiedHash(false), 2000);
+    if (activeReceiptHash) {
+      navigator.clipboard.writeText(activeReceiptHash);
+      setCopiedHash(true);
+      setTimeout(() => setCopiedHash(false), 2000);
+    }
   };
 
   return (
@@ -174,7 +138,7 @@ export const VoterDashboard: React.FC = () => {
               </span>
             </div>
             <div className="w-full h-3 bg-canvas border-2 border-ink mb-3 overflow-hidden">
-              <div 
+              <div
                 className="h-full bg-ink transition-all duration-700 ease-out"
                 style={{ width: `${identityStrength}%` }}
               />
@@ -229,8 +193,8 @@ export const VoterDashboard: React.FC = () => {
                   OFFICIAL ACTIVE BALLOTS
                 </h2>
               </div>
-              <Link 
-                to="/voter/elections" 
+              <Link
+                to="/voter/elections"
                 className="font-mono text-xs font-bold text-civic-blue hover:underline uppercase"
               >
                 View Full Registry →
@@ -246,7 +210,7 @@ export const VoterDashboard: React.FC = () => {
                 {elections.map((election, index) => {
                   const isActive = election.status === 'ACTIVE';
                   return (
-                    <div 
+                    <div
                       key={election.id}
                       className={`bg-paper border-2 border-ink p-5 md:p-6 transition-all ${
                         index === 0 ? 'shadow-brutal border-ink' : 'hover:shadow-brutal-sm'
@@ -337,28 +301,29 @@ export const VoterDashboard: React.FC = () => {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs text-ink-muted uppercase">Receipt ID</span>
-                  <StatusStamp status="verified" label="SEALED" size="sm" />
+                  <StatusStamp status={activeReceiptHash ? "verified" : "draft"} label={activeReceiptHash ? "SEALED" : "AWAITING VOTE"} size="sm" />
                 </div>
-                <div className="p-3 bg-canvas border border-wire-subtle font-mono text-xs text-ink break-all flex items-center justify-between gap-2">
-                  <span>{mockReceiptHash}</span>
-                  <button 
-                    onClick={handleCopyHash}
-                    className="p-1 border border-wire-subtle bg-paper hover:bg-canvas text-ink shrink-0"
-                    title="Copy hash"
-                  >
-                    {copiedHash ? <Check size={14} className="text-civic-green" /> : <Copy size={14} />}
-                  </button>
-                </div>
-                <p className="font-sans text-xs text-ink-secondary leading-relaxed">
-                  This SHA-256 hash confirms your ballot is recorded in Merkle block #14,892,104 without revealing candidate selection.
-                </p>
-                <div className="pt-2 flex gap-2">
-                  <Link to="/voter/receipt/election-1" className="w-full">
-                    <BrutalistButton variant="secondary" size="sm" className="w-full">
-                      View Printable Receipt
-                    </BrutalistButton>
-                  </Link>
-                </div>
+                {activeReceiptHash ? (
+                  <>
+                    <div className="p-3 bg-canvas border border-wire-subtle font-mono text-xs text-ink break-all flex items-center justify-between gap-2">
+                      <span>{activeReceiptHash}</span>
+                      <button
+                        onClick={handleCopyHash}
+                        className="p-1 border border-wire-subtle bg-paper hover:bg-canvas text-ink shrink-0"
+                        title="Copy hash"
+                      >
+                        {copiedHash ? <Check size={14} className="text-civic-green" /> : <Copy size={14} />}
+                      </button>
+                    </div>
+                    <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                      This SHA-256 hash confirms your ballot is cryptographically recorded without revealing candidate selection.
+                    </p>
+                  </>
+                ) : (
+                  <div className="p-4 bg-canvas border border-wire-subtle font-mono text-xs text-ink-muted text-center">
+                    No ballot receipts recorded for this session yet. Cast a ballot to generate a cryptographic voucher.
+                  </div>
+                )}
               </div>
             </CivicCard>
 
@@ -370,8 +335,8 @@ export const VoterDashboard: React.FC = () => {
             >
               <ul className="space-y-2 font-mono text-xs">
                 <li>
-                  <Link 
-                    to="/voter/trace" 
+                  <Link
+                    to="/voter/trace"
                     className="p-2.5 border border-wire-hairline hover:border-ink hover:bg-canvas flex items-center justify-between transition-colors block"
                   >
                     <span className="font-bold text-ink">Anonymous Ballot Trace</span>
@@ -379,8 +344,8 @@ export const VoterDashboard: React.FC = () => {
                   </Link>
                 </li>
                 <li>
-                  <Link 
-                    to="/voter/integrity" 
+                  <Link
+                    to="/voter/integrity"
                     className="p-2.5 border border-wire-hairline hover:border-ink hover:bg-canvas flex items-center justify-between transition-colors block"
                   >
                     <span className="font-bold text-ink">Mathematical Integrity Proof</span>
@@ -388,8 +353,8 @@ export const VoterDashboard: React.FC = () => {
                   </Link>
                 </li>
                 <li>
-                  <Link 
-                    to="/voter/logs" 
+                  <Link
+                    to="/voter/logs"
                     className="p-2.5 border border-wire-hairline hover:border-ink hover:bg-canvas flex items-center justify-between transition-colors block"
                   >
                     <span className="font-bold text-ink">Audit Activity Ledger</span>
@@ -397,8 +362,8 @@ export const VoterDashboard: React.FC = () => {
                   </Link>
                 </li>
                 <li>
-                  <Link 
-                    to="/voter/accessibility" 
+                  <Link
+                    to="/voter/accessibility"
                     className="p-2.5 border border-wire-hairline hover:border-ink hover:bg-canvas flex items-center justify-between transition-colors block"
                   >
                     <span className="font-bold text-ink">Accessible High-Contrast Mode</span>

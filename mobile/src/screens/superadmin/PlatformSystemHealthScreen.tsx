@@ -1,16 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert } from 'react-native';
+
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import { adminApi, AdminMetrics } from '../../api/client';
+import { adminApi } from '../../api/admin';
 import { useAuth } from '../../context/AuthContext';
 
 export const PlatformSystemHealthScreen = () => {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-  
+
   const { data: metrics, isLoading: loading } = useQuery({
     queryKey: ['admin-metrics'],
     queryFn: () => adminApi.getMetrics(user!),
@@ -92,7 +92,7 @@ export const PlatformSystemHealthScreen = () => {
         {/* Global Resource Allocation */}
         <View className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 mb-8">
           <Text className="font-bold text-on-surface text-lg mb-4">Resource Allocation</Text>
-          
+
           <View className="mb-4">
             <View className="flex-row justify-between mb-1">
               <Text className="text-xs text-on-surface-variant">Compute (CPU)</Text>
@@ -102,7 +102,7 @@ export const PlatformSystemHealthScreen = () => {
               <View className="bg-secondary w-[42%] h-full" />
             </View>
           </View>
-          
+
           <View className="mb-4">
             <View className="flex-row justify-between mb-1">
               <Text className="text-xs text-on-surface-variant">Memory (RAM)</Text>
@@ -112,7 +112,7 @@ export const PlatformSystemHealthScreen = () => {
               <View className="bg-[#fdb022] w-[78%] h-full" />
             </View>
           </View>
-          
+
           <View>
             <View className="flex-row justify-between mb-1">
               <Text className="text-xs text-on-surface-variant">Storage</Text>

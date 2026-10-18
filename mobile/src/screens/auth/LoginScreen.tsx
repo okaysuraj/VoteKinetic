@@ -1,15 +1,8 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
-import * as LocalAuthentication from 'expo-local-authentication';
+
 import { ArrowRight, AlertTriangle } from 'lucide-react-native';
 import { MobileTopBar } from '../../components/MobileTopBar';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
@@ -25,21 +18,6 @@ export const LoginScreen = () => {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigation = useNavigation<any>();
-
-  const handleBiometricAuth = async () => {
-    const hasHardware = await LocalAuthentication.hasHardwareAsync();
-    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-
-    if (hasHardware && isEnrolled) {
-      const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Login to VoteKinetic',
-        fallbackLabel: 'Use Email/Password',
-      });
-      if (result.success) {
-        console.log('Biometric success');
-      }
-    }
-  };
 
   const handleLogin = async () => {
     if (!email || !password) {

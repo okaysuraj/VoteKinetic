@@ -5,7 +5,7 @@ import { adminApi } from '../api/admin';
 
 export function useAdminDashboard() {
   const { user } = useAuth();
-  const { data, isLoading: loading, error, refetch: refresh } = useQuery({
+  const { data, isLoading: loading, isRefetching, error, refetch: refresh } = useQuery({
     queryKey: ['admin-dashboard', user?.uid],
     queryFn: () => adminApi.getDashboard(user!),
     enabled: !!user,
@@ -15,6 +15,7 @@ export function useAdminDashboard() {
     metrics: data?.metrics,
     recentAlerts: data?.recentAlerts || [],
     loading,
+    refreshing: isRefetching,
     error: error?.message ?? null,
     refresh
   };

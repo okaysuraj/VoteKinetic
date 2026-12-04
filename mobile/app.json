@@ -2,6 +2,7 @@
   "expo": {
     "name": "VoteKinetic",
     "slug": "votekinetic",
+    "scheme": "votekinetic",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -9,7 +10,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F4F4F0"
+      "backgroundColor": "#F2F2F7"
     },
     "ios": {
       "supportsTablet": true

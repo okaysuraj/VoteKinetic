@@ -1,223 +1,69 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LayoutDashboard, Vote, ShieldCheck, User, Home, Settings, Users, BarChart3, Eye } from 'lucide-react-native';
-import { CIVIC_TOKENS } from '../fonts/loadFonts';
+import { Home, Vote, ShieldCheck, User, Settings, Users, BarChart3, Eye, Building2, type LucideIcon } from 'lucide-react-native';
+import { COLORS, FONTS } from '../theme';
+import { MaterialSurface } from './ui/MaterialSurface';
+import { PressableSurface } from './ui/PressableSurface';
 
 type NavRole = 'voter' | 'admin' | 'super-admin' | 'observer';
-
-interface NavItem {
-  icon: (props: { size: number; color: string }) => React.ReactNode;
-  label: string;
-  screen: string;
-  matchScreens?: string[];
-}
-
+type NavItem = { icon: LucideIcon; label: string; screen: string; matches?: string[] };
 const NAV_CONFIGS: Record<NavRole, NavItem[]> = {
   voter: [
-    {
-      icon: (p) => <LayoutDashboard {...p} />,
-      label: 'Dashboard',
-      screen: 'VoterDashboard',
-      matchScreens: ['VoterDashboard'],
-    },
-    {
-      icon: (p) => <Vote {...p} />,
-      label: 'Ballots',
-      screen: 'ElectionsList',
-      matchScreens: ['ElectionsList', 'ElectionDetails', 'Ballot', 'VoteReview'],
-    },
-    {
-      icon: (p) => <ShieldCheck {...p} />,
-      label: 'Security',
-      screen: 'SecuritySessionManagement',
-      matchScreens: ['SecuritySessionManagement', 'VoterActivityLogs', 'BiometricSetup'],
-    },
-    {
-      icon: (p) => <User {...p} />,
-      label: 'Profile',
-      screen: 'VoterProfile',
-      matchScreens: ['VoterProfile', 'ProfileOverview'],
-    },
+    { icon: Home, label: 'Overview', screen: 'VoterDashboard' },
+    { icon: Vote, label: 'Elections', screen: 'ElectionsList', matches: ['ElectionDetails', 'Ballot', 'RankedChoiceBallot', 'VoteReview', 'ElectionResultsOverview'] },
+    { icon: ShieldCheck, label: 'Security', screen: 'SecuritySessionManagement', matches: ['VoterActivityLogs', 'BiometricSetup'] },
+    { icon: User, label: 'Profile', screen: 'VoterProfile', matches: ['ProfileOverview'] },
   ],
   admin: [
-    {
-      icon: (p) => <Home {...p} />,
-      label: 'Console',
-      screen: 'ElectionAdminDashboard',
-      matchScreens: ['ElectionAdminDashboard'],
-    },
-    {
-      icon: (p) => <Vote {...p} />,
-      label: 'Elections',
-      screen: 'ElectionsList',
-      matchScreens: ['ElectionsList', 'CreateElectionBasicInfo', 'EditElection'],
-    },
-    {
-      icon: (p) => <Users {...p} />,
-      label: 'Voters',
-      screen: 'VoterRegistry',
-      matchScreens: ['VoterRegistry', 'ManualAddVoter', 'ImportVotersUpload'],
-    },
-    {
-      icon: (p) => <Settings {...p} />,
-      label: 'Settings',
-      screen: 'OrganizationSettings',
-      matchScreens: ['OrganizationSettings', 'OrganizationMembers'],
-    },
+    { icon: Home, label: 'Overview', screen: 'ElectionAdminDashboard' },
+    { icon: Vote, label: 'Elections', screen: 'ElectionsList', matches: ['CreateElectionBasicInfo', 'EditElection', 'ElectionDetails'] },
+    { icon: Users, label: 'Voters', screen: 'VoterRegistry', matches: ['VoterImport'] },
+    { icon: Settings, label: 'Settings', screen: 'OrganizationSettings', matches: ['OrganizationMembers'] },
   ],
   'super-admin': [
-    {
-      icon: (p) => <LayoutDashboard {...p} />,
-      label: 'Platform',
-      screen: 'SuperAdminDashboard',
-      matchScreens: ['SuperAdminDashboard'],
-    },
-    {
-      icon: (p) => <Vote {...p} />,
-      label: 'Orgs',
-      screen: 'OrganizationListSuperAdmin',
-      matchScreens: ['OrganizationListSuperAdmin', 'CreateOrganizationSuperAdmin'],
-    },
-    {
-      icon: (p) => <ShieldCheck {...p} />,
-      label: 'Integrity',
-      screen: 'InstitutionalIntegritySystem',
-      matchScreens: ['InstitutionalIntegritySystem', 'AuditLogsOverview', 'AdminActionLogs'],
-    },
-    {
-      icon: (p) => <Settings {...p} />,
-      label: 'System',
-      screen: 'PlatformSettings',
-      matchScreens: ['PlatformSettings', 'PlatformSystemHealth'],
-    },
+    { icon: Home, label: 'Platform', screen: 'SuperAdminDashboard' },
+    { icon: Building2, label: 'Organizations', screen: 'OrganizationListSuperAdmin', matches: ['OrganizationDetailsSuperAdmin'] },
+    { icon: ShieldCheck, label: 'Integrity', screen: 'InstitutionalIntegritySystem', matches: ['AuditLogsOverview', 'AdminActionLogs'] },
+    { icon: Settings, label: 'System', screen: 'PlatformSettings', matches: ['PlatformSystemHealth'] },
   ],
   observer: [
-    {
-      icon: (p) => <LayoutDashboard {...p} />,
-      label: 'Audits',
-      screen: 'ObserverDashboard',
-      matchScreens: ['ObserverDashboard'],
-    },
-    {
-      icon: (p) => <Vote {...p} />,
-      label: 'Elections',
-      screen: 'ElectionsList',
-      matchScreens: ['ElectionsList'],
-    },
-    {
-      icon: (p) => <BarChart3 {...p} />,
-      label: 'Tally',
-      screen: 'AuditLedger',
-      matchScreens: ['AuditLedger'],
-    },
-    {
-      icon: (p) => <Eye {...p} />,
-      label: 'Ledger',
-      screen: 'AuditLogsOverview',
-      matchScreens: ['AuditLogsOverview'],
-    },
+    { icon: Eye, label: 'Overview', screen: 'ObserverDashboard' },
+    { icon: Vote, label: 'Elections', screen: 'ElectionsList' },
+    { icon: BarChart3, label: 'Ledger', screen: 'AuditLedger' },
+    { icon: ShieldCheck, label: 'Audit logs', screen: 'AuditLogsOverview' },
   ],
 };
 
-interface MobileBottomNavProps {
-  role: NavRole;
-  currentScreen: string;
-  onNavigate: (screen: string) => void;
-}
-
-export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
-  role,
-  currentScreen,
-  onNavigate,
-}) => {
+export function MobileBottomNav({ role, currentScreen, onNavigate }: {
+  role: NavRole; currentScreen: string; onNavigate: (screen: string) => void;
+}) {
   const insets = useSafeAreaInsets();
-  const items = NAV_CONFIGS[role] || NAV_CONFIGS.voter;
-
-  const isActive = (item: NavItem) => {
-    const screens = item.matchScreens || [item.screen];
-    return screens.includes(currentScreen);
-  };
-
-  return (
-    <View style={[styles.nav, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-      <View style={styles.inner}>
-        {items.map((item) => {
-          const active = isActive(item);
-          return (
-            <TouchableOpacity
-              key={item.screen}
-              onPress={() => onNavigate(item.screen)}
-              style={[
-                styles.tab,
-                active ? styles.tabActive : styles.tabInactive,
-              ]}
-              activeOpacity={0.7}
-            >
-              <View style={styles.iconWrap}>
-                {item.icon({
-                  size: 18,
-                  color: active ? CIVIC_TOKENS.paper : CIVIC_TOKENS.ink,
-                })}
-              </View>
-              <Text
-                style={[
-                  styles.label,
-                  { color: active ? CIVIC_TOKENS.paper : CIVIC_TOKENS.ink },
-                ]}
-              >
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          );
+  return <View style={[styles.position, { bottom: Math.max(insets.bottom, 12) }]}>
+    <MaterialSurface style={styles.material}>
+      <View style={styles.inner} accessibilityRole="tablist">
+        {(NAV_CONFIGS[role] || NAV_CONFIGS.voter).map(({ icon: Icon, label, screen, matches }) => {
+          const active = screen === currentScreen || !!matches?.includes(currentScreen);
+          return <View key={screen} style={styles.item}>
+            <PressableSurface onPress={() => { if (!active) onNavigate(screen); }} accessibilityRole="tab"
+              accessibilityLabel={label} accessibilityState={{ selected: active }} style={[styles.tab, active && styles.active]}>
+              <Icon size={22} strokeWidth={active ? 2.25 : 1.75} color={active ? COLORS.civicBlue : COLORS.inkSecondary} />
+              <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
+            </PressableSurface>
+          </View>;
         })}
       </View>
-    </View>
-  );
-};
+    </MaterialSurface>
+  </View>;
+}
 
 const styles = StyleSheet.create({
-  nav: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: CIVIC_TOKENS.paper,
-    borderTopWidth: 2,
-    borderTopColor: CIVIC_TOKENS.ink,
-    zIndex: 50,
-  },
-  inner: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingTop: 6,
-  },
-  tab: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-  },
-  tabActive: {
-    backgroundColor: CIVIC_TOKENS.ink,
-    borderColor: CIVIC_TOKENS.ink,
-  },
-  tabInactive: {
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-  },
-  iconWrap: {
-    flexShrink: 0,
-  },
-  label: {
-    fontFamily: 'SpaceMono-Bold',
-    fontSize: 9,
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginTop: 2,
-  },
+  position: { position: 'absolute', left: 16, right: 16, zIndex: 50, alignItems: 'center',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 20, elevation: 6 },
+  material: { borderRadius: 28, borderCurve: 'continuous', width: '100%', maxWidth: 620, borderWidth: 0.5, borderColor: 'rgba(209,209,214,0.45)' },
+  inner: { flexDirection: 'row', alignItems: 'stretch', padding: 6 },
+  item: { flex: 1 },
+  tab: { alignItems: 'center', justifyContent: 'center', minHeight: 58, paddingVertical: 8, paddingHorizontal: 2, borderRadius: 22, gap: 4 },
+  active: { backgroundColor: COLORS.blueTint },
+  label: { ...FONTS.sansMedium, fontSize: 10, lineHeight: 14, textAlign: 'center', color: COLORS.inkSecondary },
+  activeLabel: { color: COLORS.civicBlue, fontWeight: '600' },
 });

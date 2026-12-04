@@ -1,4 +1,5 @@
 // Parameters accepted by each mobile screen.
+import type { ElectionDetail } from '../api/elections';
 export type RootStackParamList = {
   // Auth (unauthenticated)
   Splash: undefined;
@@ -6,7 +7,7 @@ export type RootStackParamList = {
   Login: undefined;
   SignUp: undefined;
   ForgotPassword: undefined;
-  ResetPassword: { email?: string };
+  ResetPassword: { email?: string; oobCode?: string };
   EmailVerification: { email?: string };
 
   SystemMaintenance: undefined;
@@ -33,8 +34,8 @@ export type RootStackParamList = {
   VoterProfile: undefined;
   Ballot: { electionId: string };
   RankedChoiceBallot: { electionId: string };
-  VoteReview: { electionId: string; candidateId: string; encryptedPayload?: string; token?: string };
-  VoteReceipt: { receiptHash: string; electionTitle?: string };
+  VoteReview: { electionId: string; candidateId: string; title: string; publicKey: string; candidate: ElectionDetail['candidates'][number] };
+  VoteReceipt: { receiptHash: string; electionId?: string; title?: string; electionTitle?: string; candidate?: ElectionDetail['candidates'][number] };
   IdentityVerified: undefined;
   VerificationStatus: undefined;
   EligibilityStatus: { electionId?: string };

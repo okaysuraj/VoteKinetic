@@ -1,98 +1,35 @@
-
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { goBack } from '../../navigation/helpers';
+import { useState } from 'react';
+import { Text } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
-import { organizationApi } from '../../api/organizations';
 import { useAuth } from '../../context/AuthContext';
+import { organizationApi } from '../../api/organizations';
+import { Screen } from '../../components/ui/Screen';
+import { Card } from '../../components/ui/Card';
+import { ListRow } from '../../components/ui/ListRow';
+import { Button } from '../../components/ui/Button';
+import { DataState, StatGrid, DetailRow } from '../../components/ui/Details';
+import { ScopePicker } from '../../components/ScopePicker';
+import { TYPE } from '../../theme';
+import { formatDate, humanize } from '../../utils/format';
 
-export const OrganizationOverviewScreen = () => {
+export function OrganizationOverviewScreen() {
   const navigation = useNavigation<any>();
-  const route = useRoute<any>();
+  const { params } = useRoute<any>();
   const { user } = useAuth();
-  const { orgId } = route.params || {};
-
-  const { data, isLoading: loading, error } = useQuery({
-    queryKey: ['organization-overview', orgId],
-    queryFn: () => organizationApi.getById(user!, orgId),
-    enabled: !!user && !!orgId,
-  });
-
-  const org = data?.organization;
-  const totalVotes = data?.totalVotes || 0;
-
-  if (loading) {
-    return (
-      <SafeAreaView className="flex-1 bg-background justify-center items-center">
-        <ActivityIndicator size="large" color="#115cb9" />
-      </SafeAreaView>
-    );
-  }
-
-  return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-4 border-b border-outline-variant bg-surface">
-        <TouchableOpacity onPress={() => navigation.goBack()} className="p-2 -ml-2">
-          <Ionicons name="arrow-back" size={24} color="#aec6ff" />
-        </TouchableOpacity>
-        <Text className="font-bold text-xl text-primary flex-1 text-center mr-8">Overview</Text>
-      </View>
-
-      <ScrollView className="flex-1 px-4 py-6">
-        <View className="items-center mb-6">
-          <View className="w-24 h-24 rounded-full bg-surface-container-high border-4 border-surface items-center justify-center mb-4 shadow-sm">
-            <Ionicons name="business" size={40} color="#939aa1" />
-          </View>
-          <Text className="text-2xl font-bold text-on-surface text-center px-4">{org?.name || 'Unknown Organization'}</Text>
-          <Text className="text-primary font-bold mt-1 text-sm">{org?.type || 'Corporate'} Organization</Text>
-        </View>
-
-        <View className="flex-row gap-4 mb-6">
-          <View className="flex-1 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
-            <Ionicons name="people-circle-outline" size={24} color="#00639b" className="mb-2" />
-            <Text className="text-on-surface-variant text-xs mb-1">Members</Text>
-            <Text className="text-on-surface font-bold text-lg">{org?._count?.members || 0}</Text>
-          </View>
-          <View className="flex-1 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm">
-            <Ionicons name="file-tray-stacked-outline" size={24} color="#00639b" className="mb-2" />
-            <Text className="text-on-surface-variant text-xs mb-1">Elections</Text>
-            <Text className="text-on-surface font-bold text-lg">{org?._count?.elections || 0}</Text>
-          </View>
-        </View>
-
-        <View className="bg-surface-container border border-outline-variant rounded-xl p-5 mb-8 shadow-sm">
-          <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-4">Organization Statistics</Text>
-          <View className="flex-row justify-between mb-3 border-b border-outline-variant pb-2">
-            <Text className="text-on-surface">Total Authenticated Votes</Text>
-            <Text className="font-bold text-primary">{totalVotes}</Text>
-          </View>
-          <View className="flex-row justify-between mb-3 border-b border-outline-variant pb-2">
-            <Text className="text-on-surface">Account Status</Text>
-            <Text className="font-bold text-primary">Active</Text>
-          </View>
-          <View className="flex-row justify-between">
-            <Text className="text-on-surface">Created</Text>
-            <Text className="font-bold text-primary">{org?.createdAt ? new Date(org.createdAt).toLocaleDateString() : 'N/A'}</Text>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          className="bg-secondary-container py-4 rounded-xl flex-row items-center justify-center shadow-sm mb-4"
-          onPress={() => navigation.navigate('OrganizationMembers', { orgId: org?.id })}
-        >
-          <Ionicons name="people" size={20} color="#003354" className="mr-2" />
-          <Text className="font-bold text-on-secondary-container text-lg">Manage Members</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          className="bg-surface-container-high py-4 rounded-xl flex-row items-center justify-center shadow-sm mb-12"
-          onPress={() => navigation.navigate('OrganizationSettings', { orgId: org?.id })}
-        >
-          <Ionicons name="settings" size={20} color="#44474e" className="mr-2" />
-          <Text className="font-bold text-on-surface text-lg">Settings</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
-  );
-};
+  const [id, setId] = useState(params?.organizationId || params?.orgId);
+  const query = useQuery({ queryKey: ['organization', id, user?.uid], queryFn: () => organizationApi.getById(user!, id), enabled: !!user && !!id });
+  const org = query.data?.organization;
+  return <Screen title={org?.name || 'Your workspace'} subtitle="Your organization’s elections and people, together." onBack={() => goBack(navigation)}>
+    {!id ? <ScopePicker kind="organization" onSelect={setId} /> : <DataState loading={query.isLoading} error={query.error?.message} onRetry={() => void query.refetch()}>
+      <StatGrid items={[{ label: 'Members', value: org?._count?.users }, { label: 'Elections', value: org?._count?.elections }, { label: 'Votes recorded', value: query.data?.totalVotes }]} />
+      <Card title="Workspace details"><DetailRow label="Domain" value={org?.domain || 'Not set'} /><DetailRow label="Time zone" value={org?.timezone} /><DetailRow label="Created" value={formatDate(org?.createdAt, false)} /></Card>
+      <Card title="Recent elections">{org?.elections?.length ? org.elections.map((election: any, index: number) => <ListRow key={election.id} title={election.title} subtitle={humanize(election.status)}
+        onPress={() => navigation.navigate('ElectionDetails', { electionId: election.id })} last={index === org.elections.length - 1} />) : <Text style={TYPE.secondary}>No elections yet. Create the first one when you’re ready.</Text>}</Card>
+      <Button onPress={() => navigation.navigate('CreateElectionBasicInfo', { organizationId: id })}>Create an election</Button>
+      <Button variant="secondary" onPress={() => navigation.navigate('OrganizationMembers', { organizationId: id })}>Manage members</Button>
+      <Button variant="secondary" onPress={() => navigation.navigate('OrganizationSettings', { organizationId: id })}>Organization settings</Button>
+    </DataState>}
+  </Screen>;
+}

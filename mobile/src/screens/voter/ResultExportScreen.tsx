@@ -1,102 +1,55 @@
+import { goBack } from '../../navigation/helpers';
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, SafeAreaView, ScrollView, ActivityIndicator, Alert } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Platform, Share, Text } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import * as Clipboard from 'expo-clipboard';
 import { useAuth } from '../../context/AuthContext';
 import { tallyApi } from '../../api/elections';
+import { Screen } from '../../components/ui/Screen';
+import { ScopePicker } from '../../components/ScopePicker';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { ChoiceRow, DetailRow, Notice } from '../../components/ui/Details';
+import { serializeResults } from '../../utils/results';
+import { formatDate } from '../../utils/format';
+import { TYPE } from '../../theme';
 
-export const ResultExportScreen = ({ route, navigation }: any) => {
-  const { electionId } = route.params || {};
+export function ResultExportScreen() {
+  const navigation = useNavigation<any>();
+  const { params } = useRoute<any>();
   const { user } = useAuth();
-  const [format, setFormat] = useState<'PDF' | 'CSV' | 'JSON'>('PDF');
-  const [generating, setGenerating] = useState(false);
-
-  const handleExport = async () => {
-    if (!electionId || !user) {
-      Alert.alert('Error', 'Missing election or user context.');
-      return;
-    }
-    setGenerating(true);
-    try {
-      const res = await tallyApi.exportResults(user, electionId);
-      Alert.alert('Export Complete', res.message || `Your ${format} report has been securely generated and saved.`);
-    } catch (error: any) {
-      Alert.alert('Export Failed', error.message || 'An error occurred during export.');
-    } finally {
-      setGenerating(false);
-    }
+  const [id, setId] = useState(params?.electionId);
+  const [format, setFormat] = useState<'JSON' | 'CSV'>('JSON');
+  const [report, setReport] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const generate = async () => {
+    setBusy(true); setError(''); setMessage('');
+    try { const result = await tallyApi.exportResults(user!, id); setReport(result.export); }
+    catch (err: any) { setError(err.message || 'Couldn’t generate this report.'); } finally { setBusy(false); }
   };
-
-  return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-4 border-b border-outline-variant bg-surface">
-        <TouchableOpacity onPress={() => navigation.goBack()} className="p-2 -ml-2" disabled={generating}>
-          <Ionicons name="arrow-back" size={24} color={generating ? "#44474e" : "#aec6ff"} />
-        </TouchableOpacity>
-        <Text className="font-bold text-xl text-primary flex-1 text-center mr-8">Export Report</Text>
-      </View>
-
-      <ScrollView className="flex-1 px-4 py-6">
-        <View className="items-center mb-6 mt-4">
-          <View className="w-20 h-20 rounded-full bg-primary-container items-center justify-center mb-4 border-4 border-surface shadow-sm">
-            <Ionicons name="document-text" size={36} color="#001b44" />
-          </View>
-          <Text className="text-2xl font-bold text-on-surface mb-2">Generate Official Tally</Text>
-          <Text className="text-on-surface-variant text-center leading-relaxed px-4">
-            Create a cryptographically signed report of the final election results for compliance and auditing.
-          </Text>
-        </View>
-
-        <Text className="text-on-surface-variant font-bold uppercase tracking-wider text-xs mb-3">Select Format</Text>
-        <View className="bg-surface-container border border-outline-variant rounded-xl overflow-hidden mb-8">
-          <TouchableOpacity
-            className={`flex-row justify-between items-center p-4 border-b border-outline-variant ${format === 'PDF' ? 'bg-surface-container-high' : ''}`}
-            onPress={() => setFormat('PDF')}
-          >
-            <View className="flex-row items-center">
-              <Ionicons name="document" size={24} color={format === 'PDF' ? "#aec6ff" : "#8e918f"} className="mr-3" />
-              <Text className="font-bold text-on-surface">PDF Document</Text>
-            </View>
-            <Ionicons name={format === 'PDF' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'PDF' ? "#aec6ff" : "#8e918f"} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className={`flex-row justify-between items-center p-4 border-b border-outline-variant ${format === 'CSV' ? 'bg-surface-container-high' : ''}`}
-            onPress={() => setFormat('CSV')}
-          >
-            <View className="flex-row items-center">
-              <Ionicons name="grid" size={24} color={format === 'CSV' ? "#aec6ff" : "#8e918f"} className="mr-3" />
-              <Text className="font-bold text-on-surface">CSV Data</Text>
-            </View>
-            <Ionicons name={format === 'CSV' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'CSV' ? "#aec6ff" : "#8e918f"} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className={`flex-row justify-between items-center p-4 ${format === 'JSON' ? 'bg-surface-container-high' : ''}`}
-            onPress={() => setFormat('JSON')}
-          >
-            <View className="flex-row items-center">
-              <Ionicons name="code-slash" size={24} color={format === 'JSON' ? "#aec6ff" : "#8e918f"} className="mr-3" />
-              <Text className="font-bold text-on-surface">Raw JSON Ledger</Text>
-            </View>
-            <Ionicons name={format === 'JSON' ? "radio-button-on" : "radio-button-off"} size={24} color={format === 'JSON' ? "#aec6ff" : "#8e918f"} />
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity
-          className="bg-primary h-14 rounded-xl flex-row items-center justify-center shadow-sm mb-12"
-          onPress={handleExport}
-          disabled={generating}
-        >
-          {generating ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <>
-              <Ionicons name="download" size={20} color="#ffffff" className="mr-2" />
-              <Text className="font-bold text-white text-lg">Generate & Download</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
-  );
-};
+  const share = async () => {
+    try {
+      const text = serializeResults(report, format);
+      if (Platform.OS === 'web') {
+        const url = URL.createObjectURL(new Blob([text], { type: format === 'JSON' ? 'application/json' : 'text/csv;charset=utf-8' }));
+        const link = document.createElement('a'); link.href = url; link.download = 'election-results.' + format.toLowerCase(); link.click(); URL.revokeObjectURL(url);
+      } else await Share.share({ title: report.title || 'Election results', message: text });
+    } catch { setError('Couldn’t share this report. You can copy it instead.'); }
+  };
+  return <Screen title="Keep a copy of the results." subtitle="Generate an election tally report." onBack={() => goBack(navigation)}>
+    {!id ? <ScopePicker kind="election" onSelect={setId} /> : <>
+      <ChoiceRow title="JSON report" description="The complete report, including election and tally details." selected={format === 'JSON'} onPress={() => setFormat('JSON')} />
+      <ChoiceRow title="CSV table" description="Candidate names, vote counts, and percentages for a spreadsheet." selected={format === 'CSV'} onPress={() => setFormat('CSV')} />
+      <Notice>The election must be closed, and your account must have permission to generate a tally report.</Notice>
+      <Button size="lg" loading={busy} onPress={generate}>{report ? 'Refresh report' : 'Generate report'}</Button>
+      {report && <Card title={report.title || 'Your report'}>
+        <DetailRow label="Generated" value={formatDate(report.generatedAt)} /><DetailRow label="Valid votes" value={report.data?.validVotes} />
+        <Button variant="secondary" onPress={() => void share()}>{Platform.OS === 'web' ? 'Download report' : 'Share report'}</Button>
+        <Button variant="ghost" onPress={async () => { try { await Clipboard.setStringAsync(serializeResults(report, format)); setMessage('Report copied.'); } catch { setError('Couldn’t copy the report.'); } }}>Copy report</Button>
+      </Card>}
+      {!!message && <Notice tone="success">{message}</Notice>}{!!error && <Notice tone="error">{error}</Notice>}
+    </>}
+  </Screen>;
+}

@@ -1,277 +1,42 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, SafeAreaView, ActivityIndicator, TextInput, Alert, TouchableOpacity } from 'react-native';
+import { goBack } from '../../navigation/helpers';
+import { useState } from 'react';
+import { Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowLeft, Search } from 'lucide-react-native';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { adminApi } from '../../api/admin';
-import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
-import { CIVIC_TOKENS } from '../../fonts/loadFonts';
+import { CollectionScreen } from '../../components/ui/CollectionScreen';
+import { Card } from '../../components/ui/Card';
+import { TextField } from '../../components/ui/TextField';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { ConfirmAction } from '../../components/ui/ConfirmAction';
+import { Notice } from '../../components/ui/Details';
+import { formatDate, humanize } from '../../utils/format';
+import { TYPE } from '../../theme';
 
-export const AbuseDetectionScreen: React.FC = () => {
+export function AbuseDetectionScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-
-  const [searchTerm, setSearchTerm] = useState('');
-  const [shieldActive, setShieldActive] = useState(true);
-  const [events, setEvents] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchReports = () => {
-    if (user) {
-      adminApi
-        .getAbuseReports(user)
-        .then((res) => {
-          const fetched = (res.reports || []).map((r: any) => ({
-            id: r.id,
-            time: r.createdAt ? new Date(r.createdAt).toLocaleTimeString() + ' UTC' : 'N/A',
-            type: r.reason || r.type || 'Anomalous Request Spike',
-            geo: r.ipAddress || r.source || '127.0.0.1',
-            severity: r.severity || 'MEDIUM',
-            action: r.status === 'RESOLVED' ? 'RESOLVED' : 'BLOCKED',
-            hash: r.id?.substring(0, 8) || '0x00...00',
-          }));
-          setEvents(fetched);
-        })
-        .catch((err) => console.error('Failed to load abuse reports', err))
-        .finally(() => setLoading(false));
-    }
+  const query = useQuery({ queryKey: ['abuse-reports', user?.uid], queryFn: () => adminApi.getAbuseReports(user!), enabled: !!user });
+  const [search, setSearch] = useState('');
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const resolve = async (id: string) => {
+    setBusy(id); setError('');
+    try { await adminApi.resolveAbuseReport(user!, id, 'Reviewed and resolved by platform administrator'); await query.refetch(); }
+    catch (err: any) { setError(err.message || 'Couldn’t resolve this report.'); } finally { setBusy(''); }
   };
-
-  useEffect(() => {
-    fetchReports();
-  }, [user]);
-
-  const handleResolve = async (reportId: string) => {
-    if (!user) return;
-    try {
-      await adminApi.resolveAbuseReport(user, reportId, 'Manually reviewed and resolved by Super Admin');
-      Alert.alert('Threat Resolved', 'Incident marked as mitigated and logged to permanent audit ledger.');
-      fetchReports();
-    } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to resolve report.');
-    }
-  };
-
-  const filteredEvents = events.filter(
-    (e) =>
-      e.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.geo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.action.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  if (loading) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: 'center',
-          alignItems: 'center',
-          backgroundColor: CIVIC_TOKENS.canvas,
-        }}
-      >
-        <ActivityIndicator size="large" color={CIVIC_TOKENS.ink} />
-        <Text
-          style={{
-            fontFamily: 'SpaceMono',
-            marginTop: 12,
-            fontSize: 12,
-            color: CIVIC_TOKENS.inkMuted,
-            textTransform: 'uppercase',
-          }}
-        >
-          // Scanning Edge Defense Telemetry...
-        </Text>
-      </View>
-    );
-  }
-
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: CIVIC_TOKENS.canvas }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-        {/* Navigation & Header */}
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}
-        >
-          <ArrowLeft size={16} color={CIVIC_TOKENS.inkMuted} />
-          <Text
-            style={{
-              fontFamily: 'SpaceMono',
-              fontSize: 12,
-              color: CIVIC_TOKENS.inkMuted,
-              marginLeft: 8,
-              textTransform: 'uppercase',
-            }}
-          >
-            // Back to Super Admin
-          </Text>
-        </TouchableOpacity>
-
-        <CivicCard
-          headerPrefix="// INTRUSION & THREAT DEFENSE"
-          title="ABUSE MONITORING & INTERCEPTION"
-          style={{ marginBottom: 16 }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8, gap: 8 }}>
-            <StatusStamp
-              status={shieldActive ? 'live' : 'pending'}
-              label={shieldActive ? 'EDGE PERIMETER ACTIVE' : 'PERIMETER RELAXED'}
-            />
-          </View>
-          <Text
-            style={{
-              fontFamily: 'SpaceGrotesk',
-              fontSize: 13,
-              color: CIVIC_TOKENS.inkSecondary,
-              lineHeight: 18,
-              marginBottom: 12,
-            }}
-          >
-            Automated heuristic edge defenses against Sybil attacks, blinded signature replay probes, DDoS saturation bursts, and credential stuffing vectors.
-          </Text>
-
-          <BrutalistButton
-            variant={shieldActive ? 'primary' : 'outline'}
-            size="sm"
-            onPress={() => setShieldActive(!shieldActive)}
-          >
-            {shieldActive ? 'SHIELD LOCKDOWN ACTIVE' : 'ENGAGE SHIELD LOCKDOWN'}
-          </BrutalistButton>
-        </CivicCard>
-
-        {/* Filter Input */}
-        <View
-          style={{
-            backgroundColor: CIVIC_TOKENS.paper,
-            borderWidth: 2,
-            borderColor: CIVIC_TOKENS.ink,
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: 12,
-            marginBottom: 16,
-          }}
-        >
-          <Search size={18} color={CIVIC_TOKENS.inkMuted} />
-          <TextInput
-            placeholder="Search vector, IP, or resolution status..."
-            placeholderTextColor={CIVIC_TOKENS.inkMuted}
-            value={searchTerm}
-            onChangeText={setSearchTerm}
-            style={{
-              flex: 1,
-              paddingVertical: 12,
-              paddingHorizontal: 8,
-              fontFamily: 'SpaceMono',
-              fontSize: 12,
-              color: CIVIC_TOKENS.ink,
-            }}
-          />
-        </View>
-
-        {/* Events / Incidents */}
-        <Text
-          style={{
-            fontFamily: 'SpaceMono',
-            fontSize: 12,
-            color: CIVIC_TOKENS.inkMuted,
-            textTransform: 'uppercase',
-            marginBottom: 8,
-          }}
-        >
-          // ACTIVE INCIDENT REGISTRY ({filteredEvents.length})
-        </Text>
-
-        {filteredEvents.length === 0 ? (
-          <CivicCard title="NO THREAT ANOMALIES DETECTED" headerPrefix="// PERIMETER CLEAR">
-            <Text
-              style={{
-                fontFamily: 'SpaceGrotesk',
-                fontSize: 13,
-                color: CIVIC_TOKENS.inkMuted,
-                paddingVertical: 12,
-              }}
-            >
-              Zero active perimeter violations or rate-limit saturation events recorded.
-            </Text>
-          </CivicCard>
-        ) : (
-          filteredEvents.map((evt) => {
-            const isResolved = evt.action === 'RESOLVED';
-            const isCritical = evt.severity === 'CRITICAL';
-            return (
-              <CivicCard
-                key={evt.id}
-                headerPrefix={`// SEVERITY: ${evt.severity}`}
-                title={evt.type}
-                style={{
-                  marginBottom: 12,
-                  borderLeftWidth: 4,
-                  borderLeftColor: isResolved
-                    ? CIVIC_TOKENS.civicGreen
-                    : isCritical
-                    ? CIVIC_TOKENS.civicRed
-                    : CIVIC_TOKENS.civicAmber,
-                }}
-              >
-                <View style={{ gap: 6, marginVertical: 6 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontFamily: 'SpaceMono', fontSize: 11, color: CIVIC_TOKENS.inkMuted }}>
-                      ORIGIN IP / SOURCE:
-                    </Text>
-                    <Text style={{ fontFamily: 'SpaceMono', fontSize: 11, color: CIVIC_TOKENS.ink, fontWeight: 'bold' }}>
-                      {evt.geo}
-                    </Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontFamily: 'SpaceMono', fontSize: 11, color: CIVIC_TOKENS.inkMuted }}>
-                      TIMESTAMP:
-                    </Text>
-                    <Text style={{ fontFamily: 'SpaceMono', fontSize: 11, color: CIVIC_TOKENS.ink }}>
-                      {evt.time}
-                    </Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontFamily: 'SpaceMono', fontSize: 11, color: CIVIC_TOKENS.inkMuted }}>
-                      INCIDENT HASH:
-                    </Text>
-                    <Text style={{ fontFamily: 'SpaceMono', fontSize: 11, color: CIVIC_TOKENS.inkMuted }}>
-                      {evt.hash}
-                    </Text>
-                  </View>
-                </View>
-
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginTop: 8,
-                    paddingTop: 8,
-                    borderTopWidth: 1,
-                    borderTopColor: CIVIC_TOKENS.wireHairline,
-                  }}
-                >
-                  <StatusStamp
-                    status={isResolved ? 'verified' : 'danger'}
-                    label={isResolved ? 'RESOLVED' : 'BLOCKED AT EDGE'}
-                  />
-                  {!isResolved && (
-                    <BrutalistButton
-                      variant="outline"
-                      size="sm"
-                      onPress={() => handleResolve(evt.id)}
-                    >
-                      RESOLVE THREAT
-                    </BrutalistButton>
-                  )}
-                </View>
-              </CivicCard>
-            );
-          })
-        )}
-      </ScrollView>
-    </SafeAreaView>
-  );
-};
+  const items = (query.data?.reports || []).filter(item => ((item.reason || item.type || '') + ' ' + (item.status || '')).toLowerCase().includes(search.toLowerCase()));
+  return <CollectionScreen title="Incident review" subtitle="Review reports and keep track of resolutions." onBack={() => goBack(navigation)} data={items} keyExtractor={(item: any) => item.id}
+    loading={query.isLoading} error={query.error?.message} refreshing={query.isRefetching} onRefresh={() => void query.refetch()} emptyTitle="No reports to show" emptyMessage="Incident reports will appear here when available."
+    renderItem={(item: any) => <Card title={item.reason || humanize(item.type)}>
+      <StatusBadge status={item.status === 'RESOLVED' ? 'verified' : 'pending'} label={humanize(item.status || 'OPEN')} />
+      <Text style={[TYPE.secondary, { marginTop: 12 }]}>{formatDate(item.createdAt)}</Text>
+      {!!item.ipAddress && <Text style={[TYPE.caption, { marginTop: 8 }]}>Source: {item.ipAddress}</Text>}
+      {item.status !== 'RESOLVED' && <ConfirmAction variant="secondary" size="sm" disabled={!!busy} destructive={false} title="Mark this report resolved?" message="Confirm that you’ve reviewed this incident."
+        confirmLabel="Mark resolved" onConfirm={() => void resolve(item.id)}>Mark resolved</ConfirmAction>}
+    </Card>}>
+    <TextField value={search} onChangeText={setSearch} placeholder="Search reports" accessibilityLabel="Search incident reports" />
+    {!!error && <Notice tone="error">{error}</Notice>}
+  </CollectionScreen>;
+}

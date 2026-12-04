@@ -1,202 +1,32 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, SafeAreaView, TouchableOpacity, Switch, Alert } from 'react-native';
+import { goBack } from '../../navigation/helpers';
+import { Linking, Platform, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowLeft } from 'lucide-react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
-import { CIVIC_TOKENS } from '../../fonts/loadFonts';
+import { Eye, Languages, Move, Type } from 'lucide-react-native';
+import { useInterfacePreferences } from '../../context/InterfacePreferences';
+import { Screen } from '../../components/ui/Screen';
+import { Card } from '../../components/ui/Card';
+import { ListRow } from '../../components/ui/ListRow';
+import { Button } from '../../components/ui/Button';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { COLORS, TYPE } from '../../theme';
 
-export const AccessibilityLanguageScreen: React.FC = () => {
+export function AccessibilityLanguageScreen() {
   const navigation = useNavigation<any>();
-
-  const [language, setLanguage] = useState('en');
-  const [highContrast, setHighContrast] = useState(true);
-  const [largeText, setLargeText] = useState(false);
-  const [screenReader, setScreenReader] = useState(false);
-
-  useEffect(() => {
-    AsyncStorage.getItem('@accessibility_settings').then((val) => {
-      if (val) {
-        try {
-          const parsed = JSON.parse(val);
-          if (parsed.language) setLanguage(parsed.language);
-          if (parsed.highContrast !== undefined) setHighContrast(parsed.highContrast);
-          if (parsed.largeText !== undefined) setLargeText(parsed.largeText);
-          if (parsed.screenReader !== undefined) setScreenReader(parsed.screenReader);
-        } catch {}
-      }
-    });
-  }, []);
-
-  const handleSave = async () => {
-    const settings = { language, highContrast, largeText, screenReader };
-    await AsyncStorage.setItem('@accessibility_settings', JSON.stringify(settings));
-    Alert.alert('Preferences Saved', 'Accessibility & language preferences cached in local enclave.');
-    navigation.goBack();
-  };
-
-  const languages = [
-    { id: 'en', label: 'English (US)', code: 'EN-US' },
-    { id: 'es', label: 'Español (ES)', code: 'ES-EU' },
-    { id: 'fr', label: 'Français (FR)', code: 'FR-QC' },
-    { id: 'vi', label: 'Tiếng Việt (VN)', code: 'VI-VN' },
-  ];
-
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: CIVIC_TOKENS.canvas }}>
-      <ScrollView contentContainerStyle={{ padding: 20 }}>
-        <View style={{ marginBottom: 16 }}>
-          <BrutalistButton
-            variant="ghost"
-            size="sm"
-            onPress={() => navigation.goBack()}
-            icon={<ArrowLeft size={16} color={CIVIC_TOKENS.ink} />}
-          >
-            RETURN TO PREVIOUS
-          </BrutalistButton>
-        </View>
-
-        <View style={{ marginBottom: 20 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <StatusStamp status="live" label="WCAG AAA COMPLIANT" size="sm" />
-            <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 10, color: CIVIC_TOKENS.inkMuted }}>
-              ISO-9241 ACCREDITED
-            </Text>
-          </View>
-          <Text
-            style={{
-              fontFamily: 'SpaceGrotesk_700Bold',
-              fontSize: 24,
-              color: CIVIC_TOKENS.ink,
-              textTransform: 'uppercase',
-              marginBottom: 8,
-            }}
-          >
-            ACCESSIBILITY & LOCALE
-          </Text>
-          <Text
-            style={{
-              fontFamily: 'PlusJakartaSans_400Regular',
-              fontSize: 13,
-              color: CIVIC_TOKENS.inkSecondary,
-              lineHeight: 18,
-            }}
-          >
-            Configure typography scales, high-contrast monochrome rendering, screen-reader optimizations, and ballot language.
-          </Text>
-        </View>
-
-        {/* Language Selection */}
-        <CivicCard headerPrefix="// LOCALE REGISTRATION" title="ELECTORAL BALLOT LANGUAGE" shadow="md">
-          <View style={{ gap: 10 }}>
-            {languages.map((l) => {
-              const isSelected = language === l.id;
-              return (
-                <TouchableOpacity
-                  key={l.id}
-                  onPress={() => setLanguage(l.id)}
-                  style={{
-                    padding: 14,
-                    borderWidth: 2,
-                    borderColor: CIVIC_TOKENS.ink,
-                    backgroundColor: isSelected ? CIVIC_TOKENS.canvas : CIVIC_TOKENS.paper,
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
-                >
-                  <View>
-                    <Text style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 14, color: CIVIC_TOKENS.ink }}>
-                      {l.label}
-                    </Text>
-                    <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 10, color: CIVIC_TOKENS.inkMuted }}>
-                      LOCALE CODE: {l.code}
-                    </Text>
-                  </View>
-                  <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 12, fontWeight: 'bold', color: CIVIC_TOKENS.ink }}>
-                    {isSelected ? '[■ SELECTED]' : '[ ]'}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </CivicCard>
-
-        {/* Visual & Audio Toggles */}
-        <View style={{ marginTop: 20 }}>
-          <CivicCard headerPrefix="// DISPLAY OVERRIDES" title="TACTICAL ACCESSIBILITY" shadow="sm">
-            <View style={{ gap: 14 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <View style={{ flex: 1, paddingRight: 10 }}>
-                  <Text style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 14, color: CIVIC_TOKENS.ink }}>
-                    High-Contrast Monochrome
-                  </Text>
-                  <Text style={{ fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, color: CIVIC_TOKENS.inkSecondary }}>
-                    Enforce pure black & white edges with maximum luminous contrast.
-                  </Text>
-                </View>
-                <Switch
-                  value={highContrast}
-                  onValueChange={setHighContrast}
-                  trackColor={{ false: '#d1d5db', true: CIVIC_TOKENS.ink }}
-                  thumbColor={CIVIC_TOKENS.paper}
-                />
-              </View>
-
-              <View style={{ height: 1, backgroundColor: CIVIC_TOKENS.wireSubtle }} />
-
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <View style={{ flex: 1, paddingRight: 10 }}>
-                  <Text style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 14, color: CIVIC_TOKENS.ink }}>
-                    Enlarged Typography
-                  </Text>
-                  <Text style={{ fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, color: CIVIC_TOKENS.inkSecondary }}>
-                    Scale ballot candidate titles and instructions up by 25%.
-                  </Text>
-                </View>
-                <Switch
-                  value={largeText}
-                  onValueChange={setLargeText}
-                  trackColor={{ false: '#d1d5db', true: CIVIC_TOKENS.ink }}
-                  thumbColor={CIVIC_TOKENS.paper}
-                />
-              </View>
-
-              <View style={{ height: 1, backgroundColor: CIVIC_TOKENS.wireSubtle }} />
-
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <View style={{ flex: 1, paddingRight: 10 }}>
-                  <Text style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 14, color: CIVIC_TOKENS.ink }}>
-                    Screen Reader Prompts
-                  </Text>
-                  <Text style={{ fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, color: CIVIC_TOKENS.inkSecondary }}>
-                    Enable verbose semantic accessibility labels for VoiceOver and TalkBack.
-                  </Text>
-                </View>
-                <Switch
-                  value={screenReader}
-                  onValueChange={setScreenReader}
-                  trackColor={{ false: '#d1d5db', true: CIVIC_TOKENS.ink }}
-                  thumbColor={CIVIC_TOKENS.paper}
-                />
-              </View>
-
-              <View style={{ marginTop: 8 }}>
-                <BrutalistButton
-                  variant="primary"
-                  size="md"
-                  fullWidth
-                  onPress={handleSave}
-                >
-                  SAVE ACCESSIBILITY PREFERENCES
-                </BrutalistButton>
-              </View>
-            </View>
-          </CivicCard>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
-};
+  const preferences = useInterfacePreferences();
+  return <Screen title="Make yourself at home." subtitle="VoteKinetic follows your device’s accessibility preferences." onBack={() => goBack(navigation)}>
+    <Card title="Display & motion">
+      <ListRow title="Reduce motion" subtitle="Gentler feedback with less movement" icon={<Move size={20} color={COLORS.civicBlue} />}
+        trailing={<StatusBadge status={preferences.reduceMotion ? 'verified' : 'neutral'} label={preferences.reduceMotion ? 'On' : 'Off'} showDot={false} />} />
+      <ListRow title="Reduce transparency" subtitle="Solid navigation surfaces for clarity" icon={<Eye size={20} color={COLORS.civicBlue} />}
+        trailing={<StatusBadge status={preferences.reduceTransparency ? 'verified' : 'neutral'} label={preferences.reduceTransparency ? 'On' : 'Off'} showDot={false} />} />
+      <ListRow title="Increase contrast" subtitle="Stronger separation around navigation" icon={<Eye size={20} color={COLORS.civicBlue} />}
+        trailing={<StatusBadge status={preferences.highContrast ? 'verified' : 'neutral'} label={preferences.highContrast ? 'On' : 'Off'} showDot={false} />} last />
+    </Card>
+    <Card title="Text size"><ListRow title="Your size. Your comfort." subtitle="Text follows the size you set on your device. Change it in your display or accessibility settings."
+      icon={<Type size={20} color={COLORS.civicBlue} />} last /></Card>
+    <Card title="Language"><ListRow title="English" subtitle="The app currently displays in English. Election titles and candidate information appear as provided by your organization."
+      icon={<Languages size={20} color={COLORS.civicBlue} />} last /></Card>
+    {Platform.OS !== 'web' ? <Button variant="secondary" onPress={() => { void Linking.openSettings(); }}>Open device settings</Button>
+      : <View style={{ paddingHorizontal: 4 }}><Text style={TYPE.secondary}>Change motion, contrast, text size, and screen reader preferences in your browser or device settings.</Text></View>}
+  </Screen>;
+}

@@ -1,11 +1,12 @@
 // Register screens and select the initial dashboard from the signed-in role.
-import { NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth, type UserRole } from '../context/AuthContext';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { VoterDashboardScreen } from '../screens/voter/VoterDashboardScreen';
 import { ActivityIndicator, View, Text } from 'react-native';
-import { CIVIC_TOKENS } from '../fonts/loadFonts';
+import { COLORS } from '../theme';
+import { useInterfacePreferences } from '../context/InterfacePreferences';
 import { SplashScreen } from '../screens/auth/SplashScreen';
 import { WelcomeScreen } from '../screens/auth/WelcomeScreen';
 import { SignUpScreen } from '../screens/auth/SignUpScreen';
@@ -77,6 +78,7 @@ import { FeatureFlagsScreen } from '../screens/superadmin/FeatureFlagsScreen';
 import { AbuseDetectionScreen } from '../screens/superadmin/AbuseDetectionScreen';
 import { GlobalMetricsScreen } from '../screens/superadmin/GlobalMetricsScreen';
 import type { RootStackParamList } from './types';
+import { linking } from './linking';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -106,37 +108,36 @@ function getInitialScreen(role: UserRole): keyof RootStackParamList {
 
 export const AppNavigator = () => {
   const { user, loading, role } = useAuth();
+  const { reduceMotion } = useInterfacePreferences();
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: CIVIC_TOKENS.canvas }}>
-        <View style={{ width: 48, height: 48, backgroundColor: CIVIC_TOKENS.ink, alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-          <Text style={{ fontFamily: 'SpaceGrotesk-Bold', fontSize: 18, color: CIVIC_TOKENS.paper }}>VK</Text>
-        </View>
-        <ActivityIndicator size="small" color={CIVIC_TOKENS.ink} />
-        <Text style={{ fontFamily: 'SpaceMono', color: CIVIC_TOKENS.inkMuted, marginTop: 12, fontSize: 11, textTransform: 'uppercase', letterSpacing: 2 }}>Verifying identity...</Text>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.canvas }}>
+        <ActivityIndicator size="small" color={COLORS.civicBlue} />
+        <Text style={{ color: COLORS.inkSecondary, marginTop: 12, fontSize: 15 }}>Loading your account…</Text>
       </View>
     );
   }
 
-  const initialScreen = user ? getInitialScreen(role) : 'Splash';
+  const initialScreen = user ? getInitialScreen(role) : 'Welcome';
   const isAdmin = role && ADMIN_ROLES.includes(role);
   const isSuperAdmin = role && SUPER_ADMIN_ROLES.includes(role);
   const isObserver = role && OBSERVER_ROLES.includes(role);
 
   return (
-    <NavigationContainer>
+    <NavigationContainer linking={linking} theme={{ ...DefaultTheme, colors: { ...DefaultTheme.colors, background: COLORS.canvas, primary: COLORS.civicBlue, card: COLORS.paper, text: COLORS.ink, border: COLORS.wireHairline } }}>
       <Stack.Navigator
         initialRouteName={initialScreen}
-        screenOptions={{ headerShown: false }}
+        screenOptions={{ headerShown: false, animation: reduceMotion ? 'fade' : 'default', gestureEnabled: true, contentStyle: { backgroundColor: COLORS.canvas } }}
       >
+        <Stack.Screen name="EmailVerification" component={EmailVerificationScreen} />
+        <Stack.Screen name="SystemMaintenance" component={SystemMaintenanceScreen} />
         {user ? (
           <>
             {/* Error / State screens */}
             <Stack.Screen name="AccessDenied" component={AccessDeniedScreen} />
             <Stack.Screen name="AccountDisabled" component={AccountDisabledScreen} />
             <Stack.Screen name="AlreadyVoted" component={AlreadyVotedScreen} />
-            <Stack.Screen name="SystemMaintenance" component={SystemMaintenanceScreen} />
 
             {/* Shared authenticated screens */}
             <Stack.Screen name="BiometricSetup" component={BiometricSetupScreen} />
@@ -151,6 +152,9 @@ export const AppNavigator = () => {
             <Stack.Screen name="ElectionDetails" component={ElectionDetailsScreen} />
             <Stack.Screen name="ElectionCountdown" component={ElectionCountdownScreen} />
             <Stack.Screen name="ElectionClosed" component={ElectionClosedScreen} />
+            <Stack.Screen name="ElectionResultsOverview" component={ElectionResultsOverviewScreen} />
+            <Stack.Screen name="ElectionStatusHistory" component={ElectionStatusHistoryScreen} />
+            <Stack.Screen name="LiveTurnout" component={LiveTurnoutScreen} />
             <Stack.Screen name="BiometricUnlock" component={BiometricUnlockScreen} />
             <Stack.Screen name="NotificationsInbox" component={NotificationsInboxScreen} />
             <Stack.Screen name="ProfileOverview" component={ProfileOverviewScreen} />
@@ -191,7 +195,6 @@ export const AppNavigator = () => {
                 <Stack.Screen name="OrganizationMembers" component={OrganizationMembersScreen} />
                 <Stack.Screen name="ReminderScheduling" component={ReminderSchedulingScreen} />
                 <Stack.Screen name="TurnoutAnalytics" component={TurnoutAnalyticsScreen} />
-                <Stack.Screen name="LiveTurnout" component={LiveTurnoutScreen} />
               </>
             )}
 
@@ -205,9 +208,6 @@ export const AppNavigator = () => {
                 <Stack.Screen name="GlobalMetrics" component={GlobalMetricsScreen} />
                 <Stack.Screen name="OrganizationListSuperAdmin" component={OrganizationListSuperAdminScreen} />
                 <Stack.Screen name="AdminActionLogs" component={AdminActionLogsScreen} />
-                <Stack.Screen name="AuditLogsOverview" component={AuditLogsOverviewScreen} />
-                <Stack.Screen name="ElectionResultsOverview" component={ElectionResultsOverviewScreen} />
-                <Stack.Screen name="ElectionStatusHistory" component={ElectionStatusHistoryScreen} />
                 <Stack.Screen name="InstitutionalIntegritySystem" component={InstitutionalIntegritySystemScreen} />
                 <Stack.Screen name="OrganizationDetailsSuperAdmin" component={OrganizationDetailsSuperAdminScreen} />
                 <Stack.Screen name="PlatformSystemHealth" component={PlatformSystemHealthScreen} />
@@ -219,11 +219,12 @@ export const AppNavigator = () => {
               <>
                 <Stack.Screen name="ObserverDashboard" component={ObserverDashboardScreen} />
                 <Stack.Screen name="AuditLedger" component={AuditLedgerScreen} />
+                <Stack.Screen name="AuditLogsOverview" component={AuditLogsOverviewScreen} />
               </>
             )}
 
             {/* Route Aliases */}
-            <Stack.Screen name="Home" component={VoterDashboardScreen} />
+            <Stack.Screen name="Home" component={isSuperAdmin ? SuperAdminDashboardScreen : isAdmin ? ElectionAdminDashboardScreen : role === 'OBSERVER' ? ObserverDashboardScreen : VoterDashboardScreen} />
             <Stack.Screen name="ObserverAuditView" component={AuditLedgerScreen} />
             <Stack.Screen name="ObserverElectionList" component={ElectionsListScreen} />
             <Stack.Screen name="ResultIntegrityVerification" component={ResultVerificationInfoScreen} />
@@ -236,7 +237,6 @@ export const AppNavigator = () => {
             <Stack.Screen name="SignUp" component={SignUpScreen} />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
             <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
-            <Stack.Screen name="EmailVerification" component={EmailVerificationScreen} />
           </>
         )}
       </Stack.Navigator>

@@ -1,70 +1,21 @@
-
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { goBack } from '../../navigation/helpers';
+import { FileClock, Flag, ShieldCheck, CircleAlert } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Screen } from '../../components/ui/Screen';
+import { Card } from '../../components/ui/Card';
+import { ListRow } from '../../components/ui/ListRow';
+import { Notice } from '../../components/ui/Details';
+import { COLORS } from '../../theme';
 
-export const InstitutionalIntegritySystemScreen = () => {
+export function InstitutionalIntegritySystemScreen() {
   const navigation = useNavigation<any>();
-
-  return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-4 border-b border-outline-variant bg-surface">
-        <TouchableOpacity onPress={() => navigation.goBack()} className="p-2 -ml-2">
-          <Ionicons name="arrow-back" size={24} color="#aec6ff" />
-        </TouchableOpacity>
-        <Text className="font-bold text-xl text-primary flex-1 text-center mr-8">System Integrity</Text>
-      </View>
-
-      <ScrollView className="flex-1 px-4 py-6">
-        <View className="mb-6">
-          <Text className="font-headline-lg text-2xl font-bold text-primary mb-2">Institutional Integrity</Text>
-          <Text className="text-on-surface-variant text-sm leading-relaxed">
-            VoteKinetic employs cryptographic, state-of-the-art mechanisms to guarantee that all electoral processes are transparent, secure, and verifiable.
-          </Text>
-        </View>
-
-        <View className="bg-surface-container border border-outline-variant rounded-xl p-6 mb-4">
-          <View className="flex-row items-center mb-4">
-            <Ionicons name="lock-closed" size={24} color="#115cb9" className="mr-3" />
-            <Text className="font-bold text-lg text-on-surface">End-to-End Encryption</Text>
-          </View>
-          <Text className="text-sm text-on-surface-variant leading-relaxed">
-            Votes are encrypted on the device using AES-256 and RSA cryptography. The private key remains in escrow until the election closes, ensuring that intermediate tallies cannot be observed.
-          </Text>
-        </View>
-
-        <View className="bg-surface-container border border-outline-variant rounded-xl p-6 mb-4">
-          <View className="flex-row items-center mb-4">
-            <Ionicons name="finger-print" size={24} color="#115cb9" className="mr-3" />
-            <Text className="font-bold text-lg text-on-surface">Cryptographic Anonymity</Text>
-          </View>
-          <Text className="text-sm text-on-surface-variant leading-relaxed">
-            The voter's identity is strictly decoupled from their cast ballot. Zero-knowledge proofs (ZKPs) verify eligibility without revealing who they voted for.
-          </Text>
-        </View>
-
-        <View className="bg-surface-container border border-outline-variant rounded-xl p-6 mb-4">
-          <View className="flex-row items-center mb-4">
-            <Ionicons name="server" size={24} color="#115cb9" className="mr-3" />
-            <Text className="font-bold text-lg text-on-surface">Immutable Audit Ledger</Text>
-          </View>
-          <Text className="text-sm text-on-surface-variant leading-relaxed">
-            All administrative actions, configuration changes, and state transitions are cryptographically signed and appended to an append-only ledger for post-election auditing.
-          </Text>
-        </View>
-
-        <View className="bg-surface-container-low border border-outline-variant rounded-xl p-4 mt-4 flex-row items-center">
-          <Ionicons name="shield-checkmark" size={32} color="#001a41" className="mr-4" />
-          <View className="flex-1">
-            <Text className="font-bold text-primary">Compliance Guaranteed</Text>
-            <Text className="text-xs text-on-surface-variant mt-1">
-              Meets VVSG 2.0 digital election standards for integrity and resilience.
-            </Text>
-          </View>
-        </View>
-
-      </ScrollView>
-    </SafeAreaView>
-  );
-};
+  return <Screen title="Election integrity" subtitle="The tools you need to review your platform." onBack={() => goBack(navigation)}>
+    <Card title="Review & oversight">
+      <ListRow title="Administrative activity" subtitle="Inspect recorded changes and account actions" icon={<FileClock size={20} color={COLORS.civicBlue} />} onPress={() => navigation.navigate('AdminActionLogs')} />
+      <ListRow title="Incident reports" subtitle="Review reported issues and resolutions" icon={<CircleAlert size={20} color={COLORS.civicBlue} />} onPress={() => navigation.navigate('AbuseDetection')} />
+      <ListRow title="Feature controls" subtitle="Review configured platform flags" icon={<Flag size={20} color={COLORS.civicBlue} />} onPress={() => navigation.navigate('FeatureFlags')} />
+      <ListRow title="System health" subtitle="Check service and database status" icon={<ShieldCheck size={20} color={COLORS.civicBlue} />} onPress={() => navigation.navigate('PlatformSystemHealth')} last />
+    </Card>
+    <Notice title="Keep the full picture">Activity records, incident review, and election results each tell part of the story. Review them together with your organization’s election procedures.</Notice>
+  </Screen>;
+}

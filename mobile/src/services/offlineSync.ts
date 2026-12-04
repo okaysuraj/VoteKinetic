@@ -18,6 +18,10 @@ async function readQueue(): Promise<QueuedVote[]> {
 }
 
 export class OfflineSyncService {
+  static async pendingCount() {
+    return (await readQueue()).length;
+  }
+
   static async queueOrSendVote(electionId: string, encryptedPayload: string, token: string) {
     const network = await Network.getNetworkStateAsync();
     if (network.isConnected && network.isInternetReachable) {

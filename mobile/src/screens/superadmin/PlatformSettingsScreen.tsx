@@ -1,163 +1,49 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, SafeAreaView, ActivityIndicator, Switch, Alert } from 'react-native';
+import { goBack } from '../../navigation/helpers';
+import { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowLeft, Save } from 'lucide-react-native';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
-import { platformSettingsApi } from '../../api/admin';
-import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
-import { CIVIC_TOKENS } from '../../fonts/loadFonts';
+import { platformSettingsApi, type PlatformSettingsData } from '../../api/admin';
+import { Screen } from '../../components/ui/Screen';
+import { FormSection, ToggleRow, DataState, Notice } from '../../components/ui/Details';
+import { TextField } from '../../components/ui/TextField';
+import { Button } from '../../components/ui/Button';
+import { ConfirmAction } from '../../components/ui/ConfirmAction';
 
-export const PlatformSettingsScreen: React.FC = () => {
+export function PlatformSettingsScreen() {
   const navigation = useNavigation<any>();
   const { user } = useAuth();
-
-  const [loading, setLoading] = useState(true);
+  const query = useQuery({ queryKey: ['platform-settings', user?.uid], queryFn: () => platformSettingsApi.get(user!), enabled: !!user });
+  const [settings, setSettings] = useState<Partial<PlatformSettingsData>>({});
+  const [timeout, setTimeoutValue] = useState('');
   const [saving, setSaving] = useState(false);
-  const [settings, setSettings] = useState<any>({
-    maintenanceMode: false,
-    biometricEnforcement: true,
-    ipWhitelisting: false,
-    fraudDetection: true,
-  });
-
-  useEffect(() => {
-    if (user) {
-      platformSettingsApi.get(user)
-        .then(res => {
-          if (res.settings) {
-            setSettings(res.settings);
-          }
-        })
-        .catch(err => console.error('Failed to load platform settings', err))
-        .finally(() => setLoading(false));
-    }
-  }, [user]);
-
-  const handleSave = async () => {
-    if (!user) return;
-    setSaving(true);
-    try {
-      await platformSettingsApi.update(user, settings);
-      Alert.alert('Settings Committed', 'Global platform configuration successfully updated.');
-    } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to update platform settings.');
-    } finally {
-      setSaving(false);
-    }
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => { if (query.data) { setSettings(query.data.settings); setTimeoutValue(String(query.data.settings.sessionTimeoutMinutes)); } }, [query.data]);
+  const change = (key: keyof PlatformSettingsData, value: boolean | string) => { setSettings(previous => ({ ...previous, [key]: value })); setMessage(''); };
+  const valid = /^\d+$/.test(timeout) && +timeout >= 1 && +timeout <= 120;
+  const save = async () => {
+    setSaving(true); setError(''); setMessage('');
+    try { await platformSettingsApi.update(user!, { ...settings, sessionTimeoutMinutes: +timeout }); await query.refetch(); setMessage('Platform settings saved.'); }
+    catch (err: any) { setError(err.message || 'Couldn’t save these settings.'); } finally { setSaving(false); }
   };
-
-  const toggleSetting = (key: string) => {
-    setSettings((prev: any) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  if (loading) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: CIVIC_TOKENS.canvas, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={CIVIC_TOKENS.ink} />
-        <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 12, color: CIVIC_TOKENS.inkMuted, marginTop: 12 }}>
-          ACCESSING GLOBAL ROOT CONFIGURATION...
-        </Text>
-      </SafeAreaView>
-    );
-  }
-
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: CIVIC_TOKENS.canvas }}>
-      <ScrollView contentContainerStyle={{ padding: 20 }}>
-        <View style={{ marginBottom: 16 }}>
-          <BrutalistButton
-            variant="ghost"
-            size="sm"
-            onPress={() => navigation.navigate('SuperAdminDashboard')}
-            icon={<ArrowLeft size={16} color={CIVIC_TOKENS.ink} />}
-          >
-            RETURN TO ROOT CONSOLE
-          </BrutalistButton>
-        </View>
-
-        <View style={{ marginBottom: 20 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <StatusStamp status="live" label="ROOT ARCHITECTURE" size="sm" />
-            <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 10, color: CIVIC_TOKENS.inkMuted }}>
-              SUPER ADMIN CONSOLE
-            </Text>
-          </View>
-          <Text
-            style={{
-              fontFamily: 'SpaceGrotesk_700Bold',
-              fontSize: 24,
-              color: CIVIC_TOKENS.ink,
-              textTransform: 'uppercase',
-              marginBottom: 8,
-            }}
-          >
-            PLATFORM SETTINGS
-          </Text>
-          <Text
-            style={{
-              fontFamily: 'PlusJakartaSans_400Regular',
-              fontSize: 13,
-              color: CIVIC_TOKENS.inkSecondary,
-              lineHeight: 18,
-            }}
-          >
-            Configure platform-wide enforcement parameters, security policies, and maintenance outage modes.
-          </Text>
-        </View>
-
-        <CivicCard headerPrefix="// SECURITY POLICIES" title="GLOBAL ENFORCEMENT" shadow="md">
-          <View style={{ gap: 16 }}>
-            {[
-              { key: 'maintenanceMode', title: 'System Maintenance Outage Mode', desc: 'Suspends all voting operations globally for upgrades.' },
-              { key: 'biometricEnforcement', title: 'FIPS 140-3 Biometric Enforcement', desc: 'Requires hardware enclave biometric challenge before ballot submission.' },
-              { key: 'fraudDetection', title: 'Real-time Edge Anomaly Detection', desc: 'Analyzes submission velocities and drops repeated probe attacks.' },
-              { key: 'ipWhitelisting', title: 'Strict IP Perimeter Enforcement', desc: 'Restricts administrative console access to verified institutional IP blocks.' },
-            ].map(item => (
-              <View
-                key={item.key}
-                style={{
-                  padding: 14,
-                  backgroundColor: CIVIC_TOKENS.canvas,
-                  borderWidth: 1.5,
-                  borderColor: CIVIC_TOKENS.ink,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                }}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 13, color: CIVIC_TOKENS.ink }}>
-                    {item.title}
-                  </Text>
-                  <Text style={{ fontFamily: 'PlusJakartaSans_400Regular', fontSize: 11, color: CIVIC_TOKENS.inkSecondary, marginTop: 2 }}>
-                    {item.desc}
-                  </Text>
-                </View>
-                <Switch
-                  value={!!settings[item.key]}
-                  onValueChange={() => toggleSetting(item.key)}
-                  trackColor={{ false: '#d4d4d8', true: CIVIC_TOKENS.ink }}
-                  thumbColor={settings[item.key] ? CIVIC_TOKENS.paper : '#f4f4f5'}
-                />
-              </View>
-            ))}
-
-            <BrutalistButton
-              variant="primary"
-              size="lg"
-              fullWidth
-              onPress={handleSave}
-              disabled={saving}
-              icon={<Save size={16} color={CIVIC_TOKENS.paper} />}
-            >
-              {saving ? 'COMMITTING POLICIES...' : 'COMMIT ROOT POLICIES'}
-            </BrutalistButton>
-          </View>
-        </CivicCard>
-      </ScrollView>
-    </SafeAreaView>
-  );
-};
+  const maintain = settings.maintenanceMode && !query.data?.settings.maintenanceMode;
+  return <Screen title="Platform settings" subtitle="Thoughtful defaults for every workspace." onBack={() => goBack(navigation)}
+    footer={query.data && (maintain ? <ConfirmAction size="lg" disabled={saving || !valid} loading={saving} title="Enable maintenance mode?" message="This changes platform availability for your users." confirmLabel="Save and enable maintenance" onConfirm={() => void save()}>Save settings</ConfirmAction>
+      : <Button size="lg" disabled={!valid} loading={saving} onPress={save}>Save settings</Button>)}>
+    <DataState loading={query.isLoading} error={query.error?.message} onRetry={() => void query.refetch()}>
+      <FormSection title="Availability"><ToggleRow title="Maintenance mode" description="Use when the platform needs administrative maintenance." value={!!settings.maintenanceMode} onValueChange={value => change('maintenanceMode', value)} /></FormSection>
+      <FormSection title="Account security">
+        <ToggleRow title="Biometric enforcement" description="Platform policy for biometric authentication." value={!!settings.biometricEnforcement} onValueChange={value => change('biometricEnforcement', value)} />
+        <ToggleRow title="IP whitelisting" description="Apply configured IP access restrictions." value={!!settings.ipWhitelisting} onValueChange={value => change('ipWhitelisting', value)} />
+        <ToggleRow title="Fraud detection" description="Enable the platform’s fraud-detection policy." value={!!settings.fraudDetection} onValueChange={value => change('fraudDetection', value)} />
+        <TextField label="Session timeout (minutes)" value={timeout} onChangeText={setTimeoutValue} keyboardType="number-pad" error={timeout && !valid ? 'Choose a whole number from 1 to 120.' : undefined} />
+      </FormSection>
+      <FormSection title="Regional & record settings">
+        <TextField label="Default time zone" value={settings.defaultTimezone || ''} onChangeText={value => change('defaultTimezone', value)} autoCapitalize="none" />
+        <TextField label="Audit log retention" value={settings.auditLogRetention || ''} onChangeText={value => change('auditLogRetention', value)} />
+      </FormSection>
+      {!!message && <Notice tone="success">{message}</Notice>}{!!error && <Notice tone="error">{error}</Notice>}
+    </DataState>
+  </Screen>;
+}

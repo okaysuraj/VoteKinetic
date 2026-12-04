@@ -1,130 +1,37 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, SafeAreaView, Alert } from 'react-native';
+import { goBack } from '../../navigation/helpers';
+import { useState } from 'react';
+import { Linking, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useQuery } from '@tanstack/react-query';
+import { Fingerprint } from 'lucide-react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Fingerprint, ArrowLeft } from 'lucide-react-native';
-import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
-import { CIVIC_TOKENS } from '../../fonts/loadFonts';
+import { Screen } from '../../components/ui/Screen';
+import { StatusHero } from '../../components/ui/StatusHero';
+import { Button } from '../../components/ui/Button';
+import { DataState, Notice } from '../../components/ui/Details';
+import { COLORS } from '../../theme';
 
-export const BiometricSetupScreen: React.FC = () => {
+export function BiometricSetupScreen() {
   const navigation = useNavigation<any>();
-  const [hasHardware, setHasHardware] = useState(false);
-  const [isEnrolled, setIsEnrolled] = useState(false);
-  const [configured, setConfigured] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    checkHardware();
-  }, []);
-
-  const checkHardware = async () => {
-    const hw = await LocalAuthentication.hasHardwareAsync();
-    const enrolled = await LocalAuthentication.isEnrolledAsync();
-    setHasHardware(hw);
-    setIsEnrolled(enrolled);
-  };
-
-  const handleEnrollBiometrics = async () => {
-    setLoading(true);
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState('');
+  const [error, setError] = useState('');
+  const device = useQuery({ queryKey: ['biometric-hardware'], queryFn: async () => Platform.OS === 'web' ? { hardware: false, enrolled: false } : { hardware: await LocalAuthentication.hasHardwareAsync(), enrolled: await LocalAuthentication.isEnrolledAsync() } });
+  const test = async () => {
+    setChecking(true); setError(''); setResult('');
     try {
-      const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Accredit hardware biometric enclave',
-        fallbackLabel: 'Use System Passcode',
-      });
-      if (result.success) {
-        setConfigured(true);
-        Alert.alert('Accreditation Secured', 'Device biometric passkey linked successfully.');
-      } else {
-        Alert.alert('Challenge Failed', 'Biometric challenge was not authenticated.');
-      }
-    } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Biometric authentication error.');
-    } finally {
-      setLoading(false);
-    }
+      const response = await LocalAuthentication.authenticateAsync({ promptMessage: 'Test VoteKinetic biometric unlock', fallbackLabel: 'Use device passcode' });
+      if (response.success) setResult('Biometric check passed. Your device is ready.');
+      else setError(response.error === 'user_cancel' ? 'You cancelled the check. Try again when you’re ready.' : 'The check didn’t complete. Please try again.');
+    } catch (err: any) { setError(err.message || 'Couldn’t start biometric authentication.'); } finally { setChecking(false); }
   };
-
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: CIVIC_TOKENS.canvas }}>
-      <ScrollView contentContainerStyle={{ padding: 20 }}>
-        <View style={{ marginBottom: 16 }}>
-          <BrutalistButton
-            variant="ghost"
-            size="sm"
-            onPress={() => navigation.navigate('VoterDashboard')}
-            icon={<ArrowLeft size={16} color={CIVIC_TOKENS.ink} />}
-          >
-            RETURN TO PRECINCT
-          </BrutalistButton>
-        </View>
-
-        <View style={{ marginBottom: 20 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <StatusStamp status="live" label="HARDWARE ENCLAVE" size="sm" />
-            <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 10, color: CIVIC_TOKENS.inkMuted }}>
-              FIPS 140-3
-            </Text>
-          </View>
-          <Text
-            style={{
-              fontFamily: 'SpaceGrotesk_700Bold',
-              fontSize: 24,
-              color: CIVIC_TOKENS.ink,
-              textTransform: 'uppercase',
-              marginBottom: 8,
-            }}
-          >
-            BIOMETRIC PASSKEY
-          </Text>
-          <Text
-            style={{
-              fontFamily: 'PlusJakartaSans_400Regular',
-              fontSize: 13,
-              color: CIVIC_TOKENS.inkSecondary,
-              lineHeight: 18,
-            }}
-          >
-            Link your device hardware enclave (Face ID, Touch ID, or biometric sensor) for instantaneous, tamper-resistant ballot signing.
-          </Text>
-        </View>
-
-        <CivicCard headerPrefix="// PASSKEY BINDING" title="DEVICE HARDWARE ENCLAVE" shadow="md">
-          <View style={{ gap: 16 }}>
-            <View
-              style={{
-                padding: 16,
-                backgroundColor: CIVIC_TOKENS.canvas,
-                borderWidth: 1.5,
-                borderColor: CIVIC_TOKENS.ink,
-                alignItems: 'center',
-                gap: 10,
-              }}
-            >
-              <Fingerprint size={48} color={configured ? CIVIC_TOKENS.civicGreen : CIVIC_TOKENS.ink} />
-              <Text style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 14, color: CIVIC_TOKENS.ink, textTransform: 'uppercase' }}>
-                {configured ? 'BIOMETRIC PASSKEY ACTIVE' : hasHardware ? 'SENSOR DETECTED & READY' : 'NO BIOMETRIC HARDWARE DETECTED'}
-              </Text>
-              <Text style={{ fontFamily: 'PlusJakartaSans_400Regular', fontSize: 12, color: CIVIC_TOKENS.inkSecondary, textAlign: 'center' }}>
-                {isEnrolled
-                  ? 'Your operating system reports enrolled biometric credentials.'
-                  : 'Enroll fingerprints or facial recognition in device system settings to enable.'}
-              </Text>
-            </View>
-
-            <BrutalistButton
-              variant="primary"
-              size="lg"
-              fullWidth
-              onPress={handleEnrollBiometrics}
-              disabled={loading || !hasHardware}
-            >
-              {loading ? 'CHALLENGING ENCLAVE...' : configured ? 'RE-TEST BIOMETRIC PASSKEY' : 'ENROLL HARDWARE PASSKEY'}
-            </BrutalistButton>
-          </View>
-        </CivicCard>
-      </ScrollView>
-    </SafeAreaView>
-  );
-};
+  return <Screen title="A familiar way to unlock." subtitle="Check your device’s biometric authentication." onBack={() => goBack(navigation)}>
+    <DataState loading={device.isLoading} error={device.error?.message} onRetry={() => void device.refetch()}>
+      <StatusHero icon={<Fingerprint size={40} color={COLORS.civicBlue} />} title={device.data?.enrolled ? 'Your device is ready.' : 'Set up on your device.'}
+        message={Platform.OS === 'web' ? 'Biometric checks are available in the installed mobile app.' : !device.data?.hardware ? 'This device doesn’t report biometric hardware.' : !device.data?.enrolled ? 'Add a face or fingerprint in your device settings, then return here.' : 'Your biometric data stays with your device. VoteKinetic receives the result of the authentication check.'} />
+      <Button size="lg" loading={checking} disabled={!device.data?.hardware || !device.data?.enrolled} onPress={test}>Test biometric unlock</Button>
+      {Platform.OS !== 'web' && <Button variant="secondary" onPress={() => void Linking.openSettings()}>Open device settings</Button>}
+      {!!result && <Notice tone="success">{result}</Notice>}{!!error && <Notice tone="warning">{error}</Notice>}
+    </DataState>
+  </Screen>;
+}

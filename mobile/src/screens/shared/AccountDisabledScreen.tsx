@@ -1,158 +1,25 @@
-import React from 'react';
-import { View, Text, ScrollView, SafeAreaView, Alert } from 'react-native';
+import { goBack } from '../../navigation/helpers';
+import { useState } from 'react';
+import { Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { UserX, ShieldAlert, ArrowLeft, Mail } from 'lucide-react-native';
-import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
-import { StatusStamp } from '../../components/ui/StatusStamp';
-import { CIVIC_TOKENS } from '../../fonts/loadFonts';
+import { UserRoundX } from 'lucide-react-native';
+import { useAuth } from '../../context/AuthContext';
+import { Screen } from '../../components/ui/Screen';
+import { StatusHero } from '../../components/ui/StatusHero';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { Notice } from '../../components/ui/Details';
+import { COLORS, TYPE } from '../../theme';
 
-export const AccountDisabledScreen: React.FC = () => {
+export function AccountDisabledScreen() {
   const navigation = useNavigation<any>();
-
-  const handleAppeal = () => {
-    Alert.alert(
-      'Sovereign Clerk Support',
-      'An administrative grievance ticket has been drafted. Please present primary physical identity credentials at your municipal precinct board or transmit accredited documents to support@votekinetic.internal.',
-      [{ text: 'ACKNOWLEDGE', style: 'default' }]
-    );
-  };
-
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: CIVIC_TOKENS.canvas }}>
-      <ScrollView contentContainerStyle={{ padding: 20 }}>
-        {/* Header Title Banner */}
-        <View style={{ marginBottom: 20 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-            <StatusStamp status="closed" label="CREDENTIAL FROZEN" size="sm" />
-            <Text style={{ fontFamily: 'SpaceMono_400Regular', fontSize: 10, color: CIVIC_TOKENS.inkMuted, textTransform: 'uppercase' }}>
-              ROSTER STATUS: HOLD
-            </Text>
-          </View>
-          <Text
-            style={{
-              fontFamily: 'SpaceGrotesk_700Bold',
-              fontSize: 24,
-              color: CIVIC_TOKENS.ink,
-              textTransform: 'uppercase',
-              marginBottom: 8,
-            }}
-          >
-            ACCOUNT SUSPENDED
-          </Text>
-          <Text
-            style={{
-              fontFamily: 'PlusJakartaSans_400Regular',
-              fontSize: 13,
-              color: CIVIC_TOKENS.inkSecondary,
-              lineHeight: 18,
-            }}
-          >
-            This citizen identity has been placed on administrative hold by the sovereign electoral commission.
-          </Text>
-        </View>
-
-        {/* Civic Card */}
-        <CivicCard
-          headerPrefix="// ENROLLMENT DISPUTE"
-          title="CREDENTIAL HOLD RECORD"
-          shadow="lg"
-        >
-          <View style={{ gap: 20 }}>
-            <View
-              style={{
-                borderBottomWidth: 2,
-                borderColor: CIVIC_TOKENS.ink,
-                paddingBottom: 16,
-                flexDirection: 'row',
-                alignItems: 'flex-start',
-                gap: 14,
-              }}
-            >
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderWidth: 2,
-                  borderColor: CIVIC_TOKENS.ink,
-                  backgroundColor: '#FEE2E2',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <UserX size={24} color="#991B1B" />
-              </View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text
-                  style={{
-                    fontFamily: 'SpaceGrotesk_700Bold',
-                    fontSize: 16,
-                    color: CIVIC_TOKENS.ink,
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  Roster Disqualification
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: 'SpaceMono_400Regular',
-                    fontSize: 11,
-                    color: CIVIC_TOKENS.inkMuted,
-                  }}
-                >
-                  HOLD ID: #DIS-99201 // JURISDICTION: DIST-04
-                </Text>
-              </View>
-            </View>
-
-            <View
-              style={{
-                padding: 14,
-                backgroundColor: CIVIC_TOKENS.canvas,
-                borderWidth: 1,
-                borderColor: CIVIC_TOKENS.wireSubtle,
-                flexDirection: 'row',
-                gap: 10,
-                alignItems: 'flex-start',
-              }}
-            >
-              <ShieldAlert size={16} color={CIVIC_TOKENS.civicRed} style={{ marginTop: 2 }} />
-              <Text
-                style={{
-                  flex: 1,
-                  fontFamily: 'SpaceMono_400Regular',
-                  fontSize: 11,
-                  color: CIVIC_TOKENS.inkSecondary,
-                  lineHeight: 16,
-                }}
-              >
-                Voting tokens cannot be generated while an accreditation challenge is active. Present physical identity credentials at your local municipal clerk.
-              </Text>
-            </View>
-
-            <View style={{ gap: 12, paddingTop: 8 }}>
-              <BrutalistButton
-                variant="primary"
-                size="md"
-                fullWidth
-                onPress={() => navigation.navigate('Login')}
-                icon={<ArrowLeft size={16} color={CIVIC_TOKENS.paper} />}
-              >
-                RETURN TO LOGIN TERMINAL
-              </BrutalistButton>
-              <BrutalistButton
-                variant="outline"
-                size="md"
-                fullWidth
-                onPress={handleAppeal}
-                icon={<Mail size={16} color={CIVIC_TOKENS.ink} />}
-              >
-                APPEAL DISQUALIFICATION
-              </BrutalistButton>
-            </View>
-          </View>
-        </CivicCard>
-      </ScrollView>
-    </SafeAreaView>
-  );
-};
+  const { user, logout } = useAuth();
+  const [error, setError] = useState('');
+  return <Screen title="Your account is on hold." onBack={navigation.canGoBack() ? () => goBack(navigation) : undefined}>
+    <StatusHero tone="warning" icon={<UserRoundX size={38} color={COLORS.civicAmber} />} title="Access is temporarily unavailable." message="An administrator has disabled this account. You won’t be able to cast votes while the hold is active." />
+    <Card title="What you can do"><Text style={TYPE.body}>Contact your organization’s administrator and ask them to review the account associated with {user?.email || 'your email address'}.</Text>
+      <Text style={[TYPE.secondary, { marginTop: 12 }]}>Only your organization can confirm why access was changed and whether it can be restored.</Text></Card>
+    <Button onPress={() => { void logout().catch(() => setError('Couldn’t sign out. Please try again.')); }}>Sign out</Button>
+    {!!error && <Notice tone="error">{error}</Notice>}
+  </Screen>;
+}

@@ -1,82 +1,59 @@
-import { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { goBack } from '../../navigation/helpers';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { organizationApi } from '../../api/organizations';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
+import { organizationApi } from '../../api/organizations';
+import { CollectionScreen } from '../../components/ui/CollectionScreen';
+import { Screen } from '../../components/ui/Screen';
+import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { TextField } from '../../components/ui/TextField';
+import { FormSection, Notice } from '../../components/ui/Details';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { ConfirmAction } from '../../components/ui/ConfirmAction';
+import { ScopePicker } from '../../components/ScopePicker';
+import { humanize } from '../../utils/format';
+import { TYPE } from '../../theme';
 
-export const OrganizationMembersScreen = () => {
+export function OrganizationMembersScreen() {
   const navigation = useNavigation<any>();
-  const route = useRoute<any>();
+  const { params } = useRoute<any>();
   const { user } = useAuth();
-  const { orgId } = route.params || {};
-
-  const [members, setMembers] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (user && orgId) {
-      organizationApi.listMembers(user, orgId)
-        .then((res: any) => setMembers(res.members || []))
-        .catch((err: any) => {
-          console.error(err);
-          Alert.alert('Error', 'Failed to load members.');
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, [user, orgId]);
-
-  if (loading) {
-    return (
-      <SafeAreaView className="flex-1 bg-background justify-center items-center">
-        <ActivityIndicator size="large" color="#115cb9" />
-      </SafeAreaView>
-    );
-  }
-
-  return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-4 border-b border-outline-variant bg-surface">
-        <TouchableOpacity onPress={() => navigation.goBack()} className="p-2 -ml-2">
-          <Ionicons name="arrow-back" size={24} color="#aec6ff" />
-        </TouchableOpacity>
-        <Text className="font-bold text-xl text-primary flex-1 text-center mr-8">Members</Text>
-      </View>
-
-      <View className="flex-1 px-4 py-4">
-        <TouchableOpacity className="bg-primary py-3 rounded-xl flex-row items-center justify-center shadow-sm mb-6">
-          <Ionicons name="person-add" size={18} color="#ffffff" className="mr-2" />
-          <Text className="font-bold text-white">Invite Member</Text>
-        </TouchableOpacity>
-
-        <FlatList
-          data={members}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <View className="bg-surface-container border border-outline-variant rounded-xl p-4 mb-3 flex-row items-center">
-              <View className="w-12 h-12 rounded-full bg-surface items-center justify-center mr-4">
-                <Ionicons name="person" size={20} color="#00639b" />
-              </View>
-              <View className="flex-1">
-                <Text className="font-bold text-on-surface text-base mb-1">{item.user?.displayName || 'Unknown'}</Text>
-                <Text className="text-on-surface-variant text-xs">{item.user?.email}</Text>
-              </View>
-              <View className="bg-secondary-container px-2 py-1 rounded">
-                <Text className="text-on-secondary-container text-[10px] font-bold">{item.role?.name || 'MEMBER'}</Text>
-              </View>
-            </View>
-          )}
-          ListEmptyComponent={
-            <View className="py-10 items-center">
-              <Text className="text-on-surface-variant">No members found.</Text>
-            </View>
-          }
-        />
-      </View>
-    </SafeAreaView>
-  );
-};
+  const [id, setId] = useState(params?.organizationId || params?.orgId);
+  const [inviting, setInviting] = useState(false);
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState('VOTER');
+  const [search, setSearch] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const query = useQuery({ queryKey: ['members', id, user?.uid], queryFn: () => organizationApi.listMembers(user!, id), enabled: !!user && !!id });
+  const changeMember = async (memberId?: string) => {
+    setBusy(true); setError('');
+    try {
+      if (memberId) await organizationApi.removeMember(user!, id, memberId);
+      else { await organizationApi.addMember(user!, id, { email: email.trim(), roleName: role }); setInviting(false); setEmail(''); }
+      await query.refetch();
+    } catch (err: any) { setError(err.message || 'Couldn’t update membership.'); } finally { setBusy(false); }
+  };
+  if (!id) return <Screen title="Organization members" onBack={() => goBack(navigation)}><ScopePicker kind="organization" onSelect={setId} /></Screen>;
+  const members = (query.data?.members || []).filter(member => ((member.user?.displayName || '') + ' ' + (member.user?.email || '')).toLowerCase().includes(search.toLowerCase()));
+  return <CollectionScreen title="The people in your workspace." subtitle="Manage membership and voter access." onBack={() => goBack(navigation)}
+    data={members} loading={query.isLoading} error={query.error?.message} refreshing={query.isRefetching} onRefresh={() => void query.refetch()} keyExtractor={member => member.id}
+    emptyTitle={search ? 'No matching members' : 'No members yet'} emptyMessage="Add an existing VoteKinetic account to this organization."
+    renderItem={member => <Card title={member.user?.displayName || member.user?.email || 'Member'}>
+      <Text selectable style={TYPE.secondary}>{member.user?.email}</Text><Text style={[TYPE.caption, { marginTop: 8 }]}>{humanize(member.role?.name)}</Text>
+      <ConfirmAction variant="ghost" size="sm" disabled={busy} title="Remove this member?" message="They will lose their membership and role in this organization."
+        confirmLabel="Remove member" onConfirm={() => void changeMember(member.id)}>Remove member</ConfirmAction>
+    </Card>}>
+    <TextField value={search} onChangeText={setSearch} placeholder="Search members" accessibilityLabel="Search members" />
+    <Button variant="secondary" onPress={() => setInviting(!inviting)}>{inviting ? 'Close member form' : 'Add member'}</Button>
+    {inviting && <FormSection title="Add an existing account">
+      <TextField label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" helperText="This person must already have a VoteKinetic account." />
+      <SegmentedControl value={role} onChange={setRole} options={[{ value: 'VOTER', label: 'Voter' }, { value: 'OBSERVER', label: 'Observer' }, { value: 'ORG_ADMIN', label: 'Admin' }]} />
+      <Button loading={busy} disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)} onPress={() => void changeMember()}>Add member</Button>
+    </FormSection>}
+    {!!error && <Notice tone="error">{error}</Notice>}
+  </CollectionScreen>;
+}

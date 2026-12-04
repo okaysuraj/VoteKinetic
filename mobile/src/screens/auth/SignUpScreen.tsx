@@ -1,89 +1,42 @@
+import { goBack } from '../../navigation/helpers';
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { useAuth } from '../../context/AuthContext';
+import { Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useAuth } from '../../context/AuthContext';
+import { AuthLayout } from '../../components/AuthLayout';
+import { Card } from '../../components/ui/Card';
+import { TextField } from '../../components/ui/TextField';
+import { Button } from '../../components/ui/Button';
+import { COLORS, TYPE } from '../../theme';
 
-export const SignUpScreen = () => {
+export function SignUpScreen() {
+  const navigation = useNavigation<any>();
+  const { register } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { register } = useAuth();
-  const navigation = useNavigation<any>();
-
-  const handleSignUp = async () => {
-    if (!email || !password) {
-      setError('Please fill in all fields');
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      await register(email, password);
-      // Let the onAuthStateChanged in AuthContext handle navigation
-    } catch (err: any) {
-      setError(err.message || 'Sign up failed');
-    } finally {
-      setLoading(false);
-    }
+  const emailError = email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? 'Enter a valid email address.' : undefined;
+  const passwordError = password && password.length < 6 ? 'Use at least 6 characters.' : undefined;
+  const submit = async () => {
+    if (loading) return;
+    if (!email.trim() || !password || emailError || passwordError) { setError('Check your email address and password.'); return; }
+    setLoading(true); setError('');
+    try { await register(email.trim(), password); }
+    catch (err: any) { setError(err.message || 'Couldn’t create your account. Please try again.'); }
+    finally { setLoading(false); }
   };
-
-  return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={{ flex: 1, backgroundColor: '#f9f9fc' }}
-    >
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}>
-        <View style={{ alignItems: 'center', marginBottom: 40 }}>
-          <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#001b44', marginBottom: 8 }}>Create Account</Text>
-          <Text style={{ fontSize: 16, color: '#44474e', textAlign: 'center' }}>
-            Register your credentials to access VoteKinetic
-          </Text>
-        </View>
-
-        <View style={{ backgroundColor: '#ffffff', borderRadius: 16, padding: 24, borderWidth: 1, borderColor: '#c4c6d0' }}>
-
-          <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1a1c1e', marginBottom: 8 }}>Email Address</Text>
-          <TextInput
-            style={{ backgroundColor: '#f9f9fc', height: 48, borderRadius: 8, paddingHorizontal: 16, borderWidth: 1, borderColor: '#c4c6d0', marginBottom: 20 }}
-            placeholder="citizen@domain.gov"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
-
-          <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1a1c1e', marginBottom: 8 }}>Security Phrase</Text>
-          <TextInput
-            style={{ backgroundColor: '#f9f9fc', height: 48, borderRadius: 8, paddingHorizontal: 16, borderWidth: 1, borderColor: '#c4c6d0', marginBottom: 8 }}
-            placeholder="••••••••••••"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
-
-          {error ? <Text style={{ color: '#ba1a1a', fontSize: 12, marginBottom: 16 }}>{error}</Text> : null}
-
-          <TouchableOpacity
-            style={{ backgroundColor: '#001b44', height: 48, borderRadius: 8, justifyContent: 'center', alignItems: 'center', marginTop: 16 }}
-            onPress={handleSignUp}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#ffffff" />
-            ) : (
-              <Text style={{ color: '#ffffff', fontWeight: 'bold', fontSize: 16 }}>Register Credentials</Text>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={{ marginTop: 24, alignItems: 'center' }}
-            onPress={() => navigation.navigate('Login')}
-          >
-            <Text style={{ color: '#3b82f6', fontWeight: 'bold' }}>Already have an account? Login here</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
-};
+  return <AuthLayout title="Make it count." subtitle="Create your account to participate in your organization’s elections." onBack={() => goBack(navigation)}>
+    <Card><View style={{ gap: 20 }}>
+      <TextField label="Email address" placeholder="you@example.com" value={email} onChangeText={setEmail} error={emailError}
+        keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" />
+      <TextField label="Password" placeholder="Choose a password" value={password} onChangeText={setPassword} secureTextEntry
+        autoCapitalize="none" autoComplete="new-password" helperText="Use at least 6 characters." error={passwordError}
+        returnKeyType="go" onSubmitEditing={submit} />
+      {!!error && <Text accessibilityRole="alert" style={[TYPE.secondary, { color: COLORS.civicRed }]}>{error}</Text>}
+      <Button fullWidth size="lg" loading={loading} onPress={submit}>Create account</Button>
+    </View></Card>
+    <Text style={[TYPE.caption, { textAlign: 'center' }]}>Your organization determines which elections you’re eligible to join.</Text>
+    <Button variant="ghost" onPress={() => navigation.navigate('Login')}>Already have an account? Sign in</Button>
+  </AuthLayout>;
+}

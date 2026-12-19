@@ -31,23 +31,35 @@ app.use(rateLimit({
 }));
 app.use(helmet());
 
+const envOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
 const allowedOrigins = [
-  process.env.FRONTEND_URL,
+  ...envOrigins,
   'https://votekinetic.netlify.app',
   'http://localhost:5173',
   'http://localhost:3000',
   'http://localhost:8081',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:3000',
-].filter((origin): origin is string => Boolean(origin));
+];
+
+// Allow Netlify deploy previews and branch deploys scoped strictly to the votekinetic site.
+const netlifyPreviewPattern = /^https:\/\/[a-z0-9-]+--votekinetic\.netlify\.app$/i;
 
 app.use(cors({
   origin(origin, callback) {
-    // Native clients send no Origin header. Preserve local development access.
-    const allowed = !origin || allowedOrigins.includes(origin)
-      || process.env.NODE_ENV !== 'production'
-      || origin.includes('localhost') || origin.includes('192.168.');
-    callback(allowed ? null : new Error(`CORS blocked for origin: ${origin}`), allowed);
+    // Native clients send no Origin header.
+    const allowed = !origin
+      || allowedOrigins.includes(origin)
+      || netlifyPreviewPattern.test(origin)
+      || process.env.NODE_ENV !== 'production';
+    if (allowed) return callback(null, true);
+    const corsError = new Error(`CORS blocked for origin: ${origin}`) as Error & { status?: number };
+    corsError.status = 403;
+    callback(corsError, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

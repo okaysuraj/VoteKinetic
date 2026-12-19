@@ -25,54 +25,22 @@ export const ElectionAdminDashboard: React.FC = () => {
     }
   }, [user]);
 
-  const defaultElections = [
-    {
-      id: 'REF-2026-01',
-      name: '2026 Institutional General Assembly',
-      status: 'ACTIVE',
-      type: 'Direct Plurality',
-      participation: 74,
-      registeredVoters: 24500,
-      ballotsCast: 18130
-    },
-    {
-      id: 'MUN-2026-05',
-      name: 'Municipal Public Goods Referendum',
-      status: 'ACTIVE',
-      type: 'Civic Referendum',
-      participation: 62,
-      registeredVoters: 38200,
-      ballotsCast: 23684
-    },
-    {
-      id: 'FAC-2026-12',
-      name: 'Faculty Executive Council Rotation',
-      status: 'PENDING',
-      type: 'Ranked Choice',
-      participation: null,
-      registeredVoters: 1200,
-      ballotsCast: 0
-    },
-    {
-      id: 'CON-2025-09',
-      name: '2025 Constitutional Governance Accord',
-      status: 'COMPLETED',
-      type: 'Supermajority',
-      participation: 89,
-      registeredVoters: 15400,
-      ballotsCast: 13706
-    }
-  ];
-
-  const displayElections = elections.length > 0 ? elections.map((e, i) => ({
-    id: e.id || `ELEC-${i + 1}`,
-    name: e.title || `Election ${i + 1}`,
-    status: (e.status || 'ACTIVE').toUpperCase(),
-    type: e.type || 'Direct Plurality',
-    participation: e.stats?.turnoutPercentage || 68,
-    registeredVoters: e.stats?.totalVoters || 12000,
-    ballotsCast: e.stats?.votesCast || 8160,
-  })) : defaultElections;
+  const displayElections = elections.map((e, i) => {
+    const registeredVoters = e._count?.eligibility ?? 0;
+    const ballotsCast = e._count?.votes ?? 0;
+    const participation = registeredVoters > 0
+      ? Math.round((ballotsCast / registeredVoters) * 100)
+      : null;
+    return {
+      id: e.id || `ELEC-${i + 1}`,
+      name: e.title || `Election ${i + 1}`,
+      status: (e.status || 'DRAFT').toUpperCase(),
+      type: e.type || 'SINGLE_CHOICE',
+      participation,
+      registeredVoters,
+      ballotsCast,
+    };
+  });
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">

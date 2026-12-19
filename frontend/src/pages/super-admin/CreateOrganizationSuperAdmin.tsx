@@ -1,37 +1,57 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { organizationApi } from '../../api/organizations';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Building2, Key, ArrowLeft, Server, FileCheck } from 'lucide-react';
+import { Building2, ArrowLeft, AlertCircle, Globe, Clock } from 'lucide-react';
 
 export const CreateOrganizationSuperAdmin: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [name, setName] = useState('');
-  const [sector, setSector] = useState('Governmental Agency');
-  const [email, setEmail] = useState('');
-  const [tier, setTier] = useState('SOVEREIGN ENTERPRISE');
-  const [nodeCount, setNodeCount] = useState(16);
-  const [rootKey, setRootKey] = useState('ed25519_pk_0x8f2a9914c1e028b8d4f09281a8b417c80214ef');
+  const [domain, setDomain] = useState('');
+  const [timezone, setTimezone] = useState('UTC');
+  const [currency, setCurrency] = useState('USD');
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) return;
+    if (name.trim().length < 2) {
+      setError('Organization name must be at least 2 characters.');
+      return;
+    }
     setSubmitting(true);
-    setTimeout(() => {
+    setError('');
+    try {
+      const res = (await organizationApi.create(user, {
+        name: name.trim(),
+        domain: domain.trim() || undefined,
+        timezone,
+        currency,
+      })) as { organization?: { id: string } };
+      const createdId = res?.organization?.id;
+      if (createdId) {
+        navigate(`/super-admin/orgs/${createdId}`);
+      } else {
+        navigate('/super-admin/orgs');
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Failed to create organization.');
+    } finally {
       setSubmitting(false);
-      navigate('/super-admin/orgs');
-    }, 1000);
+    }
   };
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
       <CivicHeader />
 
-      <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Navigation Breadcrumb */}
+      <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
         <div className="flex items-center gap-2 font-mono text-xs text-ink-muted">
           <Link to="/super-admin/orgs" className="hover:text-ink hover:underline">
             TENANT ORGANIZATIONS
@@ -42,21 +62,20 @@ export const CreateOrganizationSuperAdmin: React.FC = () => {
           </span>
         </div>
 
-        {/* Masthead Banner */}
         <section className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <StatusStamp status="active" label="PROVISIONING PROTOCOL" size="sm" />
+                <StatusStamp status="active" label="PROVISIONING" size="sm" />
                 <span className="font-mono text-xs text-ink-muted uppercase">
-                  // ROOT SHARD ALLOCATION
+                  // TENANT CREATION
                 </span>
               </div>
               <h1 className="font-display font-extrabold text-2xl md:text-3xl uppercase tracking-tight text-ink">
-                PROVISION TENANT WORKSPACE
+                CREATE ORGANIZATION
               </h1>
               <p className="font-sans text-xs md:text-sm text-ink-secondary max-w-xl leading-relaxed">
-                Initialize an isolated institutional voting instance. Automatically generates genesis smart contracts, provisions dedicated validator clusters, and enclaves root administrator certificates.
+                Register a new multi-tenant organization directly in the platform database.
               </p>
             </div>
 
@@ -69,172 +88,94 @@ export const CreateOrganizationSuperAdmin: React.FC = () => {
           </div>
         </section>
 
-        {/* Provisioning Dossier Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit}>
           <div className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8 space-y-6">
             <div className="border-b-2 border-ink pb-3 flex items-center justify-between">
               <h2 className="font-display font-bold text-base uppercase text-ink flex items-center gap-2">
                 <Building2 className="w-4 h-4" />
-                Institutional Dossier Parameters
+                Organization Parameters
               </h2>
-              <span className="font-mono text-xs text-ink-muted">
-                SECTION 01 / 03
-              </span>
             </div>
+
+            {error && (
+              <div className="bg-red-50 border-2 border-red-600 p-3 flex items-start gap-2 text-xs text-red-900">
+                <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+                <span className="font-mono font-bold">{error}</span>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5 sm:col-span-2">
                 <label className="font-mono text-xs font-bold text-ink uppercase block">
-                  Organization Legal Entity Name *
+                  Organization Name *
                 </label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Federal Department of Justice"
+                  placeholder="e.g. Civic Electoral Council"
                   className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-sans text-sm focus:outline-none focus:ring-1 focus:ring-ink"
                 />
               </div>
 
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="font-mono text-xs font-bold text-ink uppercase flex items-center gap-1">
+                  <Globe size={13} /> Domain (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={domain}
+                  onChange={(e) => setDomain(e.target.value)}
+                  placeholder="e.g. council.org"
+                  className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-mono text-xs focus:outline-none focus:ring-1 focus:ring-ink"
+                />
+              </div>
+
               <div className="space-y-1.5">
-                <label className="font-mono text-xs font-bold text-ink uppercase block">
-                  Governance Sector *
+                <label className="font-mono text-xs font-bold text-ink uppercase flex items-center gap-1">
+                  <Clock size={13} /> Default Timezone
                 </label>
                 <select
-                  value={sector}
-                  onChange={(e) => setSector(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-sans text-xs focus:outline-none focus:ring-1 focus:ring-ink"
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-mono text-xs font-bold focus:outline-none"
                 >
-                  <option>Governmental Agency</option>
-                  <option>State Electoral Commission</option>
-                  <option>Labor & Collective Bargaining</option>
-                  <option>Corporate Shareholder Assembly</option>
-                  <option>Academic Governance & Senate</option>
-                  <option>Non-Governmental Organization</option>
+                  <option value="UTC">UTC</option>
+                  <option value="America/New_York">America/New_York</option>
+                  <option value="America/Chicago">America/Chicago</option>
+                  <option value="America/Los_Angeles">America/Los_Angeles</option>
+                  <option value="Europe/London">Europe/London</option>
+                  <option value="Asia/Kolkata">Asia/Kolkata</option>
+                  <option value="Asia/Tokyo">Asia/Tokyo</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
                 <label className="font-mono text-xs font-bold text-ink uppercase block">
-                  Authorized Officer Email *
+                  Currency
                 </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. governance@justice.gov"
-                  className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-sans text-sm focus:outline-none focus:ring-1 focus:ring-ink"
-                />
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-mono text-xs font-bold focus:outline-none"
+                >
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                  <option value="GBP">GBP</option>
+                  <option value="INR">INR</option>
+                </select>
               </div>
             </div>
 
-            {/* Architecture & Tier */}
-            <div className="border-t-2 border-ink pt-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display font-bold text-sm uppercase text-ink flex items-center gap-2">
-                  <Server className="w-4 h-4" />
-                  Cluster Tier & Node Enclave
-                </h3>
-                <span className="font-mono text-xs text-ink-muted">
-                  SECTION 02 / 03
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                  { tier: 'SOVEREIGN ENTERPRISE', nodes: '32-64 Nodes', rate: 'Dedicated Hardware Enclave' },
-                  { tier: 'INSTITUTIONAL', nodes: '16 Nodes', rate: 'Dedicated Shard Partition' },
-                  { tier: 'STANDARD', nodes: '8 Nodes', rate: 'Shared Quorum Pool' }
-                ].map((item) => (
-                  <div
-                    key={item.tier}
-                    onClick={() => setTier(item.tier)}
-                    className={`p-4 border-2 cursor-pointer transition-all ${
-                      tier === item.tier
-                        ? 'border-ink bg-canvas shadow-brutal'
-                        : 'border-ink/40 bg-paper hover:border-ink'
-                    }`}
-                  >
-                    <span className="font-display font-bold text-xs uppercase block text-ink">
-                      {item.tier}
-                    </span>
-                    <span className="font-mono text-xs font-bold text-civic-blue block mt-1">
-                      {item.nodes}
-                    </span>
-                    <span className="font-sans text-[11px] text-ink-secondary block mt-0.5">
-                      {item.rate}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="space-y-1.5 pt-2">
-                <label className="font-mono text-xs font-bold text-ink uppercase block">
-                  Dedicated Validator Nodes Allocation ({nodeCount} Nodes)
-                </label>
-                <input
-                  type="range"
-                  min="4"
-                  max="64"
-                  step="4"
-                  value={nodeCount}
-                  onChange={(e) => setNodeCount(Number(e.target.value))}
-                  className="w-full accent-ink cursor-pointer"
-                />
-                <div className="flex justify-between font-mono text-[10px] text-ink-muted">
-                  <span>4 Minimal Nodes</span>
-                  <span>16 Standard</span>
-                  <span>64 High-Throughput Fault-Tolerant</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Root Cryptographic Certificates */}
-            <div className="border-t-2 border-ink pt-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display font-bold text-sm uppercase text-ink flex items-center gap-2">
-                  <Key className="w-4 h-4" />
-                  Root Administrator Key Ceremony
-                </h3>
-                <span className="font-mono text-xs text-ink-muted">
-                  SECTION 03 / 03
-                </span>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-mono text-xs font-bold text-ink uppercase block">
-                  Administrator Ed25519 Public Key Digest *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={rootKey}
-                  onChange={(e) => setRootKey(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-canvas border-2 border-ink font-mono text-xs text-ink focus:outline-none focus:ring-1 focus:ring-ink"
-                />
-                <span className="font-mono text-[10px] text-ink-muted block">
-                  // This public key will sign genesis block genesis-receipt.json
-                </span>
-              </div>
-            </div>
-
-            {/* Submit Actions */}
-            <div className="border-t-2 border-ink pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-xs font-mono text-ink-secondary">
-                <FileCheck className="w-4 h-4 text-emerald-800 shrink-0" />
-                <span>NIST SP 800-53 / FIPS 140-3 Compliant Protocol</span>
-              </div>
-
+            <div className="border-t-2 border-ink pt-6 flex justify-end">
               <BrutalistButton
                 type="submit"
                 variant="primary"
                 size="lg"
                 disabled={submitting}
-                className="w-full sm:w-auto"
               >
-                {submitting ? 'ALLOCATING SHARD...' : 'PROVISION SOVEREIGN TENANT'}
+                {submitting ? 'CREATING...' : 'CREATE ORGANIZATION'}
               </BrutalistButton>
             </div>
           </div>

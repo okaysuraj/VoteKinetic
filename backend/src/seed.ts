@@ -110,22 +110,23 @@ async function seed() {
     });
 
     if (role) {
-      // Upsert the user-role assignment
-      await prisma.userRole.upsert({
+      // Avoid compound unique upsert with null columns (empty strings are invalid UUIDs in PostgreSQL).
+      const existingAssignment = await prisma.userRole.findFirst({
         where: {
-          userId_roleId_organizationId_electionId: {
-            userId: dbUser.id,
-            roleId: role.id,
-            organizationId: '',
-            electionId: '',
-          },
-        },
-        update: {},
-        create: {
           userId: dbUser.id,
           roleId: role.id,
+          organizationId: null,
+          electionId: null,
         },
       });
+      if (!existingAssignment) {
+        await prisma.userRole.create({
+          data: {
+            userId: dbUser.id,
+            roleId: role.id,
+          },
+        });
+      }
       console.log(`  ✅ Assigned role ${demo.roleName} to ${demo.email}`);
     }
   }

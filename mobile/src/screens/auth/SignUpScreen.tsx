@@ -17,7 +17,7 @@ export function SignUpScreen() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const emailError = email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? 'Enter a valid email address.' : undefined;
-  const passwordError = password && password.length < 6 ? 'Use at least 6 characters.' : undefined;
+  const passwordError = password && password.length < 8 ? 'Use at least 8 characters.' : undefined;
   const submit = async () => {
     if (loading) return;
     if (!email.trim() || !password || emailError || passwordError) { setError('Check your email address and password.'); return; }
@@ -31,7 +31,7 @@ export function SignUpScreen() {
       <TextField label="Email address" placeholder="you@example.com" value={email} onChangeText={setEmail} error={emailError}
         keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" />
       <TextField label="Password" placeholder="Choose a password" value={password} onChangeText={setPassword} secureTextEntry
-        autoCapitalize="none" autoComplete="new-password" helperText="Use at least 6 characters." error={passwordError}
+        autoCapitalize="none" autoComplete="new-password" helperText="Use at least 8 characters." error={passwordError}
         returnKeyType="go" onSubmitEditing={submit} />
       {!!error && <Text accessibilityRole="alert" style={[TYPE.secondary, { color: COLORS.civicRed }]}>{error}</Text>}
       <Button fullWidth size="lg" loading={loading} onPress={submit}>Create account</Button>

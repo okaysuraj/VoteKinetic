@@ -9,8 +9,16 @@ import { z } from 'zod';
 import candidateRoutes from './candidate.routes';
 
 const router = Router();
-/** Access guard requiring SuperAdmin or OrgAdmin privileges */
+/** Access guard requiring SuperAdmin or OrgAdmin privileges for destructive/provisioning ops */
 const requireAdmin = requireRole(['SUPER_ADMIN', 'ORG_ADMIN']);
+/** Access guard permitting ElectionAdmin as well for day-to-day election management */
+const requireElectionManager = requireRole(['SUPER_ADMIN', 'ORG_ADMIN', 'ELECTION_ADMIN']);
+
+/** Remove encrypted private key material before sending election records to clients. */
+function omitPrivateKey<T extends { encryptedPrivateKey?: string | null }>(election: T): Omit<T, 'encryptedPrivateKey'> {
+  const { encryptedPrivateKey: _secret, ...safe } = election;
+  return safe;
+}
 
 // GET /api/elections/my (Protected (Voter))
 // Retrieves elections in which the current authenticated voter is registered and eligible to vote.
@@ -63,7 +71,7 @@ router.get('/', requireAuth, async (_req: AuthenticatedRequest, res) => {
 
 // GET /api/elections/all (Admin only)
 // Comprehensive election inventory across all statuses including turnout counts.
-router.get('/all', requireAuth, requireAdmin, async (_req: AuthenticatedRequest, res) => {
+router.get('/all', requireAuth, requireElectionManager, async (_req: AuthenticatedRequest, res) => {
   try {
     const elections = await prisma.election.findMany({
       include: {
@@ -73,7 +81,7 @@ router.get('/all', requireAuth, requireAdmin, async (_req: AuthenticatedRequest,
         }
       }
     });
-    res.json({ elections });
+    res.json({ elections: elections.map(omitPrivateKey) });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch all elections' });
   }
@@ -114,7 +122,7 @@ router.get('/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
     }
 
     res.json({
-      election,
+      election: omitPrivateKey(election),
       isEligible: !!userEligibility,
       hasVoted: userEligibility?.hasVoted || false
     });
@@ -183,7 +191,7 @@ router.post('/', requireAuth, requireAdmin, async (req: AuthenticatedRequest, re
       }
     });
 
-    res.json({ election });
+    res.json({ election: omitPrivateKey(election) });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
@@ -194,7 +202,16 @@ router.post('/', requireAuth, requireAdmin, async (req: AuthenticatedRequest, re
 router.delete('/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
-    await prisma.election.delete({ where: { id } });
+    await prisma.$transaction([
+      prisma.votingToken.deleteMany({ where: { electionId: id } }),
+      prisma.encryptedVote.deleteMany({ where: { electionId: id } }),
+      prisma.eligibility.deleteMany({ where: { electionId: id } }),
+      prisma.candidate.deleteMany({ where: { electionId: id } }),
+      prisma.reminder.deleteMany({ where: { electionId: id } }),
+      prisma.abuseReport.updateMany({ where: { electionId: id }, data: { electionId: null } }),
+      prisma.userRole.deleteMany({ where: { electionId: id } }),
+      prisma.election.delete({ where: { id } }),
+    ]);
     res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ error: 'Failed to delete election' });
@@ -212,7 +229,7 @@ const updateElectionSchema = z.object({
 
 // PATCH /api/elections/:id (Admin only)
 // Modifies election metadata; prohibited if election is CLOSED or ARCHIVED.
-router.patch('/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+router.patch('/:id', requireAuth, requireElectionManager, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const data = updateElectionSchema.parse(req.body);
@@ -234,7 +251,7 @@ router.patch('/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest
       }
     });
 
-    res.json({ election });
+    res.json({ election: omitPrivateKey(election) });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
@@ -247,7 +264,7 @@ const updateStatusSchema = z.object({
 
 // PATCH /api/elections/:id/status (Admin only)
 // Updates election lifecycle stage (e.g. DRAFT to ACTIVE, ACTIVE to CLOSED).
-router.patch('/:id/status', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+router.patch('/:id/status', requireAuth, requireElectionManager, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
     const { status } = updateStatusSchema.parse(req.body);
@@ -257,7 +274,7 @@ router.patch('/:id/status', requireAuth, requireAdmin, async (req: Authenticated
       data: { status }
     });
 
-    res.json({ election });
+    res.json({ election: omitPrivateKey(election) });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
@@ -304,7 +321,7 @@ router.post('/:id/clone', requireAuth, requireAdmin, async (req: AuthenticatedRe
       }
     });
 
-    res.status(201).json({ message: 'Election cloned successfully', election: clonedElection });
+    res.status(201).json({ message: 'Election cloned successfully', election: omitPrivateKey(clonedElection) });
   } catch (error) {
     res.status(500).json({ error: 'Failed to clone election' });
   }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { confirmPasswordReset, updatePassword } from 'firebase/auth';
 import { auth } from '../../firebase';
 import { CivicHeader } from '../../components/CivicHeader';
@@ -24,22 +24,23 @@ export const ResetPassword = () => {
     length: password.length >= 8,
     upper: /[A-Z]/.test(password),
     number: /[0-9]/.test(password),
-    special: /[^A-Za-z0-9]/.test(password)
+    special: /[^A-Za-z0-9]/.test(password),
   };
 
   const allMet = Object.values(requirements).every(Boolean);
+  const canReset = Boolean(oobCode || auth.currentUser);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
     if (!allMet) {
-      setError('Your new passphrase does not fulfill all institutional cryptographic requirements.');
+      setError('Your new password does not meet all complexity requirements.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Confirmation passphrase does not match.');
+      setError('Confirmation password does not match.');
       return;
     }
 
@@ -54,7 +55,7 @@ export const ResetPassword = () => {
       }
       setSubmitted(true);
     } catch (err: any) {
-      setError(err?.message || 'Failed to update passphrase.');
+      setError(err?.message || 'Failed to update password.');
     } finally {
       setLoading(false);
     }
@@ -66,31 +67,40 @@ export const ResetPassword = () => {
 
       <main className="flex-grow flex items-center justify-center px-4 py-12 md:py-16">
         <div className="w-full max-w-md flex flex-col gap-6">
-          {/* Header Title Banner */}
           <div className="text-left space-y-2">
             <div className="flex items-center gap-2">
-              <StatusStamp status="live" label="KEY EXCHANGE" size="sm" />
-              <span className="font-mono text-[11px] text-ink-muted uppercase">PROTOCOL SEC-RESET</span>
+              <StatusStamp status="live" label="PASSWORD UPDATE" size="sm" />
+              <span className="font-mono text-[11px] text-ink-muted uppercase">FIREBASE AUTH</span>
             </div>
             <h1 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-ink">
               RESET PASSPHRASE
             </h1>
             <p className="font-sans text-sm text-ink-secondary leading-relaxed">
-              Mint a replacement cryptographic passphrase to secure your digital ballot access.
+              {oobCode
+                ? 'Choose a new password using your verified email reset link.'
+                : 'Update the password for your currently signed-in account.'}
             </p>
           </div>
 
-          {/* Civic Card */}
           <CivicCard
             headerPrefix="// FORM SEC-KEY"
-            title="SECURITY RE-MINTING"
+            title="SET NEW PASSWORD"
             shadow="lg"
             className="w-full"
           >
             {!submitted ? (
               <form className="space-y-5" onSubmit={handleSubmit}>
+                {!canReset && (
+                  <div className="p-3 bg-amber-50 border-2 border-amber-700 text-xs font-mono text-amber-950 space-y-2">
+                    <p>No reset code (`oobCode`) detected and no active session found.</p>
+                    <Link to="/forgot-password" className="underline font-bold inline-block">
+                      Request a password reset email →
+                    </Link>
+                  </div>
+                )}
+
                 <BrutalistInput
-                  label="New Cryptographic Passphrase"
+                  label="New Password"
                   type="password"
                   required
                   placeholder="Minimum 8 characters"
@@ -99,23 +109,22 @@ export const ResetPassword = () => {
                 />
 
                 <BrutalistInput
-                  label="Confirm Replacement Passphrase"
+                  label="Confirm New Password"
                   type="password"
                   required
-                  placeholder="Re-enter passphrase"
+                  placeholder="Re-enter password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
 
-                {/* Password Criteria Checklist */}
                 <div className="p-3.5 bg-canvas border border-wire-subtle space-y-2 font-mono text-xs text-ink">
                   <span className="text-[10px] uppercase font-bold text-ink-muted block mb-1">
-                    CRYPTOGRAPHIC COMPLEXITY CRITERIA:
+                    PASSWORD REQUIREMENTS:
                   </span>
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
                       {requirements.length ? <CheckSquare size={14} className="text-civic-green" /> : <Square size={14} className="text-ink-muted" />}
-                      <span className={requirements.length ? 'font-bold text-ink' : 'text-ink-secondary'}>At least 8 characters in length</span>
+                      <span className={requirements.length ? 'font-bold text-ink' : 'text-ink-secondary'}>At least 8 characters</span>
                     </div>
                     <div className="flex items-center gap-2">
                       {requirements.upper ? <CheckSquare size={14} className="text-civic-green" /> : <Square size={14} className="text-ink-muted" />}
@@ -123,11 +132,11 @@ export const ResetPassword = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       {requirements.number ? <CheckSquare size={14} className="text-civic-green" /> : <Square size={14} className="text-ink-muted" />}
-                      <span className={requirements.number ? 'font-bold text-ink' : 'text-ink-secondary'}>One numerical digit [0-9]</span>
+                      <span className={requirements.number ? 'font-bold text-ink' : 'text-ink-secondary'}>One digit [0-9]</span>
                     </div>
                     <div className="flex items-center gap-2">
                       {requirements.special ? <CheckSquare size={14} className="text-civic-green" /> : <Square size={14} className="text-ink-muted" />}
-                      <span className={requirements.special ? 'font-bold text-ink' : 'text-ink-secondary'}>One special character symbol</span>
+                      <span className={requirements.special ? 'font-bold text-ink' : 'text-ink-secondary'}>One special character</span>
                     </div>
                   </div>
                 </div>
@@ -144,10 +153,11 @@ export const ResetPassword = () => {
                   variant="civic"
                   size="lg"
                   className="w-full"
-                  disabled={!allMet || !confirmPassword}
+                  isLoading={loading}
+                  disabled={!allMet || !confirmPassword || !canReset || loading}
                   iconRight={<ArrowRight size={18} />}
                 >
-                  CONFIRM NEW CREDENTIALS
+                  UPDATE PASSWORD
                 </BrutalistButton>
               </form>
             ) : (
@@ -155,10 +165,10 @@ export const ResetPassword = () => {
                 <div className="p-4 bg-emerald-50 border-2 border-emerald-800 text-emerald-950 space-y-2">
                   <div className="flex items-center gap-2 font-display font-bold text-base uppercase">
                     <CheckCircle2 size={18} className="text-emerald-700" />
-                    <span>PASSPHRASE RE-MINTED SUCCESSFULLY</span>
+                    <span>PASSWORD UPDATED</span>
                   </div>
                   <p className="font-mono text-xs leading-relaxed">
-                    Your voter encryption keys have been updated. All previous active sessions have been invalidated.
+                    Your account password has been updated successfully.
                   </p>
                 </div>
 
@@ -166,10 +176,10 @@ export const ResetPassword = () => {
                   variant="primary"
                   size="lg"
                   className="w-full"
-                  onClick={() => navigate('/login')}
+                  onClick={() => navigate(auth.currentUser ? '/dashboard' : '/login')}
                   iconRight={<ArrowRight size={18} />}
                 >
-                  SIGN IN WITH NEW CREDENTIALS
+                  {auth.currentUser ? 'RETURN TO DASHBOARD' : 'SIGN IN WITH NEW PASSWORD'}
                 </BrutalistButton>
               </div>
             )}

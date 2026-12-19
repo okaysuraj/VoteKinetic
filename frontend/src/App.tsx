@@ -20,7 +20,7 @@ function DashboardRouter() {
   const { role } = useAuth();
   if (role === 'SUPER_ADMIN') return <Navigate to="/superadmin" replace />;
   if (role === 'ADMIN' || role === 'ORG_ADMIN' || role === 'ELECTION_ADMIN') return <Navigate to="/admin" replace />;
-  if (role === 'OBSERVER') return <Navigate to="/observer" replace />;
+  if (role === 'OBSERVER' || role === 'AUDITOR') return <Navigate to="/observer" replace />;
   return <Navigate to="/voter" replace />;
 }
 

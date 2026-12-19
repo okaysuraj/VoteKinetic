@@ -5,45 +5,54 @@ import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
+import { ArrowRight, ArrowLeft, Check, Vote, ListOrdered, CheckSquare2, X } from 'lucide-react';
 
-import { ArrowRight, ArrowLeft, Check, Vote, ListOrdered, CheckSquare2, FileCheck, X } from 'lucide-react';
+const DRAFT_KEY = 'vk_election_draft';
+
+function readDraft(): Record<string, any> {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
 
 export const CreateElectionVotingType: React.FC = () => {
   const navigate = useNavigate();
-  const [selectedType, setSelectedType] = useState('ranked_choice');
+  const initialDraft = readDraft();
+  const [selectedType, setSelectedType] = useState<'SINGLE_CHOICE' | 'MULTI_CHOICE' | 'RANKED'>(
+    initialDraft.type === 'MULTI_CHOICE' || initialDraft.type === 'RANKED' || initialDraft.type === 'SINGLE_CHOICE'
+      ? initialDraft.type
+      : 'SINGLE_CHOICE'
+  );
 
   const votingTypes = [
     {
-      id: 'plurality',
-      name: 'Direct Plurality (FPTP)',
+      id: 'SINGLE_CHOICE' as const,
+      name: 'Direct Plurality (Single Choice)',
       icon: <Vote size={22} />,
       code: 'CONSENSUS-FPTP-01',
-      description: 'First-Past-The-Post. Voters select exactly one candidate. The candidate with the highest total tally wins.'
+      description: 'First-Past-The-Post. Voters select exactly one candidate. The candidate with the highest total tally wins.',
     },
     {
-      id: 'ranked_choice',
+      id: 'RANKED' as const,
       name: 'Ranked-Choice Voting (IRV)',
       icon: <ListOrdered size={22} />,
       code: 'CONSENSUS-RCV-02',
-      description: 'Instant-runoff rounds. Voters rank candidates in order of preference. Tally algorithm eliminates lowest candidates iteratively.'
+      description: 'Instant-runoff rounds. Voters rank candidates in order of preference. Tally algorithm eliminates lowest candidates iteratively.',
     },
     {
-      id: 'approval',
-      name: 'Approval Balloting',
+      id: 'MULTI_CHOICE' as const,
+      name: 'Approval / Multi-Choice Balloting',
       icon: <CheckSquare2 size={22} />,
       code: 'CONSENSUS-APPR-03',
-      description: 'Multiple selections permitted. Electors vote for any candidate slates they deem acceptable.'
+      description: 'Multiple selections permitted. Electors vote for any candidate slates they deem acceptable.',
     },
-    {
-      id: 'referendum',
-      name: 'Civic Policy Referendum',
-      icon: <FileCheck size={22} />,
-      code: 'CONSENSUS-REF-04',
-      description: 'Binary or multi-option statutory policy measures, constitutional ratifications, and budget bonds.'
-    }
   ];
 
   const handleNext = () => {
+    const currentDraft = readDraft();
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...currentDraft, type: selectedType }));
     navigate('/admin/create-election/step-3');
   };
 
@@ -52,7 +61,6 @@ export const CreateElectionVotingType: React.FC = () => {
       <CivicHeader />
 
       <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Stepper Header */}
         <div className="flex items-center justify-between border-b-2 border-ink pb-3">
           <div className="flex items-center gap-2 font-mono text-xs">
             <span className="bg-ink text-paper px-2.5 py-1 font-bold">
@@ -68,7 +76,6 @@ export const CreateElectionVotingType: React.FC = () => {
           </Link>
         </div>
 
-        {/* Voting Types Grid */}
         <CivicCard
           headerPrefix="// ALGORITHM REGISTRY"
           title="CHOOSE TABULATION ARCHITECTURE"
@@ -84,7 +91,7 @@ export const CreateElectionVotingType: React.FC = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {votingTypes.map((type) => {
                 const isSelected = selectedType === type.id;
                 return (
@@ -128,7 +135,6 @@ export const CreateElectionVotingType: React.FC = () => {
               })}
             </div>
 
-            {/* Actions */}
             <div className="pt-6 border-t-2 border-ink flex flex-col sm:flex-row items-center justify-between gap-4">
               <Link to="/admin/create-election/step-1" className="w-full sm:w-auto">
                 <BrutalistButton variant="secondary" size="md" iconLeft={<ArrowLeft size={16} />} className="w-full sm:w-auto">

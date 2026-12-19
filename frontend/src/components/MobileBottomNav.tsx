@@ -25,15 +25,15 @@ const NAV_CONFIGS: Record<NavRole, NavItem[]> = {
   ],
   admin: [
     { icon: <Home size={18} />, label: 'Console', path: '/admin/dashboard', matchPaths: ['/admin/dashboard', '/admin'] },
-    { icon: <Vote size={18} />, label: 'Elections', path: '/admin/elections', matchPaths: ['/admin/elections', '/admin/create-election', '/admin/edit-election'] },
+    { icon: <Vote size={18} />, label: 'Elections', path: '/admin/elections/new', matchPaths: ['/admin/elections', '/admin/create-election', '/admin/edit-election'] },
     { icon: <Users size={18} />, label: 'Voters', path: '/admin/voters', matchPaths: ['/admin/voters', '/admin/voter-registry'] },
     { icon: <Settings size={18} />, label: 'Settings', path: '/admin/settings', matchPaths: ['/admin/settings', '/admin/org-settings'] },
   ],
   'super-admin': [
-    { icon: <LayoutDashboard size={18} />, label: 'Platform', path: '/super-admin/dashboard', matchPaths: ['/super-admin/dashboard', '/super-admin'] },
-    { icon: <Vote size={18} />, label: 'Orgs', path: '/super-admin/organizations', matchPaths: ['/super-admin/organizations', '/super-admin/create-org'] },
-    { icon: <ShieldCheck size={18} />, label: 'Integrity', path: '/super-admin/security', matchPaths: ['/super-admin/security', '/super-admin/audit-logs'] },
-    { icon: <Settings size={18} />, label: 'System', path: '/super-admin/settings', matchPaths: ['/super-admin/settings'] },
+    { icon: <LayoutDashboard size={18} />, label: 'Platform', path: '/super-admin', matchPaths: ['/super-admin', '/superadmin'] },
+    { icon: <Vote size={18} />, label: 'Orgs', path: '/super-admin/organizations', matchPaths: ['/super-admin/organizations', '/super-admin/orgs'] },
+    { icon: <ShieldCheck size={18} />, label: 'Integrity', path: '/super-admin/abuse', matchPaths: ['/super-admin/abuse', '/super-admin/logs', '/super-admin/integrity'] },
+    { icon: <Settings size={18} />, label: 'System', path: '/super-admin/settings', matchPaths: ['/super-admin/settings', '/super-admin/health'] },
   ],
   observer: [
     { icon: <LayoutDashboard size={18} />, label: 'Audits', path: '/observer', matchPaths: ['/observer'] },

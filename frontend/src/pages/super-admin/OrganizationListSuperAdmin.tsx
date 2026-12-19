@@ -249,7 +249,7 @@ export const OrganizationListSuperAdmin: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-end md:self-center">
-                  <Link to={`/super-admin/orgs/${org.id}/billing`}>
+                  <Link to={`/super-admin/organizations/${org.id}/billing`}>
                     <BrutalistButton variant="secondary" size="sm">
                       <CreditCard className="w-3.5 h-3.5 mr-1" />
                       Billing

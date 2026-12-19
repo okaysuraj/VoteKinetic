@@ -16,15 +16,13 @@ export const VoteReceipt: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [copied, setCopied] = useState(false);
-  const receiptId = location.state?.receiptId || 'VK-2026-8842-XQ7Z-4421-PR90';
-  const electionTitle = location.state?.electionTitle || '2026 Institutional General Assembly';
-
-  const blockHeight = '#14,892,105';
-  const ledgerHash = '0x8a92b4f177c19de34aa890124ec678912345bcda90ef101824aa901c890124';
+  const receiptId: string | undefined = location.state?.receiptId;
+  const electionTitle: string = location.state?.electionTitle || 'Election Ballot Receipt';
   const timestamp = new Date().toUTCString();
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(`${receiptId} | HASH: ${ledgerHash}`);
+    if (!receiptId) return;
+    navigator.clipboard.writeText(receiptId);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -32,6 +30,27 @@ export const VoteReceipt: React.FC = () => {
   const handlePrint = () => {
     window.print();
   };
+
+  if (!receiptId) {
+    return (
+      <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
+        <CivicHeader currentElectionTitle={electionTitle} />
+        <main className="max-w-2xl mx-auto px-4 md:px-8 py-16 w-full flex-grow flex flex-col items-center justify-center gap-6">
+          <div className="w-full bg-paper border-2 border-ink shadow-brutal p-8 text-center space-y-4">
+            <StatusStamp status="pending" label="NO ACTIVE RECEIPT" size="sm" />
+            <h1 className="font-display font-extrabold text-2xl uppercase">Receipt unavailable</h1>
+            <p className="font-sans text-sm text-ink-secondary">
+              Receipts are returned once when your ballot is submitted and are not stored on the server against your identity.
+            </p>
+            <BrutalistButton variant="primary" size="md" onClick={() => navigate('/dashboard')} iconRight={<ArrowRight size={16} />}>
+              RETURN TO DASHBOARD
+            </BrutalistButton>
+          </div>
+        </main>
+        <CivicFooter />
+      </div>
+    );
+  }
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
@@ -93,8 +112,8 @@ export const VoteReceipt: React.FC = () => {
               </div>
 
               <div className="flex flex-col sm:flex-row sm:justify-between border-b border-wire-hairline pb-2 gap-1">
-                <span className="text-ink-muted uppercase">LEDGER MERKLE BLOCK:</span>
-                <span className="font-bold text-ink">{blockHeight}</span>
+                <span className="text-ink-muted uppercase">RECORDING PROTOCOL:</span>
+                <span className="font-bold text-ink">ANONYMOUS SHA-256 COMMITMENT</span>
               </div>
             </div>
 
@@ -117,17 +136,17 @@ export const VoteReceipt: React.FC = () => {
               </div>
             </div>
 
-            {/* Ledger Hash & QR Code Verification Section */}
+            {/* Commitment Hash Info */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center pt-2">
               <div className="sm:col-span-8 space-y-2">
                 <span className="font-mono text-[10px] uppercase tracking-widest text-ink-muted block">
-                  SHA-256 COMMITMENT HASH:
+                  SHA-256 BALLOT DIGEST:
                 </span>
                 <div className="p-2.5 bg-canvas border border-wire-subtle font-mono text-[11px] text-ink break-all leading-tight">
-                  {ledgerHash}
+                  {receiptId}
                 </div>
                 <p className="font-sans text-[11px] text-ink-muted leading-relaxed">
-                  Keep this voucher. Anyone holding this receipt can independently verify inclusion in the final election tally via the public observer audit interface without disclosing candidate choice.
+                  Keep this voucher for your records. This SHA-256 digest is computed from your encrypted ballot ciphertext and is not linked to your account identity.
                 </p>
               </div>
 

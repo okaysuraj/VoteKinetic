@@ -12,6 +12,8 @@ export class ApiError extends Error {
   }
 }
 
+const REQUEST_TIMEOUT_MS = 20_000;
+
 export async function request<T = any>(
   endpoint: string,
   user: User | null,
@@ -23,7 +25,23 @@ export async function request<T = any>(
     headers.set('Authorization', `Bearer ${await user.getIdToken()}`);
   }
 
-  const response = await fetch(`${API_URL}${endpoint}`, { ...options, headers });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      headers,
+      signal: options.signal ?? controller.signal,
+    });
+  } catch (error: any) {
+    if (error?.name === 'AbortError') {
+      throw new ApiError(408, 'The request timed out. Check your connection and try again.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
   if (response.ok && response.status === 204) return undefined as T;
 
   let data: T & { error?: string; message?: string };

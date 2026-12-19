@@ -7,123 +7,203 @@ import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
+import { ArrowLeft, Download, BarChart2, ShieldCheck, AlertCircle } from 'lucide-react';
 
-import { ArrowLeft, Download, BarChart2, ShieldCheck } from 'lucide-react';
+function csvCell(value: unknown): string {
+  const s = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 export const DetailedResultsBreakdown: React.FC = () => {
   const navigate = useNavigate();
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
 
-  const [data, setData] = useState<any>(null);
+  const [exportBundle, setExportBundle] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (user && id) {
-      tallyApi.exportResults(user, id)
-        .then(res => setData(res.export))
-        .catch(err => console.error('Failed to load detailed results', err))
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
+    let active = true;
+    const load = async () => {
+      if (!user || !id) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError('');
+      try {
+        const res = await tallyApi.exportResults(user, id);
+        if (active) setExportBundle(res.export);
+      } catch (err: any) {
+        if (active) setError(err?.message || 'Detailed tally is available only after the election closes.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
   }, [user, id]);
 
-  const regionalData = [
-    { precinct: 'Precinct 01 - Metro North', vance: '62.4%', thorne: '37.6%', total: '14,200', winner: 'Dr. Helena Vance' },
-    { precinct: 'Precinct 02 - East Sector', vance: '48.1%', thorne: '51.9%', total: '12,950', winner: 'Marcus Thorne' },
-    { precinct: 'Precinct 03 - South Bay Harbour', vance: '59.8%', thorne: '40.2%', total: '16,800', winner: 'Dr. Helena Vance' },
-    { precinct: 'Precinct 04 - Highland West', vance: '54.2%', thorne: '45.8%', total: '11,400', winner: 'Dr. Helena Vance' }
-  ];
+  const candidates = exportBundle?.data?.candidates || [];
+  const rankedRounds = exportBundle?.data?.rankedRounds || [];
+
+  const handleExportCsv = () => {
+    if (!exportBundle) return;
+    const rows = [
+      ['Election ID', 'Title', 'Candidate ID', 'Candidate Name', 'Votes', 'Percentage'],
+      ...candidates.map((c: any) => [
+        exportBundle.electionId,
+        exportBundle.title,
+        c.id,
+        c.name,
+        c.votes,
+        c.percentage,
+      ]),
+    ];
+    const csv = rows.map((row) => row.map(csvCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `detailed-results-${(id || 'election').slice(0, 8)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
       <CivicHeader />
 
       <main className="max-w-5xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Navigation Bar */}
         <div className="flex items-center justify-between border-b-2 border-ink pb-3">
           <Link
-            to={`/admin/elections/${id || '1'}/results`}
+            to={id ? `/admin/elections/${id}/results` : '/admin/dashboard'}
             className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
           >
             <ArrowLeft size={14} />
             <span>Return to Election Results Overview</span>
           </Link>
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <span className="text-ink-muted">TABULATION:</span>
-            <span className="bg-ink text-paper px-2 py-0.5 font-bold">PRECINCT AUDIT MATRIX</span>
-          </div>
+          <span className="bg-ink text-paper px-2 py-0.5 font-mono text-xs font-bold">
+            OFFICIAL BREAKDOWN
+          </span>
         </div>
 
-        {/* Results Card */}
         <CivicCard
           headerPrefix="// TABULATION BREAKDOWN"
-          title="PRECINCT LEVEL TABULATION MATRIX"
+          title={exportBundle?.title || 'DETAILED TABULATION MATRIX'}
           shadow="lg"
         >
           <div className="space-y-6">
             <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
                 <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
-                  Regional Tabulation Dossier
+                  Certified Tally Breakdown
                 </h2>
                 <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
-                  Cryptographically audited vote distribution across all certified municipal voting wards.
+                  Exact candidate tallies and runoff rounds generated by the backend tally service.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => alert('Exporting regional_tabulation_audit.csv')}
-                className="font-mono text-xs font-bold border-2 border-ink bg-canvas px-3 py-1.5 hover:bg-ink hover:text-paper transition-colors flex items-center gap-1.5"
+                disabled={!exportBundle}
+                onClick={handleExportCsv}
+                className="font-mono text-xs font-bold border-2 border-ink bg-canvas px-3 py-1.5 hover:bg-ink hover:text-paper disabled:opacity-40 transition-colors flex items-center gap-1.5"
               >
                 <Download size={13} />
                 <span>EXPORT CSV</span>
               </button>
             </div>
 
-            {/* Regional Table */}
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse font-mono text-xs">
-                <thead>
-                  <tr className="border-b-2 border-ink bg-canvas text-left">
-                    <th className="p-3 font-bold uppercase">Precinct Sector</th>
-                    <th className="p-3 font-bold uppercase text-right">Dr. Helena Vance</th>
-                    <th className="p-3 font-bold uppercase text-right">Marcus Thorne</th>
-                    <th className="p-3 font-bold uppercase text-right">Total Votes</th>
-                    <th className="p-3 font-bold uppercase text-center">Plurality Leader</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y border-b-2 border-ink">
-                  {regionalData.map((reg, idx) => (
-                    <tr key={idx} className="hover:bg-bone transition-colors">
-                      <td className="p-3 font-bold text-ink">{reg.precinct}</td>
-                      <td className="p-3 text-right font-bold text-ink">{reg.vance}</td>
-                      <td className="p-3 text-right font-bold text-ink">{reg.thorne}</td>
-                      <td className="p-3 text-right text-ink font-bold">{reg.total}</td>
-                      <td className="p-3 text-center">
-                        <span className="inline-block bg-ink text-paper font-mono text-[10px] font-bold px-2 py-0.5 uppercase">
-                          {reg.winner}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {error && (
+              <div className="bg-red-50 border-2 border-red-600 p-3 flex items-start gap-2 text-xs text-red-900">
+                <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+                <span className="font-mono font-bold">{error}</span>
+              </div>
+            )}
 
-            {/* Verification Guarantee */}
+            {loading ? (
+              <div className="py-10 text-center font-mono text-xs text-ink-muted">Loading detailed tally...</div>
+            ) : exportBundle ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono">
+                  <div className="border-2 border-ink p-4 bg-canvas">
+                    <span className="text-[11px] text-ink-muted block">TOTAL VOTES</span>
+                    <span className="text-2xl font-black text-ink">{exportBundle.data?.totalVotes ?? 0}</span>
+                  </div>
+                  <div className="border-2 border-ink p-4 bg-canvas">
+                    <span className="text-[11px] text-ink-muted block">VALID VOTES</span>
+                    <span className="text-2xl font-black text-ink">{exportBundle.data?.validVotes ?? 0}</span>
+                  </div>
+                  <div className="border-2 border-ink p-4 bg-canvas">
+                    <span className="text-[11px] text-ink-muted block">INVALID VOTES</span>
+                    <span className="text-2xl font-black text-ink">{exportBundle.data?.invalidVotes ?? 0}</span>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse font-mono text-xs">
+                    <thead>
+                      <tr className="border-b-2 border-ink bg-canvas text-left">
+                        <th className="p-3 font-bold uppercase">Candidate</th>
+                        <th className="p-3 font-bold uppercase text-right">Votes</th>
+                        <th className="p-3 font-bold uppercase text-right">Share (%)</th>
+                        <th className="p-3 font-bold uppercase text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y border-b-2 border-ink">
+                      {candidates.map((c: any) => (
+                        <tr key={c.id} className="hover:bg-bone transition-colors">
+                          <td className="p-3 font-bold text-ink">{c.name}</td>
+                          <td className="p-3 text-right font-bold text-ink">{Number(c.votes || 0).toLocaleString()}</td>
+                          <td className="p-3 text-right text-ink">{Number(c.percentage || 0).toFixed(1)}%</td>
+                          <td className="p-3 text-center">
+                            {exportBundle.data?.winnerId === c.id ? (
+                              <span className="inline-block bg-ink text-paper font-mono text-[10px] font-bold px-2 py-0.5 uppercase">
+                                WINNER
+                              </span>
+                            ) : (
+                              <span className="text-ink-muted">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {Array.isArray(rankedRounds) && rankedRounds.length > 0 && (
+                  <div className="border-2 border-ink p-4 bg-paper space-y-2">
+                    <span className="font-mono text-xs font-bold uppercase text-ink block">
+                      Ranked-Choice Runoff Rounds
+                    </span>
+                    <pre className="bg-canvas border border-ink p-3 font-mono text-[11px] overflow-x-auto">
+                      {JSON.stringify(rankedRounds, null, 2)}
+                    </pre>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="py-10 text-center border-2 border-dashed border-ink bg-canvas font-mono text-xs text-ink-muted">
+                No detailed tally available.
+              </div>
+            )}
+
             <div className="bg-canvas border-2 border-ink p-4 flex items-start gap-3 text-xs">
               <ShieldCheck size={18} className="text-ink flex-shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <span className="font-mono font-bold uppercase text-ink">E2E-V Cryptographic Tabulation Ratification</span>
+                <span className="font-mono font-bold uppercase text-ink">Official Backend Computation</span>
                 <p className="font-sans text-ink-secondary">
-                  Every ballot included in these precinct totals contains a mathematical zero-knowledge proof verified by independent consensus validator nodes.
+                  Data generated at {exportBundle?.generatedAt ? new Date(exportBundle.generatedAt).toLocaleString() : 'tally request time'}.
                 </p>
               </div>
             </div>
 
-            {/* Actions */}
             <div className="flex justify-between items-center pt-4 border-t-2 border-ink">
               <BrutalistButton
                 type="button"
@@ -133,11 +213,13 @@ export const DetailedResultsBreakdown: React.FC = () => {
               >
                 RETURN
               </BrutalistButton>
-              <Link to={`/admin/elections/${id || '1'}/charts`}>
-                <BrutalistButton variant="primary" icon={<BarChart2 size={14} />}>
-                  VIEW VISUAL CHARTS
-                </BrutalistButton>
-              </Link>
+              {id && (
+                <Link to={`/admin/elections/${id}/charts`}>
+                  <BrutalistButton variant="primary" icon={<BarChart2 size={14} />}>
+                    VIEW VISUAL CHARTS
+                  </BrutalistButton>
+                </Link>
+              )}
             </div>
           </div>
         </CivicCard>

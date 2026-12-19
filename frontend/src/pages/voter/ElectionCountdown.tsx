@@ -1,144 +1,147 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
-import { electionApi } from '../../api/elections';
+import { useElection } from '../../hooks/useElections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Bell, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AlertTriangle } from 'lucide-react';
+
+function computeRemaining(targetIso?: string) {
+  if (!targetIso) {
+    return { days: '--', hours: '--', minutes: '--', seconds: '--', reached: false };
+  }
+  const diff = new Date(targetIso).getTime() - Date.now();
+  if (Number.isNaN(diff)) {
+    return { days: '--', hours: '--', minutes: '--', seconds: '--', reached: false };
+  }
+  if (diff <= 0) {
+    return { days: '00', hours: '00', minutes: '00', seconds: '00', reached: true };
+  }
+  const totalSeconds = Math.floor(diff / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return {
+    days: String(days).padStart(2, '0'),
+    hours: String(hours).padStart(2, '0'),
+    minutes: String(minutes).padStart(2, '0'),
+    seconds: String(seconds).padStart(2, '0'),
+    reached: false,
+  };
+}
 
 export const ElectionCountdown: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
-  const [election, setElection] = useState<any>(null);
-  const [timeLeft, setTimeLeft] = useState({ days: '04', hours: '12', minutes: '48', seconds: '19' });
-  const [reminderSet, setReminderSet] = useState(false);
+  const { election, loading, error } = useElection(id || '');
+  const [timeLeft, setTimeLeft] = useState(() => computeRemaining(election?.startDate));
 
   useEffect(() => {
-    if (user && id) {
-      electionApi.getById(user, id)
-        .then(res => setElection(res.election))
-        .catch(err => console.error(err));
-    }
-
+    setTimeLeft(computeRemaining(election?.startDate));
+    if (!election?.startDate) return;
     const interval = setInterval(() => {
-      const now = new Date();
-      const secs = (59 - now.getSeconds()).toString().padStart(2, '0');
-      setTimeLeft(prev => ({ ...prev, seconds: secs }));
+      setTimeLeft(computeRemaining(election.startDate));
     }, 1000);
-
     return () => clearInterval(interval);
-  }, [user, id]);
+  }, [election?.startDate]);
 
-  const handleSetReminder = () => {
-    setReminderSet(true);
-    setTimeout(() => setReminderSet(false), 3000);
+  const formatDate = (value?: string) => {
+    if (!value) return 'TBD';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return value;
+    return d.toLocaleString('en-GB', { timeZone: 'UTC', hour12: false }) + ' UTC';
   };
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
-      <CivicHeader />
+      <CivicHeader currentElectionTitle={election?.title} />
 
       <main className="flex-grow max-w-3xl w-full mx-auto px-4 md:px-8 py-10 md:py-16 flex flex-col items-center justify-center gap-6">
-        {/* Header Title Banner */}
         <div className="text-center space-y-2 max-w-xl">
           <div className="flex items-center justify-center gap-2">
-            <StatusStamp status="pending" label="BALLOT WINDOW SCHEDULED" size="sm" />
-            <span className="font-mono text-[11px] text-ink-muted uppercase">PRECINCT NODE #04</span>
+            <StatusStamp
+              status={timeLeft.reached ? 'active' : 'pending'}
+              label={timeLeft.reached ? 'WINDOW OPENED' : election?.status || 'SCHEDULED'}
+              size="sm"
+            />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">COUNTDOWN</span>
           </div>
           <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
-            {election?.title || '2026 Sovereign Council Ballot'}
+            {loading ? 'LOADING...' : election?.title || 'ELECTION SCHEDULE'}
           </h1>
           <p className="font-sans text-sm text-ink-secondary leading-relaxed">
-            Consensus validator nodes are currently in pre-election quorum synchronization. Digital voting booths unlock at the scheduled timestamp.
+            {error
+              ? error
+              : timeLeft.reached
+              ? 'The scheduled start timestamp has arrived.'
+              : 'Live countdown until the scheduled election opening time.'}
           </p>
         </div>
 
-        {/* Brutalist Clock Grid */}
-        <div className="grid grid-cols-4 gap-3 md:gap-4 w-full max-w-2xl">
-          <div className="p-4 md:p-6 bg-paper border-2 border-ink shadow-brutal flex flex-col items-center justify-center text-center">
-            <span className="font-mono font-extrabold text-3xl md:text-5xl text-ink leading-none">
-              {timeLeft.days}
-            </span>
-            <span className="font-mono text-[10px] md:text-xs font-bold text-ink-muted uppercase mt-2">
-              DAYS
-            </span>
-          </div>
-          <div className="p-4 md:p-6 bg-paper border-2 border-ink shadow-brutal flex flex-col items-center justify-center text-center">
-            <span className="font-mono font-extrabold text-3xl md:text-5xl text-ink leading-none">
-              {timeLeft.hours}
-            </span>
-            <span className="font-mono text-[10px] md:text-xs font-bold text-ink-muted uppercase mt-2">
-              HOURS
-            </span>
-          </div>
-          <div className="p-4 md:p-6 bg-paper border-2 border-ink shadow-brutal flex flex-col items-center justify-center text-center">
-            <span className="font-mono font-extrabold text-3xl md:text-5xl text-ink leading-none">
-              {timeLeft.minutes}
-            </span>
-            <span className="font-mono text-[10px] md:text-xs font-bold text-ink-muted uppercase mt-2">
-              MINS
-            </span>
-          </div>
-          <div className="p-4 md:p-6 bg-paper border-2 border-ink shadow-brutal flex flex-col items-center justify-center text-center">
-            <span className="font-mono font-extrabold text-3xl md:text-5xl text-civic-blue leading-none">
-              {timeLeft.seconds}
-            </span>
-            <span className="font-mono text-[10px] md:text-xs font-bold text-ink-muted uppercase mt-2">
-              SECS
-            </span>
-          </div>
-        </div>
-
-        {reminderSet && (
-          <div className="p-3 bg-emerald-100 border-2 border-emerald-800 text-emerald-900 font-mono text-xs max-w-2xl w-full text-center">
-            ENCRYPTED DISPATCH NOTIFICATION ARMED FOR DISPATCH AT T-15 MINUTES.
+        {error && (
+          <div className="p-4 bg-red-50 border-2 border-civic-red font-mono text-xs text-civic-red font-bold max-w-2xl w-full flex items-center gap-2">
+            <AlertTriangle size={16} />
+            <span>{error}</span>
           </div>
         )}
 
-        {/* Schedule Attestation Card */}
-        <CivicCard
-          headerPrefix="// DOCKET TIMELINE"
-          title="BALLOT WINDOW SPECIFICATIONS"
-          shadow="lg"
-          className="w-full max-w-2xl"
-        >
+        <div className="grid grid-cols-4 gap-3 md:gap-4 w-full max-w-2xl">
+          {[
+            { label: 'DAYS', value: timeLeft.days, accent: false },
+            { label: 'HOURS', value: timeLeft.hours, accent: false },
+            { label: 'MINS', value: timeLeft.minutes, accent: false },
+            { label: 'SECS', value: timeLeft.seconds, accent: true },
+          ].map(item => (
+            <div key={item.label} className="p-4 md:p-6 bg-paper border-2 border-ink shadow-brutal flex flex-col items-center justify-center text-center">
+              <span className={`font-mono font-extrabold text-3xl md:text-5xl leading-none ${item.accent ? 'text-civic-blue' : 'text-ink'}`}>
+                {item.value}
+              </span>
+              <span className="font-mono text-[10px] md:text-xs font-bold text-ink-muted uppercase mt-2">
+                {item.label}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <CivicCard headerPrefix="// SCHEDULE" title="BALLOT WINDOW" shadow="lg" className="w-full max-w-2xl">
           <div className="space-y-4">
             <div className="p-4 bg-canvas border-2 border-ink font-mono text-xs space-y-2">
-              <div className="flex justify-between border-b border-wire-subtle pb-2">
+              <div className="flex justify-between gap-2 border-b border-wire-subtle pb-2">
                 <span className="text-ink-muted">OPENING TIMESTAMP:</span>
-                <span className="font-bold text-ink">OCTOBER 14, 2026 // 08:00:00 UTC</span>
+                <span className="font-bold text-ink text-right">{formatDate(election?.startDate)}</span>
               </div>
-              <div className="flex justify-between border-b border-wire-subtle pb-2">
+              <div className="flex justify-between gap-2 border-b border-wire-subtle pb-2">
                 <span className="text-ink-muted">CLOSING TIMESTAMP:</span>
-                <span className="font-bold text-ink">OCTOBER 16, 2026 // 20:00:00 UTC</span>
+                <span className="font-bold text-ink text-right">{formatDate(election?.endDate)}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-ink-muted">PRECINCT CLEARANCE:</span>
-                <span className="font-bold text-emerald-700">ACCREDITED VOTER [TIER 3]</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">ELECTION STATUS:</span>
+                <span className="font-bold text-ink">{election?.status || '—'}</span>
               </div>
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
-              <BrutalistButton
-                variant="primary"
-                size="md"
-                fullWidth
-                onClick={handleSetReminder}
-                icon={<Bell size={16} />}
-              >
-                ARM BALLOT REMINDER
-              </BrutalistButton>
+              {election?.status === 'ACTIVE' && (
+                <BrutalistButton
+                  variant="civic"
+                  size="md"
+                  fullWidth
+                  onClick={() => navigate(`/voter/elections/${election.id}`)}
+                  iconRight={<ArrowRight size={16} />}
+                >
+                  OPEN ELECTION
+                </BrutalistButton>
+              )}
               <BrutalistButton
                 variant="outline"
                 size="md"
                 fullWidth
                 onClick={() => navigate('/voter/elections')}
-                icon={<ArrowLeft size={16} />}
+                iconLeft={<ArrowLeft size={16} />}
               >
                 RETURN TO ALL BALLOTS
               </BrutalistButton>

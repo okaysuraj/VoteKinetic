@@ -44,7 +44,7 @@ export const OrganizationOverview: React.FC = () => {
         {/* Navigation Bar */}
         <div className="flex items-center justify-between border-b-2 border-ink pb-3">
           <Link
-            to="/admin/organizations"
+            to="/admin/organization-selection"
             className="font-mono text-xs font-bold text-ink hover:text-ink-secondary flex items-center gap-1.5 uppercase transition-colors"
           >
             <ArrowLeft size={14} />

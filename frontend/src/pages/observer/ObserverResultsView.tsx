@@ -1,49 +1,103 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi, tallyApi, type ElectionSummary } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Download, ArrowLeft, Hash, Layers } from 'lucide-react';
+import { Download, ArrowLeft, Hash, Layers, AlertCircle, Lock } from 'lucide-react';
 
 export const ObserverResultsView: React.FC = () => {
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const electionIdParam = searchParams.get('electionId') || '';
 
-  const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [elections, setElections] = useState<ElectionSummary[]>([]);
+  const [selectedId, setSelectedId] = useState(electionIdParam);
+  const [results, setResults] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notClosed, setNotClosed] = useState(false);
 
-  const election = {
-    id: 'VK-2024-GBL-001',
-    title: 'National Presidential Election 2024',
-    jurisdiction: 'Federal Electoral Commission',
-    certifiedAt: '2024-11-20 22:04:19 UTC',
-    merkleRoot: '0x8f2a9914c1e028b8d4f09281a8b417c80214ef',
-    totalBallots: '1,402,891',
-    validBallots: '1,402,891',
-    invalidBallots: '0'
-  };
+  useEffect(() => {
+    let active = true;
+    const loadElections = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+      try {
+        const [activeRes, myRes] = await Promise.all([
+          electionApi.listActive(user).catch(() => ({ elections: [] })),
+          electionApi.listMyElections(user).catch(() => ({ elections: [] })),
+        ]);
+        if (!active) return;
+        const map = new Map<string, ElectionSummary>();
+        for (const el of [...(activeRes.elections || []), ...(myRes.elections || [])]) {
+          if (el?.id) map.set(el.id, el);
+        }
+        const list = Array.from(map.values());
+        setElections(list);
+        if (!selectedId && list.length > 0) {
+          const closedFirst = list.find((e) => e.status === 'CLOSED' || e.status === 'ARCHIVED') || list[0];
+          setSelectedId(closedFirst.id);
+        } else if (list.length === 0 && !selectedId) {
+          setLoading(false);
+        }
+      } catch (err: any) {
+        if (active) {
+          setError(err?.message || 'Failed to load elections.');
+          setLoading(false);
+        }
+      }
+    };
+    loadElections();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
-  const candidates = [
-    {
-      name: 'Dr. Helena Vance',
-      party: 'Infrastructure & Digital Rights Coalition',
-      pct: '54.2%',
-      votes: '760,200',
-      winner: true,
-      proofHash: '0x7a81...b2f1'
-    },
-    {
-      name: 'Marcus Thorne',
-      party: 'Liberty Front Alliance',
-      pct: '45.8%',
-      votes: '642,691',
-      winner: false,
-      proofHash: '0x3c99...e4d0'
-    }
-  ];
+  useEffect(() => {
+    let active = true;
+    const loadResults = async () => {
+      if (!user || !selectedId) return;
+      setLoading(true);
+      setError('');
+      setNotClosed(false);
+      setResults(null);
+      try {
+        const res = await tallyApi.getPublicResults(user, selectedId);
+        if (active) setResults(res);
+      } catch (err: any) {
+        if (!active) return;
+        const msg = err?.message || '';
+        if (msg.toLowerCase().includes('close') || err?.status === 403) {
+          setNotClosed(true);
+        } else {
+          setError(msg || 'Failed to load published results.');
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadResults();
+    return () => {
+      active = false;
+    };
+  }, [user, selectedId]);
 
-  const handleExportAuditManifest = () => {
-    setDownloadSuccess(true);
-    setTimeout(() => setDownloadSuccess(false), 3000);
+  const handleDownloadJson = () => {
+    if (!results) return;
+    const blob = new Blob([JSON.stringify(results, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `observer-results-${results.electionId.slice(0, 8)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -51,32 +105,34 @@ export const ObserverResultsView: React.FC = () => {
       <CivicHeader />
 
       <main className="max-w-5xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Navigation Breadcrumb */}
         <div className="flex items-center gap-2 font-mono text-xs text-ink-muted">
           <Link to="/observer/elections" className="hover:text-ink hover:underline">
             OBSERVER ROSTER
           </Link>
           <span>/</span>
           <span className="font-bold text-ink uppercase">
-            CERTIFIED RESULTS AUDIT
+            PUBLISHED RESULTS AUDIT
           </span>
         </div>
 
-        {/* Masthead Banner */}
-        <section className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8">
+        <section className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8 space-y-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <StatusStamp status="verified" label="MATHEMATICALLY CERTIFIED TALLY" size="sm" />
+                <StatusStamp
+                  status={results ? 'verified' : notClosed ? 'draft' : 'pending'}
+                  label={results ? results.status : notClosed ? 'OPEN / UNSEALED' : 'RESULTS'}
+                  size="sm"
+                />
                 <span className="font-mono text-xs text-ink-muted uppercase">
-                  // FINAL QUORUM TABULATION
+                  // PUBLIC RESULT VERIFICATION
                 </span>
               </div>
               <h1 className="font-display font-extrabold text-2xl md:text-3xl uppercase tracking-tight text-ink">
-                CERTIFIED AUDIT RESULTS
+                {results?.title || 'OBSERVER RESULTS VIEW'}
               </h1>
               <p className="font-sans text-xs md:text-sm text-ink-secondary max-w-2xl leading-relaxed">
-                Independent witness reconciliation of decrypted zero-knowledge ballots. All tally proofs have been validated against the consensus ledger state.
+                Verified published tally returned directly from the server once an election closes.
               </p>
             </div>
 
@@ -84,153 +140,135 @@ export const ObserverResultsView: React.FC = () => {
               <BrutalistButton
                 variant="primary"
                 size="md"
-                onClick={handleExportAuditManifest}
+                disabled={!results}
+                onClick={handleDownloadJson}
               >
                 <Download className="w-4 h-4 mr-1.5" />
-                {downloadSuccess ? 'EXPORTING DOSSIER...' : 'Export Audit Dossier'}
+                Export JSON
               </BrutalistButton>
               <Link to="/observer/tally-audit">
                 <BrutalistButton variant="secondary" size="md">
                   <Hash className="w-4 h-4 mr-1.5" />
-                  Inspect Block Hashes
+                  Tally Audit Logs
                 </BrutalistButton>
               </Link>
             </div>
           </div>
 
-          {/* Cryptographic Ledger Receipt Strip */}
-          <div className="mt-6 pt-4 border-t-2 border-ink grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
-            <div>
-              <span className="text-[10px] text-ink-muted uppercase block">Election Identifier</span>
-              <span className="font-bold text-ink">{election.id}</span>
+          {elections.length > 0 && (
+            <div className="pt-4 border-t border-wire-hairline">
+              <label className="font-mono text-[11px] font-bold uppercase text-ink block mb-1">
+                Select Election
+              </label>
+              <select
+                value={selectedId}
+                onChange={(e) => {
+                  setSelectedId(e.target.value);
+                  setSearchParams({ electionId: e.target.value });
+                }}
+                className="w-full sm:max-w-md bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none"
+              >
+                {elections.map((el) => (
+                  <option key={el.id} value={el.id}>
+                    {el.title} ({el.status})
+                  </option>
+                ))}
+              </select>
             </div>
-            <div>
-              <span className="text-[10px] text-ink-muted uppercase block">Certified Timestamp</span>
-              <span className="font-bold text-ink">{election.certifiedAt}</span>
-            </div>
-            <div>
-              <span className="text-[10px] text-ink-muted uppercase block">Merkle Tree Root Digest</span>
-              <span className="font-bold text-civic-blue truncate block" title={election.merkleRoot}>
-                {election.merkleRoot}
-              </span>
-            </div>
-          </div>
+          )}
         </section>
 
-        {/* Certified Candidate Slates */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display font-extrabold text-base md:text-lg uppercase text-ink flex items-center gap-2">
-              <Layers className="w-4 h-4" />
-              Tabulated Candidate Slates
-            </h2>
-            <span className="font-mono text-xs text-ink-muted">
-              TOTAL ACCREDITED VOTES: {election.totalBallots}
-            </span>
+        {error && (
+          <div className="bg-red-50 border-2 border-red-600 p-3 flex items-start gap-2 text-xs text-red-900">
+            <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+            <span className="font-mono font-bold">{error}</span>
           </div>
+        )}
 
-          {candidates.map((c, idx) => (
-            <div
-              key={idx}
-              className={`bg-paper border-2 p-6 transition-all ${
-                c.winner ? 'border-ink shadow-brutal ring-2 ring-emerald-600/30' : 'border-ink shadow-sm'
-              }`}
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-xs font-bold text-ink-muted bg-canvas border border-ink/40 px-2 py-0.5">
-                      CANDIDATE #{idx + 1}
-                    </span>
-                    {c.winner && (
-                      <span className="px-2.5 py-0.5 font-mono text-[10px] font-extrabold bg-emerald-700 text-white uppercase tracking-wider">
-                        CERTIFIED WINNER
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="font-display font-extrabold text-xl text-ink">
-                    {c.name}
-                  </h3>
-                  <p className="font-sans text-xs text-ink-secondary">
-                    {c.party}
-                  </p>
-                </div>
+        {loading ? (
+          <div className="bg-paper border-2 border-ink p-12 text-center font-mono text-xs text-ink-muted">
+            Loading published results...
+          </div>
+        ) : notClosed ? (
+          <div className="bg-paper border-2 border-ink p-8 flex items-start gap-3">
+            <Lock size={20} className="text-ink shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h2 className="font-display font-bold text-base uppercase text-ink">
+                Results Published Only After Election Closes
+              </h2>
+              <p className="font-sans text-xs text-ink-secondary">
+                Select a CLOSED or ARCHIVED election to inspect the official public tally.
+              </p>
+            </div>
+          </div>
+        ) : results ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display font-extrabold text-base md:text-lg uppercase text-ink flex items-center gap-2">
+                <Layers className="w-4 h-4" />
+                Official Candidate Tally
+              </h2>
+              <span className="font-mono text-xs text-ink-muted">
+                VALID: {results.validVotes} / TOTAL: {results.totalVotes}
+              </span>
+            </div>
 
-                <div className="text-left sm:text-right font-mono">
-                  <span className="text-2xl md:text-3xl font-display font-black text-ink block">
-                    {c.pct}
-                  </span>
-                  <span className="text-xs text-ink-secondary font-bold">
-                    {c.votes} VERIFIED VOTES
-                  </span>
-                  <span className="text-[10px] text-ink-muted block mt-0.5">
-                    Proof: {c.proofHash}
-                  </span>
-                </div>
-              </div>
-
-              {/* High-Contrast Vote Share Meter */}
-              <div className="mt-4 w-full bg-canvas border border-ink h-3 overflow-hidden">
+            {(results.candidates || []).map((c: any, idx: number) => {
+              const isWinner = results.winnerId ? results.winnerId === c.id : idx === 0 && c.votes > 0;
+              return (
                 <div
-                  className={`h-full transition-all duration-500 ${c.winner ? 'bg-ink' : 'bg-ink/50'}`}
-                  style={{ width: c.pct }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
+                  key={c.id}
+                  className={`bg-paper border-2 p-6 transition-all ${
+                    isWinner ? 'border-ink shadow-brutal' : 'border-ink shadow-sm'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-xs font-bold text-ink-muted bg-canvas border border-ink/40 px-2 py-0.5">
+                          CANDIDATE #{idx + 1}
+                        </span>
+                        {isWinner && (
+                          <span className="px-2.5 py-0.5 font-mono text-[10px] font-extrabold bg-emerald-700 text-white uppercase tracking-wider">
+                            WINNER
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="font-display font-extrabold text-xl text-ink">{c.name}</h3>
+                      {c.bio && <p className="font-sans text-xs text-ink-secondary">{c.bio}</p>}
+                    </div>
 
-        {/* Cryptographic Proof Verification Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <CivicCard
-            headerPrefix="// MATHEMATICAL INTEGRITY"
-            title="ZK-SNARK BATCH PROOFS"
-            shadow="default"
-          >
-            <div className="text-2xl font-display font-extrabold text-ink my-1">
-              100.0%
-            </div>
-            <p className="font-mono text-xs text-emerald-800 font-bold mt-auto">
-              [ALL PROOFS VERIFIED]
-            </p>
-          </CivicCard>
+                    <div className="text-left sm:text-right font-mono">
+                      <span className="text-2xl md:text-3xl font-display font-black text-ink block">
+                        {Number(c.percentage || 0).toFixed(1)}%
+                      </span>
+                      <span className="text-xs text-ink-secondary font-bold">
+                        {Number(c.votes || 0).toLocaleString()} VOTES
+                      </span>
+                    </div>
+                  </div>
 
-          <CivicCard
-            headerPrefix="// DOUBLE-VOTE PREVENTION"
-            title="NULLIFIER COLLISION AUDIT"
-            shadow="default"
-          >
-            <div className="text-2xl font-display font-extrabold text-ink my-1">
-              0 REJECTED
-            </div>
-            <p className="font-mono text-xs text-civic-blue font-bold mt-auto">
-              [ZERO DUPLICATIONS]
-            </p>
-          </CivicCard>
+                  <div className="mt-4 w-full bg-canvas border border-ink h-3 overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-500 ${isWinner ? 'bg-ink' : 'bg-ink/50'}`}
+                      style={{ width: `${Math.min(100, Math.max(0, Number(c.percentage || 0)))}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="bg-paper border-2 border-ink p-12 text-center font-mono text-xs text-ink-muted">
+            Select an election to view results.
+          </div>
+        )}
 
-          <CivicCard
-            headerPrefix="// SHAMIR THRESHOLD"
-            title="TRUSTEE RECONSTRUCTION"
-            shadow="default"
-          >
-            <div className="text-2xl font-display font-extrabold text-ink my-1">
-              3 of 5 KEYS
-            </div>
-            <p className="font-mono text-xs text-emerald-800 font-bold mt-auto">
-              [QUORUM SATISFIED]
-            </p>
-          </CivicCard>
-        </div>
-
-        {/* Back Link */}
         <div className="flex justify-between items-center pt-2">
           <Link to="/observer/elections" className="inline-flex items-center gap-1.5 font-mono text-xs text-ink hover:underline font-bold">
             <ArrowLeft className="w-4 h-4" />
             RETURN TO OBSERVER DIRECTORY
           </Link>
-          <span className="font-mono text-[10px] text-ink-muted uppercase">
-            // RECORD REGISTERED UNDER RFC-4180 AUDIT
-          </span>
         </div>
       </main>
 

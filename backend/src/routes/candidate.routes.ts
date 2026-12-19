@@ -5,7 +5,7 @@ import { requireRole } from '../middleware/rbac.middleware';
 import { prisma } from '../db/prisma';
 
 const router = Router();
-const requireAdmin = requireRole(['SUPER_ADMIN', 'ORG_ADMIN']);
+const requireAdmin = requireRole(['SUPER_ADMIN', 'ORG_ADMIN', 'ELECTION_ADMIN']);
 
 // POST /api/elections/:id/candidates (Admin only)
 // Adds a candidate to an election ballot.

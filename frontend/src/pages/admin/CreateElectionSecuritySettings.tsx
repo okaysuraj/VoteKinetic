@@ -8,39 +8,61 @@ import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
 import { ArrowRight, ArrowLeft, Cpu, KeyRound, Lock, EyeOff, X } from 'lucide-react';
 
+const DRAFT_KEY = 'vk_election_draft';
+
+function readDraft(): Record<string, any> {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
 export const CreateElectionSecuritySettings: React.FC = () => {
   const navigate = useNavigate();
-  const [cipherSuite, setCipherSuite] = useState('kyber');
-  const [zkpEnabled, setZkpEnabled] = useState(true);
-  const [thresholdSharing, setThresholdSharing] = useState(true);
-  const [ephemeralBlinding, setEphemeralBlinding] = useState(true);
+  const initialDraft = readDraft();
+  const [cipherSuite, setCipherSuite] = useState(initialDraft.cipherSuite || 'rsa');
+  const [zkpEnabled, setZkpEnabled] = useState(initialDraft.zkpEnabled ?? true);
+  const [thresholdSharing, setThresholdSharing] = useState(initialDraft.thresholdSharing ?? true);
+  const [ephemeralBlinding, setEphemeralBlinding] = useState(initialDraft.ephemeralBlinding ?? true);
 
   const cipherSuites = [
     {
-      id: 'kyber',
-      name: 'ML-KEM-1024 / MLDSA-87 (FIPS 203/204)',
-      tag: 'POST-QUANTUM RESISTANT',
+      id: 'rsa',
+      name: 'RSA-2048 / SHA-256 Commitment',
+      tag: 'BACKEND DEFAULT',
       status: 'verified' as const,
-      desc: 'NIST Post-Quantum Cryptography standards protecting against future quantum ledger decryption.'
+      desc: 'Asymmetric election keypair encryption with SHA-256 ballot payload commitment hashes.',
     },
     {
-      id: 'rsa',
-      name: 'RSA-4096 / AES-256-GCM',
-      tag: 'FIPS 140-3 LEVEL 3',
+      id: 'aes',
+      name: 'RSA-4096 / AES-256-GCM Envelope',
+      tag: 'HIGH SECURITY PROFILE',
       status: 'active' as const,
-      desc: 'Institutional defense-grade asymmetric envelope encryption with authenticated Galois/Counter Mode.'
+      desc: 'Extended key profile preference recorded in the election manifest draft.',
     },
     {
       id: 'ed25519',
       name: 'Ed25519 / ChaCha20-Poly1305',
-      tag: 'HIGH THROUGHPUT LEDGER',
+      tag: 'ARCHIVE PROFILE',
       status: 'draft' as const,
-      desc: 'Optimized Edwards-curve digital signatures and stream cipher for rapid peer consensus validation.'
-    }
+      desc: 'Alternative cryptographic profile metadata for institutional review.',
+    },
   ];
 
   const handleNext = (e: React.FormEvent) => {
     e.preventDefault();
+    const currentDraft = readDraft();
+    sessionStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({
+        ...currentDraft,
+        cipherSuite,
+        zkpEnabled,
+        thresholdSharing,
+        ephemeralBlinding,
+      })
+    );
     navigate('/admin/create-election/step-6');
   };
 
@@ -49,7 +71,6 @@ export const CreateElectionSecuritySettings: React.FC = () => {
       <CivicHeader />
 
       <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Step Header */}
         <div className="flex items-center justify-between border-b-2 border-ink pb-3">
           <div className="flex items-center gap-2 font-mono text-xs">
             <span className="bg-ink text-paper px-2.5 py-1 font-bold">
@@ -65,7 +86,6 @@ export const CreateElectionSecuritySettings: React.FC = () => {
           </Link>
         </div>
 
-        {/* Security Card */}
         <CivicCard
           headerPrefix="// IMMUTABLE PROTOCOL PRIMITIVES"
           title="CRYPTOGRAPHIC ENCLAVE CONFIGURATION"
@@ -74,18 +94,17 @@ export const CreateElectionSecuritySettings: React.FC = () => {
           <form onSubmit={handleNext} className="space-y-6">
             <div className="border-b border-wire-hairline pb-4">
               <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
-                Privacy & Consensus Primitives
+                Privacy & Security Preferences
               </h2>
               <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
-                Establish the cryptographic cipher suites, zero-knowledge proofs, and threshold custody parameters for this election.
+                Review and record the encryption and ballot privacy preferences for this election draft.
               </p>
             </div>
 
-            {/* Cipher Suite Selection */}
             <div className="space-y-3">
               <label className="font-mono text-xs font-bold text-ink uppercase flex items-center gap-1.5">
                 <Cpu size={14} />
-                Primary Envelope Encryption Architecture
+                Primary Envelope Encryption Profile
               </label>
 
               <div className="space-y-2.5">
@@ -99,7 +118,7 @@ export const CreateElectionSecuritySettings: React.FC = () => {
                         : 'bg-canvas hover:bg-bone'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center justify-between mb-1.5 gap-2">
                       <div className="flex items-center gap-2">
                         <div className={`w-4 h-4 rounded-full border-2 border-ink flex items-center justify-center ${
                           cipherSuite === c.id ? 'bg-ink' : 'bg-transparent'
@@ -120,13 +139,11 @@ export const CreateElectionSecuritySettings: React.FC = () => {
               </div>
             </div>
 
-            {/* Privacy Protocols */}
             <div className="border-2 border-ink p-5 bg-paper space-y-4">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink block border-b border-ink/20 pb-2">
                 Ballot Privacy & Anonymity Safeguards
               </span>
 
-              {/* Zero-Knowledge Proofs */}
               <div
                 onClick={() => setZkpEnabled(!zkpEnabled)}
                 className={`border-2 border-ink p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
@@ -141,16 +158,15 @@ export const CreateElectionSecuritySettings: React.FC = () => {
                 <div className="flex-grow">
                   <p className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
                     <EyeOff size={14} />
-                    Zero-Knowledge Succinct Non-Interactive Proofs (zk-SNARKs)
+                    Ballot Integrity Commitment Verification
                   </p>
                   <p className="font-sans text-xs text-ink-secondary mt-0.5">
-                    Proves each cast ballot complies with election constraints without revealing voter selection or serial linkage.
+                    Computes SHA-256 receipt commitments for each encrypted ballot submitted to the backend.
                   </p>
                 </div>
-                <StatusStamp status="verified" label="ZKP-GROTH16" />
+                <StatusStamp status={zkpEnabled ? 'verified' : 'draft'} label={zkpEnabled ? 'ENABLED' : 'OFF'} />
               </div>
 
-              {/* Ephemeral Blinded Tokens */}
               <div
                 onClick={() => setEphemeralBlinding(!ephemeralBlinding)}
                 className={`border-2 border-ink p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
@@ -165,16 +181,15 @@ export const CreateElectionSecuritySettings: React.FC = () => {
                 <div className="flex-grow">
                   <p className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
                     <Lock size={14} />
-                    Chaumian Ephemeral Blinded Session Tokens
+                    One-Time Anonymous Voting Tokens
                   </p>
                   <p className="font-sans text-xs text-ink-secondary mt-0.5">
-                    Separates citizen identity verification from the cast vote token to guarantee perfect mathematical unlinkability.
+                    Decouples voter identity from cast ballot payloads via single-use voting tokens.
                   </p>
                 </div>
-                <StatusStamp status="active" label="BLINDED" />
+                <StatusStamp status={ephemeralBlinding ? 'active' : 'draft'} label={ephemeralBlinding ? 'ENABLED' : 'OFF'} />
               </div>
 
-              {/* Multi-party Threshold Custody */}
               <div
                 onClick={() => setThresholdSharing(!thresholdSharing)}
                 className={`border-2 border-ink p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
@@ -189,17 +204,16 @@ export const CreateElectionSecuritySettings: React.FC = () => {
                 <div className="flex-grow">
                   <p className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
                     <KeyRound size={14} />
-                    Multi-Party Threshold Key Ceremony (3-of-5 Quorum)
+                    Server-Side Sealed Private Key Custody
                   </p>
                   <p className="font-sans text-xs text-ink-secondary mt-0.5">
-                    Private election decryption key is split among municipal trustees. No single entity can decrypt premature results.
+                    Election private decryption key stays encrypted until the election closes for official tally.
                   </p>
                 </div>
-                <StatusStamp status="verified" label="TSS-SHAMIR" />
+                <StatusStamp status={thresholdSharing ? 'verified' : 'draft'} label={thresholdSharing ? 'ENABLED' : 'OFF'} />
               </div>
             </div>
 
-            {/* Stepper Navigation */}
             <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
               <BrutalistButton
                 type="button"

@@ -85,7 +85,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 // ROLE GUARD HELPERS
 const ADMIN_ROLES: UserRole[] = ['SUPER_ADMIN', 'ORG_ADMIN', 'ELECTION_ADMIN'];
 const SUPER_ADMIN_ROLES: UserRole[] = ['SUPER_ADMIN'];
-const OBSERVER_ROLES: UserRole[] = ['OBSERVER', 'SUPER_ADMIN'];
+const OBSERVER_ROLES: UserRole[] = ['OBSERVER', 'AUDITOR', 'SUPER_ADMIN'];
 
 /**
  * Returns the appropriate initial screen based on the user's role.
@@ -98,8 +98,8 @@ function getInitialScreen(role: UserRole): keyof RootStackParamList {
     case 'ELECTION_ADMIN':
       return 'ElectionAdminDashboard';
     case 'OBSERVER':
-      return 'ObserverDashboard';
     case 'AUDITOR':
+      return 'ObserverDashboard';
     case 'VOTER':
     default:
       return 'VoterDashboard';
@@ -141,6 +141,7 @@ export const AppNavigator = () => {
 
             {/* Shared authenticated screens */}
             <Stack.Screen name="BiometricSetup" component={BiometricSetupScreen} />
+            <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
             <Stack.Screen name="SecuritySessionManagement" component={SecuritySessionManagementScreen} />
             <Stack.Screen name="OrganizationSelection" component={OrganizationSelectionScreen} />
             <Stack.Screen name="OrganizationOverview" component={OrganizationOverviewScreen} />
@@ -224,7 +225,7 @@ export const AppNavigator = () => {
             )}
 
             {/* Route Aliases */}
-            <Stack.Screen name="Home" component={isSuperAdmin ? SuperAdminDashboardScreen : isAdmin ? ElectionAdminDashboardScreen : role === 'OBSERVER' ? ObserverDashboardScreen : VoterDashboardScreen} />
+            <Stack.Screen name="Home" component={isSuperAdmin ? SuperAdminDashboardScreen : isAdmin ? ElectionAdminDashboardScreen : role === 'OBSERVER' || role === 'AUDITOR' ? ObserverDashboardScreen : VoterDashboardScreen} />
             <Stack.Screen name="ObserverAuditView" component={AuditLedgerScreen} />
             <Stack.Screen name="ObserverElectionList" component={ElectionsListScreen} />
             <Stack.Screen name="ResultIntegrityVerification" component={ResultVerificationInfoScreen} />

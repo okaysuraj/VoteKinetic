@@ -27,7 +27,7 @@ export function ElectionDetailsScreen() {
     {loading ? <EmptyState loading title="Loading election…" /> : error || !election ? <EmptyState title="Election unavailable" message={error || 'This election could not be found.'} action="Try again" onAction={() => void refresh()} /> : <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <StatusBadge status={phase === 'active' ? 'live' : phase === 'past' ? 'closed' : 'pending'} label={status} />
-        <StatusBadge status="neutral" showDot={false} label={election.type === 'RANKED' ? 'Ranked choice' : 'Single choice'} />
+        <StatusBadge status="neutral" showDot={false} label={election.type === 'RANKED' ? 'Ranked choice' : election.type === 'MULTI_CHOICE' ? 'Multi-choice' : 'Single choice'} />
         {hasVoted && <StatusBadge status="verified" label="Vote submitted" />}
       </View>
       {!!election.description && <Text style={TYPE.body}>{election.description}</Text>}

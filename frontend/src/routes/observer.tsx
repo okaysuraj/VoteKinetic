@@ -9,7 +9,7 @@ const TallyAuditView = lazy(() => import('../pages/observer/TallyAuditView').the
 
 export const observerRoutes = (
   <>
-    <Route element={<ProtectedRoute allowedRoles={['OBSERVER', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'VOTER']} />}>
+    <Route element={<ProtectedRoute allowedRoles={['OBSERVER', 'AUDITOR', 'SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'ELECTION_ADMIN']} />}>
       <Route path="/observer" element={<ObserverElectionList />} />
       <Route path="/observer/elections" element={<ObserverElectionList />} />
       <Route path="/observer/audit" element={<ObserverAuditView />} />

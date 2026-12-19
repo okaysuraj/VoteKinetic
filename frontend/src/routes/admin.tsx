@@ -43,21 +43,9 @@ export const adminRoutes = (
     <Route element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN', 'ELECTION_ADMIN']} />}>
       <Route path="/admin" element={<ElectionAdminDashboard />} />
       <Route path="/admin/dashboard" element={<ElectionAdminDashboard />} />
-    </Route>
-    <Route element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN']} />}>
-      <Route path="/admin/elections/new" element={<CreateElectionBasicInfo />} />
-      <Route path="/admin/elections/single" element={<CreateElection />} />
-      <Route path="/admin/create-election/step-1" element={<CreateElectionBasicInfo />} />
-      <Route path="/admin/create-election/step-2" element={<CreateElectionVotingType />} />
-      <Route path="/admin/create-election/step-3" element={<CreateElectionSchedule />} />
-      <Route path="/admin/create-election/step-4" element={<CreateElectionEligibilityRules />} />
-      <Route path="/admin/create-election/step-5" element={<CreateElectionSecuritySettings />} />
-      <Route path="/admin/create-election/step-6" element={<CreateElectionPreview />} />
       <Route path="/admin/edit-election/:id" element={<EditElection />} />
       <Route path="/admin/elections/edit/:id" element={<EditElection />} />
       <Route path="/admin/elections/:id/status" element={<ElectionStatusHistory />} />
-      <Route path="/admin/duplicate-election/:id" element={<DuplicateElectionConfirmation />} />
-      <Route path="/admin/archive-delete-election/:id" element={<ArchiveDeleteElection />} />
       <Route path="/admin/candidates" element={<CandidateList />} />
       <Route path="/admin/elections/:id/candidates" element={<CandidateList />} />
       <Route path="/admin/candidates/add" element={<AddCandidate />} />
@@ -69,7 +57,6 @@ export const adminRoutes = (
       <Route path="/admin/voters" element={<VoterRegistry />} />
       <Route path="/admin/voters/import" element={<ImportVotersUpload />} />
       <Route path="/admin/voters/new" element={<ManualAddVoter />} />
-      <Route path="/admin/voters/:id/block" element={<BlockVoterConfirmation />} />
       <Route path="/admin/broadcasts" element={<BroadcastHistory />} />
       <Route path="/admin/broadcasts/new" element={<AdminBroadcastCreation />} />
       <Route path="/admin/live" element={<LiveElectionMonitoring />} />
@@ -80,16 +67,29 @@ export const adminRoutes = (
       <Route path="/admin/elections/:id/analytics" element={<TurnoutAnalytics />} />
       <Route path="/admin/reminders" element={<ReminderScheduling />} />
       <Route path="/admin/elections/:id/reminders" element={<ReminderScheduling />} />
+      <Route path="/admin/elections/:id/result-export" element={<ResultExportScreen />} />
+      <Route path="/admin/elections/:id/results" element={<ElectionResultsOverview />} />
+      <Route path="/admin/elections/:id/results-detailed" element={<DetailedResultsBreakdown />} />
+      <Route path="/admin/elections/:id/charts" element={<ChartsGraphsView />} />
+    </Route>
+    <Route element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'ORG_ADMIN', 'ADMIN']} />}>
+      <Route path="/admin/elections/new" element={<CreateElectionBasicInfo />} />
+      <Route path="/admin/elections/single" element={<CreateElection />} />
+      <Route path="/admin/create-election/step-1" element={<CreateElectionBasicInfo />} />
+      <Route path="/admin/create-election/step-2" element={<CreateElectionVotingType />} />
+      <Route path="/admin/create-election/step-3" element={<CreateElectionSchedule />} />
+      <Route path="/admin/create-election/step-4" element={<CreateElectionEligibilityRules />} />
+      <Route path="/admin/create-election/step-5" element={<CreateElectionSecuritySettings />} />
+      <Route path="/admin/create-election/step-6" element={<CreateElectionPreview />} />
+      <Route path="/admin/duplicate-election/:id" element={<DuplicateElectionConfirmation />} />
+      <Route path="/admin/archive-delete-election/:id" element={<ArchiveDeleteElection />} />
+      <Route path="/admin/voters/:id/block" element={<BlockVoterConfirmation />} />
       <Route path="/admin/members" element={<OrganizationMembers />} />
       <Route path="/admin/settings" element={<OrganizationSettings />} />
       <Route path="/admin/organization-selection" element={<OrganizationSelection />} />
       <Route path="/admin/organizations/:orgId/overview" element={<OrganizationOverview />} />
       <Route path="/admin/organizations/:orgId/members" element={<OrganizationMembers />} />
       <Route path="/admin/organizations/:orgId/settings" element={<OrganizationSettings />} />
-      <Route path="/admin/elections/:id/result-export" element={<ResultExportScreen />} />
-      <Route path="/admin/elections/:id/results" element={<ElectionResultsOverview />} />
-      <Route path="/admin/elections/:id/results-detailed" element={<DetailedResultsBreakdown />} />
-      <Route path="/admin/elections/:id/charts" element={<ChartsGraphsView />} />
     </Route>
   </>
 );

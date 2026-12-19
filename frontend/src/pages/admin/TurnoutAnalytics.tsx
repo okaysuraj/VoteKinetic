@@ -1,30 +1,78 @@
-import React from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi } from '../../api/elections';
+import { adminApi } from '../../api/admin';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
+import { ArrowLeft, Download, BarChart3, AlertCircle } from 'lucide-react';
 
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Download, BarChart3, PieChart } from 'lucide-react';
+function csvCell(value: unknown): string {
+  const s = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 export const TurnoutAnalytics: React.FC = () => {
   const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const [selectedElectionId, setSelectedElectionId] = useState(id || '');
 
-  const regions = [
-    { district: 'North Sector A (Urban Core)', turnout: '84.2%', prior: '81.8%', delta: '+2.4%', trend: 'up' },
-    { district: 'Eastern Marches (Metropolitan)', turnout: '79.1%', prior: '78.0%', delta: '+1.1%', trend: 'up' },
-    { district: 'Metro-South Precinct', turnout: '76.8%', prior: '77.6%', delta: '-0.8%', trend: 'down' },
-    { district: 'Lake District & Harbor', turnout: '71.5%', prior: '71.5%', delta: '0.0%', trend: 'flat' },
-    { district: 'Highland Center & Rural', turnout: '68.3%', prior: '64.9%', delta: '+3.4%', trend: 'up' }
-  ];
+  const { data: electionsRes } = useQuery({
+    queryKey: ['elections', 'all', user?.uid],
+    queryFn: () => electionApi.listAll(user!),
+    enabled: !!user,
+  });
+
+  const elections = electionsRes?.elections || [];
+
+  useEffect(() => {
+    if (id) {
+      setSelectedElectionId(id);
+    } else if (!selectedElectionId && elections.length > 0) {
+      setSelectedElectionId(elections[0].id);
+    }
+  }, [id, elections, selectedElectionId]);
+
+  const { data: analytics, isLoading, error } = useQuery({
+    queryKey: ['turnout-analytics', selectedElectionId, user?.uid],
+    queryFn: () => adminApi.getTurnoutAnalytics(user!, selectedElectionId),
+    enabled: !!user && !!selectedElectionId,
+  });
+
+  const timeSeries = analytics?.timeSeries || [];
+  const maxCount = Math.max(1, ...timeSeries.map((d) => d.count));
+
+  const handleExportCsv = () => {
+    if (!analytics) return;
+    const rows = [
+      ['Election ID', 'Title', 'Status', 'Time Bucket', 'Vote Count'],
+      ...(timeSeries.length > 0
+        ? timeSeries.map((pt) => [analytics.electionId, analytics.title, analytics.status, pt.time, pt.count])
+        : [[analytics.electionId, analytics.title, analytics.status, 'TOTAL', analytics.totalVotes]]),
+    ];
+    const csv = rows.map((row) => row.map(csvCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `turnout-analytics-${analytics.electionId.slice(0, 8)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
       <CivicHeader />
 
       <main className="max-w-5xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Navigation Bar */}
         <div className="flex items-center justify-between border-b-2 border-ink pb-3">
           <Link
             to="/admin/turnout"
@@ -33,102 +81,123 @@ export const TurnoutAnalytics: React.FC = () => {
             <ArrowLeft size={14} />
             <span>Return to Live Turnout</span>
           </Link>
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <span className="text-ink-muted">DATASET:</span>
-            <span className="bg-ink text-paper px-2 py-0.5 font-bold">2022-2026 STATUTORY AUDIT</span>
-          </div>
+          <span className="bg-ink text-paper px-2 py-0.5 font-mono text-xs font-bold">
+            {analytics?.status || 'LIVE DATA'}
+          </span>
         </div>
 
-        {/* Analytics Card */}
+        {error && (
+          <div className="bg-red-50 border-2 border-red-600 p-3 flex items-start gap-2 text-xs text-red-900">
+            <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+            <span className="font-mono font-bold">{(error as Error).message}</span>
+          </div>
+        )}
+
         <CivicCard
-          headerPrefix="// ELECTORAL COMPARATIVE ANALYSIS"
-          title="HISTORICAL TURNOUT ANALYTICS"
+          headerPrefix="// ELECTORAL TURNOUT ANALYSIS"
+          title="TURNOUT ANALYTICS"
           shadow="lg"
         >
           <div className="space-y-6">
             <div className="border-b border-wire-hairline pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
                 <h2 className="font-display font-extrabold text-xl md:text-2xl text-ink uppercase">
-                  Comparative Precinct Metrics
+                  {analytics?.title || 'Ballot Time-Series Metrics'}
                 </h2>
                 <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
-                  Benchmarking current citizen engagement rates against prior statutory general election cycles.
+                  Real time-series submission distribution fetched from the backend analytics API.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => alert('Exporting precinct_turnout_historical.csv')}
-                className="font-mono text-xs font-bold border-2 border-ink bg-canvas px-3 py-1.5 hover:bg-ink hover:text-paper transition-colors flex items-center gap-1.5"
+                disabled={!analytics}
+                onClick={handleExportCsv}
+                className="font-mono text-xs font-bold border-2 border-ink bg-canvas px-3 py-1.5 hover:bg-ink hover:text-paper disabled:opacity-40 transition-colors flex items-center gap-1.5"
               >
                 <Download size={13} />
                 <span>EXPORT CSV</span>
               </button>
             </div>
 
-            {/* Comparative Breakdown Table */}
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse font-mono text-xs">
-                <thead>
-                  <tr className="border-b-2 border-ink bg-canvas text-left">
-                    <th className="p-3 font-bold uppercase">Precinct Sector</th>
-                    <th className="p-3 font-bold uppercase text-right">Current Cycle</th>
-                    <th className="p-3 font-bold uppercase text-right">Prior Benchmark</th>
-                    <th className="p-3 font-bold uppercase text-right">Delta (%)</th>
-                    <th className="p-3 font-bold uppercase text-center">Trend Indicator</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y border-b-2 border-ink">
-                  {regions.map((r, idx) => (
-                    <tr key={idx} className="hover:bg-bone transition-colors">
-                      <td className="p-3 font-bold text-ink">{r.district}</td>
-                      <td className="p-3 text-right font-black text-ink">{r.turnout}</td>
-                      <td className="p-3 text-right text-ink-secondary">{r.prior}</td>
-                      <td className="p-3 text-right font-bold text-ink">{r.delta}</td>
-                      <td className="p-3 text-center">
-                        {r.trend === 'up' && (
-                          <span className="inline-flex items-center gap-1 text-green-700 font-bold">
-                            <TrendingUp size={13} /> INCREASE
-                          </span>
-                        )}
-                        {r.trend === 'down' && (
-                          <span className="inline-flex items-center gap-1 text-red-600 font-bold">
-                            <TrendingDown size={13} /> DECREASE
-                          </span>
-                        )}
-                        {r.trend === 'flat' && (
-                          <span className="inline-flex items-center gap-1 text-ink-muted font-bold">
-                            <Minus size={13} /> STABLE
-                          </span>
-                        )}
-                      </td>
-                    </tr>
+            {elections.length > 0 && (
+              <div>
+                <label className="font-mono text-[11px] font-bold uppercase text-ink block mb-1">
+                  Select Election
+                </label>
+                <select
+                  value={selectedElectionId}
+                  onChange={(e) => setSelectedElectionId(e.target.value)}
+                  className="w-full sm:max-w-md bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none"
+                >
+                  {elections.map((el: any) => (
+                    <option key={el.id} value={el.id}>
+                      {el.title} ({el.status})
+                    </option>
                   ))}
-                </tbody>
-              </table>
+                </select>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="border-2 border-ink p-4 bg-canvas">
+                <span className="font-mono text-[11px] uppercase text-ink-muted block">Total Eligible</span>
+                <span className="font-display font-black text-2xl text-ink">
+                  {isLoading ? '...' : (analytics?.totalEligible ?? 0).toLocaleString()}
+                </span>
+              </div>
+              <div className="border-2 border-ink p-4 bg-canvas">
+                <span className="font-mono text-[11px] uppercase text-ink-muted block">Total Votes</span>
+                <span className="font-display font-black text-2xl text-ink">
+                  {isLoading ? '...' : (analytics?.totalVotes ?? 0).toLocaleString()}
+                </span>
+              </div>
+              <div className="border-2 border-ink p-4 bg-canvas">
+                <span className="font-mono text-[11px] uppercase text-ink-muted block">Turnout Rate</span>
+                <span className="font-display font-black text-2xl text-ink">
+                  {isLoading ? '...' : `${(analytics?.turnoutPercentage ?? 0).toFixed(1)}%`}
+                </span>
+              </div>
             </div>
 
-            {/* Demographic Distribution Punch-cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div className="border-2 border-ink p-4 bg-canvas space-y-2">
-                <span className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
-                  <BarChart3 size={14} /> Peak Hourly Ingestion Times
+            <div className="border-2 border-ink p-5 bg-paper space-y-4">
+              <div className="flex items-center justify-between border-b border-ink/20 pb-2">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink flex items-center gap-1.5">
+                  <BarChart3 size={14} />
+                  Votes Over Time
                 </span>
-                <p className="font-sans text-xs text-ink-secondary">
-                  Highest volume occurs between <strong>17:00 UTC - 19:30 UTC</strong>, accounting for 38.2% of total daily ledger submissions.
-                </p>
+                <span className="font-mono text-[10px] bg-canvas border border-ink px-2 py-0.5 font-bold">
+                  {timeSeries.length} BUCKETS
+                </span>
               </div>
 
-              <div className="border-2 border-ink p-4 bg-canvas space-y-2">
-                <span className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
-                  <PieChart size={14} /> Submission Terminal Channels
-                </span>
-                <p className="font-sans text-xs text-ink-secondary">
-                  64% Cast via Hardware Enclave (Passkey WebAuthn) • 36% Cast via Municipal Kiosk Terminals.
-                </p>
-              </div>
+              {isLoading ? (
+                <div className="py-10 text-center font-mono text-xs text-ink-muted">Loading analytics...</div>
+              ) : timeSeries.length === 0 ? (
+                <div className="py-10 text-center border-2 border-dashed border-ink bg-canvas font-mono text-xs text-ink-muted">
+                  No time-series vote data available for this election yet.
+                </div>
+              ) : (
+                <div className="h-52 flex items-end justify-between gap-2 pt-6 px-2 border-b-2 border-ink overflow-x-auto">
+                  {timeSeries.map((pt, i) => {
+                    const heightPct = Math.max(4, Math.round((pt.count / maxCount) * 100));
+                    return (
+                      <div key={i} className="flex-1 min-w-[44px] flex flex-col items-center gap-1 h-full justify-end">
+                        <span className="font-mono text-[10px] font-bold text-ink">{pt.count}</span>
+                        <div
+                          className="w-full bg-ink border-2 border-ink transition-all"
+                          style={{ height: `${heightPct}%` }}
+                          title={`${pt.time}: ${pt.count} votes`}
+                        />
+                        <span className="font-mono text-[10px] text-ink-secondary font-bold truncate max-w-full">
+                          {pt.time}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
-            {/* Actions */}
             <div className="flex justify-between items-center pt-4 border-t-2 border-ink">
               <BrutalistButton
                 type="button"

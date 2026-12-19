@@ -37,7 +37,7 @@ export function CreateElectionPreviewScreen() {
     {draft?.title ? <>
       <Card title={draft.title}>{draft.description && <Text style={[TYPE.secondary, { marginBottom: 12 }]}>{draft.description}</Text>}
         <DetailRow label="Opens" value={formatDate(draft.startDate)} /><DetailRow label="Closes" value={formatDate(draft.endDate)} />
-        <DetailRow label="Method" value={draft.type === 'RANKED' ? 'Ranked choice' : 'Single choice'} /><DetailRow label="Voter access" value="Invited voters" />
+        <DetailRow label="Method" value={draft.type === 'RANKED' ? 'Ranked choice' : draft.type === 'MULTI_CHOICE' ? 'Multi-choice' : 'Single choice'} /><DetailRow label="Voter access" value="Invited voters" />
       </Card>
       <Notice title="Next: build your ballot">Your election starts as a draft. Add candidates and voters before opening it for voting.</Notice>
     </> : <Notice tone="warning">Your election details are missing. Go back and complete the earlier steps.</Notice>}

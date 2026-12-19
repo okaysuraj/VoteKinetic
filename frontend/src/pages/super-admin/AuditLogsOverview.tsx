@@ -15,26 +15,24 @@ export const AuditLogsOverview: React.FC = () => {
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
 
-  const { data: logsData } = useQuery({
-    queryKey: ['audit-logs'],
-    queryFn: () => adminApi.getAuditLogs(user!).catch(() => null),
+  const { data: logsData, isLoading, error } = useQuery({
+    queryKey: ['audit-logs', user?.uid],
+    queryFn: () => adminApi.getAuditLogs(user!),
     enabled: !!user,
   });
 
-  const defaultLogs = [
-    { id: 'LOG-0091', action: 'ORGANIZATION_PROVISIONED', entityId: 'ORG-9921-X', createdAt: '2024-11-20 09:42:15 UTC', hash: '0x8f2a9914c1e028b8d4f09281a8b417c80214ef', operator: 'root-admin-01' },
-    { id: 'LOG-0090', action: 'MASTER_KEY_ROTATED', entityId: 'KEY-CEREMONY-04', createdAt: '2024-11-20 09:35:12 UTC', hash: '0x1c4d88b1442a8b9e11029c7b64019a84021bb2', operator: 'trustee-quorum-3of5' },
-    { id: 'LOG-0089', action: 'ELECTION_SEALED', entityId: 'VK-2024-GBL-001', createdAt: '2024-11-20 09:20:00 UTC', hash: '0x992bfa321c0498a44bb01c38e91402a7710bc4', operator: 'election-admin-sarah' },
-    { id: 'LOG-0088', action: 'SHARD_PARTITION_REBALANCED', entityId: 'SHARD-04', createdAt: '2024-11-20 08:14:22 UTC', hash: '0x334a10bc429188e411bba8041c28b849182aa1', operator: 'system-daemon-consensus' }
-  ];
+  const logs = logsData?.logs ?? [];
+  const totalLogs = logsData?.total ?? logs.length;
 
-  const logs = logsData?.logs || defaultLogs;
-
-  const filteredLogs = logs.filter((log: any) =>
-    log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    log.entityId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    log.hash.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredLogs = logs.filter((log: any) => {
+    const query = searchTerm.toLowerCase();
+    return (
+      String(log.action ?? '').toLowerCase().includes(query) ||
+      String(log.entityId ?? '').toLowerCase().includes(query) ||
+      String(log.entityType ?? '').toLowerCase().includes(query) ||
+      String(log.details ?? '').toLowerCase().includes(query)
+    );
+  });
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
@@ -95,7 +93,7 @@ export const AuditLogsOverview: React.FC = () => {
             shadow="default"
           >
             <div className="text-3xl font-display font-extrabold text-ink my-1">
-              142,910
+              {isLoading ? '—' : totalLogs.toLocaleString()}
             </div>
             <p className="font-mono text-xs text-emerald-800 font-bold mt-auto">
               [CONTINUOUS LOGGING]
@@ -103,28 +101,28 @@ export const AuditLogsOverview: React.FC = () => {
           </CivicCard>
 
           <CivicCard
-            headerPrefix="// CHAIN INTEGRITY"
-            title="HASH CONTINUITY"
+            headerPrefix="// LOADED"
+            title="CURRENT PAGE"
             shadow="default"
           >
             <div className="text-3xl font-display font-extrabold text-ink my-1">
-              100.0%
+              {isLoading ? '—' : logs.length.toLocaleString()}
             </div>
-            <p className="font-mono text-xs text-emerald-800 font-bold mt-auto">
-              [ZERO BREAKS IN CHAIN]
+            <p className="font-mono text-xs text-ink-muted font-bold mt-auto">
+              [DATABASE RECORDS]
             </p>
           </CivicCard>
 
           <CivicCard
-            headerPrefix="// KEY CEREMONY"
-            title="ROOT ROTATIONS"
+            headerPrefix="// FILTERED"
+            title="MATCHING EVENTS"
             shadow="default"
           >
             <div className="text-3xl font-display font-extrabold text-ink my-1">
-              4 EVENTS
+              {isLoading ? '—' : filteredLogs.length.toLocaleString()}
             </div>
             <p className="font-mono text-xs text-civic-blue font-bold mt-auto">
-              [ALL QUORUM SIGNED]
+              [SEARCH VIEW]
             </p>
           </CivicCard>
 
@@ -166,19 +164,40 @@ export const AuditLogsOverview: React.FC = () => {
             <table className="w-full text-left font-mono text-xs border-collapse">
               <thead>
                 <tr className="border-b-2 border-ink bg-canvas text-[11px] font-bold uppercase tracking-wider text-ink">
-                  <th className="p-3">Log Docket</th>
+                  <th className="p-3">Log ID</th>
                   <th className="p-3">Action Event</th>
-                  <th className="p-3">Target Entity</th>
+                  <th className="p-3">Entity</th>
                   <th className="p-3">Timestamp (UTC)</th>
-                  <th className="p-3">SHA-256 Digest</th>
-                  <th className="p-3 text-right">Verification</th>
+                  <th className="p-3">Actor / Details</th>
+                  <th className="p-3 text-right">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/10">
+                {isLoading && (
+                  <tr>
+                    <td colSpan={6} className="p-6 text-center text-ink-muted">
+                      Loading audit records...
+                    </td>
+                  </tr>
+                )}
+                {!isLoading && error && (
+                  <tr>
+                    <td colSpan={6} className="p-6 text-center text-civic-red">
+                      Failed to load audit logs from the API.
+                    </td>
+                  </tr>
+                )}
+                {!isLoading && !error && filteredLogs.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="p-6 text-center text-ink-muted">
+                      No audit records match your filter.
+                    </td>
+                  </tr>
+                )}
                 {filteredLogs.map((log: any) => (
                   <tr key={log.id} className="hover:bg-canvas/60 transition-colors">
                     <td className="p-3 font-bold text-ink">
-                      {log.id}
+                      {String(log.id).slice(0, 8)}
                     </td>
                     <td className="p-3">
                       <span className="px-2 py-0.5 bg-canvas border border-ink/40 font-bold text-[10px] text-ink">
@@ -186,16 +205,16 @@ export const AuditLogsOverview: React.FC = () => {
                       </span>
                     </td>
                     <td className="p-3 text-civic-blue font-bold">
-                      {log.entityId}
+                      {log.entityType}: {String(log.entityId ?? '—').slice(0, 12)}
                     </td>
                     <td className="p-3 text-ink-secondary">
-                      {log.createdAt}
+                      {log.createdAt ? new Date(log.createdAt).toISOString() : '—'}
                     </td>
-                    <td className="p-3 text-ink-muted truncate max-w-xs" title={log.hash}>
-                      {log.hash.substring(0, 16)}...
+                    <td className="p-3 text-ink-muted truncate max-w-xs" title={log.details || ''}>
+                      {log.user?.email || (log.details ? String(log.details).slice(0, 32) : 'Anonymous / System')}
                     </td>
                     <td className="p-3 text-right">
-                      <StatusStamp status="verified" label="SIGNED" size="sm" />
+                      <StatusStamp status="verified" label="RECORDED" size="sm" />
                     </td>
                   </tr>
                 ))}

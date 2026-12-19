@@ -37,7 +37,7 @@ export const broadcastApi = {
     request<{ broadcast: any }>(`/broadcasts/${id}`, user),
 
   create: (user: User, data: any) =>
-    request<{ success: boolean; broadcast: any }>('/broadcasts', user, { method: 'POST', body: JSON.stringify(data) }),
+    request<{ success: boolean; broadcast: any; deliveredCount?: number }>('/broadcasts', user, { method: 'POST', body: JSON.stringify(data) }),
 };
 
 export const reminderApi = {

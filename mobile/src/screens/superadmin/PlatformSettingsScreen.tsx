@@ -1,5 +1,6 @@
 import { goBack } from '../../navigation/helpers';
 import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
@@ -9,6 +10,8 @@ import { FormSection, ToggleRow, DataState, Notice } from '../../components/ui/D
 import { TextField } from '../../components/ui/TextField';
 import { Button } from '../../components/ui/Button';
 import { ConfirmAction } from '../../components/ui/ConfirmAction';
+import { SegmentedControl } from '../../components/ui/SegmentedControl';
+import { TYPE } from '../../theme';
 
 export function PlatformSettingsScreen() {
   const navigation = useNavigation<any>();
@@ -34,6 +37,18 @@ export function PlatformSettingsScreen() {
     <DataState loading={query.isLoading} error={query.error?.message} onRetry={() => void query.refetch()}>
       <FormSection title="Availability"><ToggleRow title="Maintenance mode" description="Use when the platform needs administrative maintenance." value={!!settings.maintenanceMode} onValueChange={value => change('maintenanceMode', value)} /></FormSection>
       <FormSection title="Account security">
+        <View style={{ gap: 8 }}>
+          <Text style={TYPE.label}>Encryption strength</Text>
+          <SegmentedControl
+            value={settings.encryptionStrength === 'AES_256_GCM' ? 'AES_256_GCM' : 'AES_256'}
+            onChange={value => change('encryptionStrength', value)}
+            options={[
+              { value: 'AES_256', label: 'AES-256' },
+              { value: 'AES_256_GCM', label: 'AES-256-GCM' },
+            ]}
+          />
+          <Text style={TYPE.caption}>Cryptographic profile saved for platform ballot key storage.</Text>
+        </View>
         <ToggleRow title="Biometric enforcement" description="Platform policy for biometric authentication." value={!!settings.biometricEnforcement} onValueChange={value => change('biometricEnforcement', value)} />
         <ToggleRow title="IP whitelisting" description="Apply configured IP access restrictions." value={!!settings.ipWhitelisting} onValueChange={value => change('ipWhitelisting', value)} />
         <ToggleRow title="Fraud detection" description="Enable the platform’s fraud-detection policy." value={!!settings.fraudDetection} onValueChange={value => change('fraudDetection', value)} />

@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useQuery } from '@tanstack/react-query';
 import { Archive, Plus } from 'lucide-react-native';
 import { useAuth } from '../../context/AuthContext';
-import { useActiveElections } from '../../hooks/useElections';
+import { electionApi, type ElectionSummary } from '../../api/elections';
 import { ElectionCard, electionPhase } from '../../components/ElectionCard';
 import { MobileTopBar } from '../../components/MobileTopBar';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
@@ -16,20 +17,42 @@ import { COLORS, TYPE, navigationRole } from '../../theme';
 const filters = [{ value: 'active', label: 'Open' }, { value: 'upcoming', label: 'Upcoming' }, { value: 'past', label: 'Past' }];
 export function ElectionsListScreen() {
   const navigation = useNavigation<any>();
-  const { role } = useAuth();
-  const { elections, loading, error, refresh } = useActiveElections();
+  const { user, role } = useAuth();
+  const navRole = navigationRole(role);
+  const canListAll = navRole === 'admin' || navRole === 'super-admin';
+  const query = useQuery({
+    queryKey: ['elections', canListAll ? 'all' : 'voter-combined', user?.uid],
+    enabled: !!user,
+    queryFn: async (): Promise<ElectionSummary[]> => {
+      if (canListAll) {
+        return (await electionApi.listAll(user!)).elections || [];
+      }
+      const [activeRes, myRes] = await Promise.all([
+        electionApi.listActive(user!),
+        electionApi.listMyElections(user!).catch(() => ({ elections: [] as ElectionSummary[] })),
+      ]);
+      const byId = new Map<string, ElectionSummary>();
+      for (const item of [...(activeRes.elections || []), ...(myRes.elections || [])]) {
+        byId.set(item.id, item);
+      }
+      return Array.from(byId.values());
+    },
+  });
+  const elections = query.data || [];
+  const loading = query.isLoading;
+  const error = query.error?.message ?? null;
+  const refresh = query.refetch;
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState('active');
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
-  const navRole = navigationRole(role);
   const filtered = elections.filter(election => {
     const phase = electionPhase(election);
     return (phase === filter || filter === 'active' && phase === 'paused' || filter === 'upcoming' && phase === 'draft')
       && `${election.title} ${election.description || ''}`.toLowerCase().includes(search.toLowerCase());
   });
   return <View style={styles.root}>
-    <MobileTopBar actions={navRole === 'admin' || navRole === 'super-admin' ? [{ iconNode: <Plus size={22} color={COLORS.civicBlue} />, label: 'Create election', onPress: () => navigation.navigate('CreateElectionBasicInfo') }] : []} />
+    <MobileTopBar actions={canListAll ? [{ iconNode: <Plus size={22} color={COLORS.civicBlue} />, label: 'Create election', onPress: () => navigation.navigate('CreateElectionBasicInfo') }] : []} />
     <FlatList data={filtered} keyExtractor={election => election.id} showsVerticalScrollIndicator={false}
       contentContainerStyle={[styles.content, { paddingBottom: 130 + insets.bottom }]}
       refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await refresh(); } finally { setRefreshing(false); } }}
@@ -37,7 +60,7 @@ export function ElectionsListScreen() {
         <Text accessibilityRole="header" style={TYPE.largeTitle}>Elections</Text>
         <Text style={TYPE.secondary}>Find your next opportunity to be heard.</Text>
         <TextField placeholder="Search elections" accessibilityLabel="Search elections" value={search} onChangeText={setSearch}
-          autoCorrect={false} style={{ backgroundColor: '#E5E5EA' }} clearButtonMode="while-editing" />
+          autoCorrect={false} clearButtonMode="while-editing" />
         <SegmentedControl options={filters} value={filter} onChange={setFilter} />
       </View>}
       ItemSeparatorComponent={() => <View style={{ height: 16 }} />}

@@ -6,19 +6,66 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowRight, ArrowLeft, Calendar, Clock, Globe, ShieldAlert, X } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Calendar, Clock, Globe, ShieldAlert, AlertCircle, X } from 'lucide-react';
+
+const DRAFT_KEY = 'vk_election_draft';
+
+function readDraft(): Record<string, any> {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
 
 export const CreateElectionSchedule: React.FC = () => {
   const navigate = useNavigate();
-  const [startDate, setStartDate] = useState('2026-11-05');
-  const [startTime, setStartTime] = useState('08:00');
-  const [endDate, setEndDate] = useState('2026-11-06');
-  const [endTime, setEndTime] = useState('20:00');
-  const [timezone, setTimezone] = useState('UTC');
-  const [allowEarlyVoting, setAllowEarlyVoting] = useState(false);
+  const initialDraft = readDraft();
+  const [startDate, setStartDate] = useState(initialDraft.startDatePart || '');
+  const [startTime, setStartTime] = useState(initialDraft.startTimePart || '08:00');
+  const [endDate, setEndDate] = useState(initialDraft.endDatePart || '');
+  const [endTime, setEndTime] = useState(initialDraft.endTimePart || '20:00');
+  const [timezone, setTimezone] = useState(initialDraft.timezone || 'UTC');
+  const [allowEarlyVoting, setAllowEarlyVoting] = useState(Boolean(initialDraft.allowEarlyVoting));
+  const [error, setError] = useState('');
 
   const handleNext = (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    if (!startDate || !endDate) {
+      setError('Both opening and closing dates are required.');
+      return;
+    }
+
+    const startIsoStr = `${startDate}T${startTime || '00:00'}:00${timezone === 'UTC' ? 'Z' : ''}`;
+    const endIsoStr = `${endDate}T${endTime || '00:00'}:00${timezone === 'UTC' ? 'Z' : ''}`;
+    const startMs = Date.parse(startIsoStr);
+    const endMs = Date.parse(endIsoStr);
+
+    if (Number.isNaN(startMs) || Number.isNaN(endMs)) {
+      setError('Invalid date or time format.');
+      return;
+    }
+    if (endMs <= startMs) {
+      setError('Polls closing timestamp must be strictly after polls opening.');
+      return;
+    }
+
+    const currentDraft = readDraft();
+    sessionStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({
+        ...currentDraft,
+        startDatePart: startDate,
+        startTimePart: startTime,
+        endDatePart: endDate,
+        endTimePart: endTime,
+        startDate: new Date(startMs).toISOString(),
+        endDate: new Date(endMs).toISOString(),
+        timezone,
+        allowEarlyVoting,
+      })
+    );
     navigate('/admin/create-election/step-4');
   };
 
@@ -27,7 +74,6 @@ export const CreateElectionSchedule: React.FC = () => {
       <CivicHeader />
 
       <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Step Header */}
         <div className="flex items-center justify-between border-b-2 border-ink pb-3">
           <div className="flex items-center gap-2 font-mono text-xs">
             <span className="bg-ink text-paper px-2.5 py-1 font-bold">
@@ -43,7 +89,6 @@ export const CreateElectionSchedule: React.FC = () => {
           </Link>
         </div>
 
-        {/* Schedule Card */}
         <CivicCard
           headerPrefix="// PROTOCOL WINDOW TIMELINE"
           title="BALLOT ACCEPTANCE TIMELINE"
@@ -55,11 +100,17 @@ export const CreateElectionSchedule: React.FC = () => {
                 Cryptographic Schedule
               </h2>
               <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
-                Define the immutable UTC timestamps during which cryptographic blinded ballots will be accepted by consensus nodes.
+                Define the immutable timestamps during which encrypted ballots will be accepted.
               </p>
             </div>
 
-            {/* Timezone Selector */}
+            {error && (
+              <div className="bg-red-50 border-2 border-red-600 p-3 flex items-start gap-2 text-xs text-red-900">
+                <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+                <span className="font-mono font-bold">{error}</span>
+              </div>
+            )}
+
             <div className="bg-canvas border-2 border-ink p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <label className="font-mono text-xs font-bold text-ink flex items-center gap-1.5 uppercase">
@@ -82,7 +133,6 @@ export const CreateElectionSchedule: React.FC = () => {
               </select>
             </div>
 
-            {/* Start Window */}
             <div className="border-2 border-ink p-5 bg-paper space-y-3">
               <div className="flex items-center gap-2 border-b border-ink/20 pb-2">
                 <Calendar size={16} className="text-ink" />
@@ -96,7 +146,10 @@ export const CreateElectionSchedule: React.FC = () => {
                   <input
                     type="date"
                     value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
+                    onChange={(e) => {
+                      setStartDate(e.target.value);
+                      setError('');
+                    }}
                     className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
                     required
                   />
@@ -116,7 +169,6 @@ export const CreateElectionSchedule: React.FC = () => {
               </div>
             </div>
 
-            {/* End Window */}
             <div className="border-2 border-ink p-5 bg-paper space-y-3">
               <div className="flex items-center gap-2 border-b border-ink/20 pb-2">
                 <Calendar size={16} className="text-ink" />
@@ -130,7 +182,10 @@ export const CreateElectionSchedule: React.FC = () => {
                   <input
                     type="date"
                     value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
+                    onChange={(e) => {
+                      setEndDate(e.target.value);
+                      setError('');
+                    }}
                     className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none focus:bg-paper"
                     required
                   />
@@ -150,7 +205,6 @@ export const CreateElectionSchedule: React.FC = () => {
               </div>
             </div>
 
-            {/* Early Voting Attestation */}
             <div
               onClick={() => setAllowEarlyVoting(!allowEarlyVoting)}
               className={`border-2 border-ink p-4 flex items-start gap-3 cursor-pointer transition-colors ${
@@ -167,23 +221,21 @@ export const CreateElectionSchedule: React.FC = () => {
                   Enable Pre-Consensus Early Balloting Buffer
                 </p>
                 <p className="font-sans text-xs text-ink-secondary mt-0.5">
-                  Allows authenticated electors to queue zero-knowledge encrypted ballots 48 hours prior to genesis block window.
+                  Allows authenticated electors to queue encrypted ballots prior to the standard window.
                 </p>
               </div>
             </div>
 
-            {/* Protocol Warning */}
             <div className="bg-canvas border-2 border-ink p-4 flex items-start gap-3 text-xs">
               <ShieldAlert size={18} className="text-ink flex-shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <span className="font-mono font-bold uppercase text-ink">Temporal Immutability Principle</span>
+                <span className="font-mono font-bold uppercase text-ink">Temporal Validation</span>
                 <p className="font-sans text-ink-secondary">
-                  Once consensus nodes ratify the election manifest at genesis block, schedule alterations require multi-signature quorum consensus by all governing trustees.
+                  Note: Closing date/time must be strictly after opening date/time.
                 </p>
               </div>
             </div>
 
-            {/* Stepper Navigation */}
             <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
               <BrutalistButton
                 type="button"

@@ -1,26 +1,22 @@
-// System Diagnostics, Feature Flags, and Health Telemetry API routes.
-
+// System Diagnostics, Feature Flags, Usage, Integrity Verification, and Health API routes.
 import { Router } from 'express';
 import { requireAuth, AuthenticatedRequest } from '../middleware/auth.middleware';
 import { requireRole } from '../middleware/rbac.middleware';
 import { prisma } from '../db/prisma';
+import { EncryptionService } from '../services/encryption.service';
+import { AuditService } from '../services/audit.service';
 
 const router = Router();
-/** Guard ensuring only SuperAdmin can inspect system telemetry and mutate feature flags */
 const requireSuperAdmin = requireRole(['SUPER_ADMIN']);
 
 // GET /api/system/feature-flags (SuperAdmin only)
-// Retrieves key-value boolean map and metadata list of all active feature flags.
 router.get('/feature-flags', requireAuth, requireSuperAdmin, async (_req: AuthenticatedRequest, res) => {
   try {
     const flags = await prisma.featureFlag.findMany({
-      orderBy: { key: 'asc' }
+      orderBy: { key: 'asc' },
     });
-
-    // Convert array to object for backward compat
     const flagsObj: Record<string, boolean> = {};
     flags.forEach(f => { flagsObj[f.key] = f.enabled; });
-
     res.json({ flags: flagsObj, flagDetails: flags });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch feature flags' });
@@ -28,19 +24,20 @@ router.get('/feature-flags', requireAuth, requireSuperAdmin, async (_req: Authen
 });
 
 // PUT /api/system/feature-flags (SuperAdmin only)
-// Upserts a feature flag toggle state and description.
 router.put('/feature-flags', requireAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
   try {
     const { key, enabled, description } = req.body;
-
-    if (!key) {
-      return res.status(400).json({ error: 'key is required' });
-    }
+    if (!key) return res.status(400).json({ error: 'key is required' });
 
     const flag = await prisma.featureFlag.upsert({
       where: { key },
-      update: { enabled, ...(description !== undefined && { description }) },
-      create: { key, enabled: enabled || false, description }
+      update: { enabled: Boolean(enabled), ...(description !== undefined && { description }) },
+      create: { key, enabled: Boolean(enabled), description },
+    });
+
+    await AuditService.log('FEATURE_FLAG_UPDATED', 'FEATURE_FLAG', flag.id, req.dbUser?.id, {
+      key: flag.key,
+      enabled: flag.enabled,
     });
 
     res.json({ success: true, flag });
@@ -50,62 +47,116 @@ router.put('/feature-flags', requireAuth, requireSuperAdmin, async (req: Authent
 });
 
 // GET /api/system/billing (SuperAdmin only)
-// Retrieves current tenant platform usage counters (active voters, estimated API calls).
+// Live usage breakdown calculated directly from PostgreSQL records.
 router.get('/billing', requireAuth, requireSuperAdmin, async (_req: AuthenticatedRequest, res) => {
   try {
-    // Real metrics from the DB to give meaningful data
-    const [totalUsers, totalVotes] = await Promise.all([
+    const [totalUsers, totalVotes, totalElections, activeElections, totalOrganizations, organizations] = await Promise.all([
       prisma.user.count(),
       prisma.encryptedVote.count(),
+      prisma.election.count(),
+      prisma.election.count({ where: { status: 'ACTIVE' } }),
+      prisma.organization.count(),
+      prisma.organization.findMany({
+        select: {
+          id: true,
+          name: true,
+          currency: true,
+          _count: { select: { users: true, elections: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
     ]);
 
     res.json({
-      isPlaceholder: true,
+      plan: 'SELF_HOSTED_NEON',
       currentCycle: {
         activeVoters: totalUsers,
-        apiRequests: totalVotes * 3, // rough estimate: token + submit + receipt
+        totalVotes,
+        totalElections,
+        activeElections,
+        totalOrganizations,
+        apiRequests: totalVotes * 3,
         amountDue: 0,
-        currency: 'USD'
+        currency: 'USD',
       },
-      plan: 'SELF_HOSTED',
-      message: 'Billing integration not yet configured. Connect a Stripe account for real billing.'
+      organizations: organizations.map(org => ({
+        id: org.id,
+        name: org.name,
+        currency: org.currency,
+        members: org._count.users,
+        elections: org._count.elections,
+      })),
     });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch billing info' });
+    res.status(500).json({ error: 'Failed to fetch usage metrics' });
   }
 });
 
 // POST /api/system/blockchain/sync (SuperAdmin only)
-// Placeholder endpoint verifying distributed ledger synchronization status.
-router.post('/blockchain/sync', requireAuth, requireSuperAdmin, async (_req: AuthenticatedRequest, res) => {
+// Cryptographically verifies every stored EncryptedVote hash against sha256(encryptedPayload).
+router.post('/blockchain/sync', requireAuth, requireSuperAdmin, async (req: AuthenticatedRequest, res) => {
   try {
+    const votes = await prisma.encryptedVote.findMany({
+      select: { id: true, electionId: true, encryptedPayload: true, voteHash: true },
+    });
+
+    let verifiedVotes = 0;
+    const mismatchedIds: string[] = [];
+    for (const vote of votes) {
+      const expected = EncryptionService.hashPayload(vote.encryptedPayload);
+      if (expected === vote.voteHash) {
+        verifiedVotes += 1;
+      } else {
+        mismatchedIds.push(vote.id);
+      }
+    }
+
+    const integrityRate = votes.length > 0 ? Number(((verifiedVotes / votes.length) * 100).toFixed(2)) : 100;
+    const verifiedAt = new Date().toISOString();
+
+    await AuditService.log('INTEGRITY_VERIFICATION_RUN', 'SYSTEM', 'encrypted_votes', req.dbUser?.id, {
+      checkedVotes: votes.length,
+      verifiedVotes,
+      mismatchedVotes: mismatchedIds.length,
+      integrityRate,
+    });
+
     res.json({
-      isPlaceholder: true,
-      success: true,
-      message: 'Blockchain sync is a planned feature. No distributed ledger is currently configured.',
-      nodesVerified: 0
+      success: mismatchedIds.length === 0,
+      checkedVotes: votes.length,
+      verifiedVotes,
+      mismatchedVotes: mismatchedIds.length,
+      mismatchedIds: mismatchedIds.slice(0, 20),
+      integrityRate,
+      verifiedAt,
+      message: mismatchedIds.length === 0
+        ? `All ${verifiedVotes} stored encrypted ballots matched their SHA-256 commitment hashes.`
+        : `${mismatchedIds.length} ballot hash mismatch(es) detected.`,
     });
   } catch (error) {
-    res.status(500).json({ error: 'Blockchain sync failed' });
+    res.status(500).json({ error: 'Integrity verification failed' });
   }
 });
 
 // GET /api/system/health (SuperAdmin only)
-// Deep system health probe testing live PostgreSQL connectivity, process uptime, and memory usage.
 router.get('/health', requireAuth, requireSuperAdmin, async (_req: AuthenticatedRequest, res) => {
   try {
-    // Test DB connection
     let dbConnection = 'DISCONNECTED';
+    let latencyMs: number | null = null;
+    const started = Date.now();
     try {
       await prisma.$queryRawUnsafe('SELECT 1');
+      latencyMs = Date.now() - started;
       dbConnection = 'CONNECTED';
     } catch { /* stays DISCONNECTED */ }
 
     res.json({
       uptime: process.uptime(),
       dbConnection,
+      dbLatencyMs: latencyMs,
       nodeVersion: process.version,
       memoryUsage: process.memoryUsage(),
+      timestamp: new Date().toISOString(),
     });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch system health' });

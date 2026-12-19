@@ -1,7 +1,7 @@
 // Ballot Review & Client-Side Cryptographic Sealing View.
 
 import React, { useState } from 'react';
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useElection } from '../hooks/useElections';
 import { voteApi } from '../api/elections';
@@ -9,26 +9,39 @@ import { CivicHeader } from '../components/CivicHeader';
 import { CivicFooter } from '../components/CivicFooter';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
-
 import { ShieldAlert, ArrowLeft, Check, AlertTriangle } from 'lucide-react';
 import JSEncrypt from 'jsencrypt';
 
 /**
- * VoteReview component executing the client-side cryptographic sealing
- * and anonymous ballot submission handshake.
+ * VoteReview component executing client-side RSA-2048 cryptographic sealing
+ * and anonymous single-use token ballot submission.
  */
 export const VoteReview: React.FC = () => {
-
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const selectedCandidateId = location.state?.selectedCandidate || location.state?.candidate?.id;
-  const { election } = useElection(id || '');
+  const state = (location.state as any) || {};
+
+  const { election, loading } = useElection(id || '');
   const { user } = useAuth();
   const [isCasting, setIsCasting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const candidate = election?.candidates?.find((c: any) => c.id === selectedCandidateId) || location.state?.candidate;
+  const selectedCandidateId: string | undefined = state.selectedCandidate || state.candidate?.id;
+  const selectedCandidateIds: string[] | undefined = Array.isArray(state.candidateIds)
+    ? state.candidateIds
+    : undefined;
+
+  const isMulti = election?.type === 'MULTI_CHOICE' || (selectedCandidateIds && selectedCandidateIds.length > 0);
+  const candidate =
+    election?.candidates?.find((c: any) => c.id === selectedCandidateId) || state.candidate;
+  const multiCandidates: any[] = selectedCandidateIds
+    ? selectedCandidateIds
+        .map(cid => election?.candidates?.find((c: any) => c.id === cid) || state.candidates?.find((c: any) => c.id === cid))
+        .filter(Boolean)
+    : [];
+
+  const hasSelection = isMulti ? multiCandidates.length > 0 : Boolean(candidate?.id);
 
   const handleCastVote = async () => {
     setIsCasting(true);
@@ -37,45 +50,96 @@ export const VoteReview: React.FC = () => {
     try {
       if (!user) throw new Error('User not authenticated');
       if (!id) throw new Error('Election ID is required');
-      if (!candidate?.id) throw new Error('Please select a valid candidate before submitting');
+      if (!hasSelection) throw new Error('Please return to the ballot and make a selection.');
 
-      // Request single-use voting token from backend
+      const publicKey = election?.publicKey || state.election?.publicKey;
+      if (!publicKey) {
+        throw new Error('Election public key is unavailable. Ballot cannot be sealed.');
+      }
+
       const tokenRes = await voteApi.requestToken(user, id);
       const token = tokenRes.token;
 
-      // Target JSON payload format required by tally decryption
-      const payload = JSON.stringify({ candidateId: candidate.id });
-      // Strict Cryptographic Sealing: Ensure election public key exists and payload is sealed
-      if (!election?.publicKey) {
-        throw new Error('Election public key is unavailable. Ballot cannot be sealed.');
-      }
+      const payload = isMulti
+        ? JSON.stringify({ candidateIds: multiCandidates.map((c: any) => c.id) })
+        : JSON.stringify({ candidateId: candidate.id });
+
       const encryptor = new JSEncrypt();
-      encryptor.setPublicKey(election.publicKey);
-      const encrypted = encryptor.encrypt(payload);
-      if (!encrypted) {
-        throw new Error('Cryptographic ballot encryption failed. Ballot was not transmitted.');
+      encryptor.setPublicKey(publicKey);
+      const encryptedPayload = encryptor.encrypt(payload);
+      if (!encryptedPayload) {
+        throw new Error('RSA-2048 ballot encryption failed. Ballot was not transmitted.');
       }
-      const encryptedPayload = encrypted;
 
       const submitRes = await voteApi.submit(id, token, encryptedPayload);
 
       navigate(`/voter/receipt/${id}`, {
         state: {
           receiptId: submitRes.receipt,
-          electionTitle: election?.title || 'Electoral Assembly',
-          candidate: candidate
-        }
+          electionTitle: election?.title || state.election?.title || 'Election Ballot',
+          candidate: isMulti ? undefined : candidate,
+        },
       });
-
     } catch (err: any) {
       setError(err?.error || err?.message || 'An error occurred during cryptographic submission.');
       setIsCasting(false);
     }
   };
 
+  if (loading && !state.candidate && !state.candidateIds) {
+    return (
+      <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans mobile-page">
+        <CivicHeader />
+        <main className="max-w-3xl mx-auto px-4 md:px-8 py-16 w-full flex-grow">
+          <div className="bg-paper border-2 border-ink shadow-brutal p-8 text-center font-mono text-sm">
+            LOADING ELECTION RECORD...
+          </div>
+        </main>
+        <CivicFooter />
+        <MobileBottomNav role="voter" />
+      </div>
+    );
+  }
+
+  if (!hasSelection) {
+    return (
+      <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans mobile-page">
+        <CivicHeader currentElectionTitle={election?.title} />
+        <main className="max-w-3xl mx-auto px-4 md:px-8 py-16 w-full flex-grow">
+          <div className="bg-paper border-2 border-ink shadow-brutal p-8 space-y-5">
+            <div className="flex items-center gap-2 text-civic-amber font-mono text-xs font-bold uppercase">
+              <AlertTriangle size={18} />
+              <span>No Ballot Selection Found</span>
+            </div>
+            <h1 className="font-display font-extrabold text-2xl uppercase text-ink">
+              Return to Ballot to Review
+            </h1>
+            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+              Your unsubmitted selection is kept only in browser memory for privacy and is cleared if this page is refreshed. Please return to the ballot to select your choice.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link to={id ? `/voter/ballot/${id}` : '/voter/elections'}>
+                <BrutalistButton variant="civic" size="md" iconLeft={<ArrowLeft size={16} />}>
+                  RETURN TO BALLOT
+                </BrutalistButton>
+              </Link>
+              <Link to="/voter/elections">
+                <BrutalistButton variant="secondary" size="md">
+                  ALL ELECTIONS
+                </BrutalistButton>
+              </Link>
+            </div>
+          </div>
+        </main>
+        <CivicFooter />
+        <MobileBottomNav role="voter" />
+      </div>
+    );
+  }
+
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
-      <CivicHeader currentElectionTitle={election?.title} />
+      <CivicHeader currentElectionTitle={election?.title || state.election?.title} />
 
       <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
         {/* Step Indicator Header */}
@@ -101,28 +165,46 @@ export const VoteReview: React.FC = () => {
               REVIEW OF RECORDED SELECTION
             </span>
             <h1 className="font-display font-extrabold text-2xl md:text-3xl uppercase text-ink tracking-tight">
-              {election?.title || '2026 Institutional General Assembly'}
+              {election?.title || state.election?.title || 'Election Ballot'}
             </h1>
           </div>
 
-          {/* Selected Candidate Slate Card */}
-          <div className="p-6 bg-canvas border-2 border-ink">
-            <span className="font-mono text-[10px] text-ink-muted uppercase tracking-widest block mb-1">
-              RECORDED BALLOT SELECTION:
+          {/* Selected Candidate(s) */}
+          <div className="p-6 bg-canvas border-2 border-ink space-y-3">
+            <span className="font-mono text-[10px] text-ink-muted uppercase tracking-widest block">
+              {isMulti ? `SELECTED OPTIONS (${multiCandidates.length}):` : 'RECORDED BALLOT SELECTION:'}
             </span>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display font-extrabold text-2xl text-ink uppercase">
-                  {candidate.name}
-                </h2>
-                <p className="font-mono text-xs font-bold text-civic-blue uppercase mt-0.5">
-                  {candidate.party}
-                </p>
+            {isMulti ? (
+              <div className="space-y-2">
+                {multiCandidates.map((item: any) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-paper border border-wire-subtle"
+                  >
+                    <h2 className="font-display font-extrabold text-lg text-ink uppercase">
+                      {item.name}
+                    </h2>
+                    <div className="font-mono text-xs text-ink-muted font-bold">
+                      [{item.id}]
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="p-2 border border-wire/30 bg-paper font-mono text-xs text-ink font-bold shrink-0">
-                [SLATE: {candidate.registrationNumber || candidate.id}]
+            ) : (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display font-extrabold text-2xl text-ink uppercase">
+                    {candidate.name}
+                  </h2>
+                  {candidate.bio && (
+                    <p className="font-sans text-xs text-ink-secondary mt-1">{candidate.bio}</p>
+                  )}
+                </div>
+                <div className="p-2 border border-wire/30 bg-paper font-mono text-xs text-ink font-bold shrink-0">
+                  [{candidate.id}]
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Irreversibility Warning */}
@@ -132,23 +214,25 @@ export const VoteReview: React.FC = () => {
               <span className="font-bold uppercase block text-civic-red mb-1">
                 IRREVERSIBLE CIVIC ACTION:
               </span>
-              Submitting this ballot will generate an asymmetric cryptographic commitment and record it on the immutable ledger. Once recorded, your ballot cannot be altered, canceled, or re-voted.
+              Submitting this ballot seals your choice with the election&apos;s RSA-2048 public key and submits it using an anonymous single-use token. Once recorded, your ballot cannot be altered, canceled, or re-voted.
             </div>
           </div>
 
-          {/* Pre-submission Cryptographic Checklist */}
+          {/* Pre-submission Checklist */}
           <div className="space-y-2 font-mono text-xs border-t border-wire-hairline pt-4">
             <div className="flex items-center justify-between text-ink-secondary">
-              <span>BALLOT BLINDING FACTOR:</span>
-              <span className="text-ink font-bold">READY (ON CLIENT)</span>
+              <span>CLIENT ENCRYPTION:</span>
+              <span className="text-ink font-bold">
+                {(election?.publicKey || state.election?.publicKey) ? 'RSA-2048 KEY READY' : 'MISSING KEY'}
+              </span>
             </div>
             <div className="flex items-center justify-between text-ink-secondary">
-              <span>ANONYMIZED VOTING TOKEN:</span>
-              <span className="text-ink font-bold">SINGLE-USE AUTHORIZED</span>
+              <span>SUBMISSION TOKEN:</span>
+              <span className="text-ink font-bold">SINGLE-USE (ISSUED ON CONFIRM)</span>
             </div>
             <div className="flex items-center justify-between text-ink-secondary">
-              <span>TARGET LEDGER MERKLE BLOCK:</span>
-              <span className="text-ink font-bold">#14,892,105</span>
+              <span>RECEIPT FORMAT:</span>
+              <span className="text-ink font-bold">SHA-256 OF CIPHERTEXT</span>
             </div>
           </div>
 
@@ -163,7 +247,7 @@ export const VoteReview: React.FC = () => {
             <BrutalistButton
               variant="secondary"
               size="lg"
-              onClick={() => navigate(-1)}
+              onClick={() => navigate(id ? `/voter/ballot/${id}` : -1 as any)}
               iconLeft={<ArrowLeft size={16} />}
               disabled={isCasting}
             >
@@ -178,7 +262,7 @@ export const VoteReview: React.FC = () => {
               isLoading={isCasting}
               iconRight={<Check size={18} strokeWidth={3} />}
             >
-              {isCasting ? "SEALING & CASTING BALLOT..." : "CONFIRM & CAST VOTE NOW"}
+              {isCasting ? 'SEALING & CASTING BALLOT...' : 'CONFIRM & CAST VOTE NOW'}
             </BrutalistButton>
           </div>
         </div>

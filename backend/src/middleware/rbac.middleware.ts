@@ -35,6 +35,10 @@ export const requireRole = (allowedRoles: string[]) => {
         return res.status(401).json({ error: 'User not found in database' });
       }
 
+      if (!user.isActive) {
+        return res.status(403).json({ error: 'Account is disabled' });
+      }
+
       const userRoles = user.roles.map(ur => ur.role.name);
 
       const hasPermission = userRoles.some(role => allowedRoles.includes(role));

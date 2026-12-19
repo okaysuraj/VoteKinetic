@@ -8,29 +8,56 @@ import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
 import { ArrowRight, ArrowLeft, Key, Fingerprint, Plus, Trash2, X, Users } from 'lucide-react';
 
+const DRAFT_KEY = 'vk_election_draft';
+
+function readDraft(): Record<string, any> {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
 export const CreateElectionEligibilityRules: React.FC = () => {
   const navigate = useNavigate();
-  const [mfaRequired, setMfaRequired] = useState(true);
-  const [biometricRequired, setBiometricRequired] = useState(false);
-  const [quorumThreshold, setQuorumThreshold] = useState('50');
-  const [registrationMode, setRegistrationMode] = useState<'whitelist' | 'domain' | 'open'>('whitelist');
-  const [domains, setDomains] = useState(['@civic.gov', '@agency.gov', '@state.org']);
+  const initialDraft = readDraft();
+  const [mfaRequired, setMfaRequired] = useState(initialDraft.mfaRequired ?? true);
+  const [biometricRequired, setBiometricRequired] = useState(initialDraft.biometricRequired ?? false);
+  const [quorumThreshold, setQuorumThreshold] = useState(String(initialDraft.quorumThreshold ?? '50'));
+  const [registrationMode, setRegistrationMode] = useState<'whitelist' | 'domain' | 'open'>(
+    initialDraft.registrationMode || 'whitelist'
+  );
+  const [domains, setDomains] = useState<string[]>(Array.isArray(initialDraft.domains) ? initialDraft.domains : []);
   const [newDomain, setNewDomain] = useState('');
 
   const handleAddDomain = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newDomain.trim() && !domains.includes(newDomain.trim())) {
-      const formatted = newDomain.startsWith('@') ? newDomain.trim() : `@${newDomain.trim()}`;
+    const trimmed = newDomain.trim();
+    if (!trimmed) return;
+    const formatted = trimmed.startsWith('@') ? trimmed : `@${trimmed}`;
+    if (!domains.includes(formatted)) {
       setDomains([...domains, formatted]);
-      setNewDomain('');
     }
+    setNewDomain('');
   };
 
   const handleRemoveDomain = (d: string) => {
-    setDomains(domains.filter(item => item !== d));
+    setDomains(domains.filter((item) => item !== d));
   };
 
   const handleNext = () => {
+    const currentDraft = readDraft();
+    sessionStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({
+        ...currentDraft,
+        mfaRequired,
+        biometricRequired,
+        quorumThreshold: Number(quorumThreshold) || 50,
+        registrationMode,
+        domains,
+      })
+    );
     navigate('/admin/create-election/step-5');
   };
 
@@ -39,7 +66,6 @@ export const CreateElectionEligibilityRules: React.FC = () => {
       <CivicHeader />
 
       <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Step Header */}
         <div className="flex items-center justify-between border-b-2 border-ink pb-3">
           <div className="flex items-center gap-2 font-mono text-xs">
             <span className="bg-ink text-paper px-2.5 py-1 font-bold">
@@ -55,7 +81,6 @@ export const CreateElectionEligibilityRules: React.FC = () => {
           </Link>
         </div>
 
-        {/* Eligibility Card */}
         <CivicCard
           headerPrefix="// CITIZEN PARTICIPATION CRITERIA"
           title="ELECTORATE QUALIFICATION RULES"
@@ -67,11 +92,10 @@ export const CreateElectionEligibilityRules: React.FC = () => {
                 Access & Verification Gateways
               </h2>
               <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
-                Establish the cryptographic identity criteria required for citizens to decrypt and submit an official ballot.
+                Establish the participation criteria recorded with this election draft.
               </p>
             </div>
 
-            {/* Registration Mode Selection */}
             <div className="space-y-2">
               <label className="font-mono text-xs font-bold text-ink uppercase flex items-center gap-1.5">
                 <Users size={14} />
@@ -79,25 +103,13 @@ export const CreateElectionEligibilityRules: React.FC = () => {
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                  {
-                    id: 'whitelist',
-                    title: 'Closed White-List',
-                    desc: 'Pre-registered citizen IDs only. Strict precinct roll.'
-                  },
-                  {
-                    id: 'domain',
-                    title: 'Domain Match',
-                    desc: 'Institutional email domain attestation required.'
-                  },
-                  {
-                    id: 'open',
-                    title: 'Open Quorum',
-                    desc: 'Any verified sovereign identity in the jurisdiction.'
-                  }
+                  { id: 'whitelist', title: 'Closed White-List', desc: 'Pre-registered citizen IDs only. Strict precinct roll.' },
+                  { id: 'domain', title: 'Domain Match', desc: 'Institutional email domain attestation required.' },
+                  { id: 'open', title: 'Open Quorum', desc: 'Any verified sovereign identity in the jurisdiction.' },
                 ].map((mode) => (
                   <div
                     key={mode.id}
-                    onClick={() => setRegistrationMode(mode.id as any)}
+                    onClick={() => setRegistrationMode(mode.id as 'whitelist' | 'domain' | 'open')}
                     className={`border-2 border-ink p-3.5 cursor-pointer transition-all ${
                       registrationMode === mode.id
                         ? 'bg-ink text-paper shadow-brutal-sm'
@@ -117,7 +129,6 @@ export const CreateElectionEligibilityRules: React.FC = () => {
               </div>
             </div>
 
-            {/* Domain White-list (shown when domain or whitelist) */}
             <div className="border-2 border-ink p-5 bg-paper space-y-4">
               <div className="flex items-center justify-between border-b border-ink/20 pb-2">
                 <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
@@ -141,27 +152,30 @@ export const CreateElectionEligibilityRules: React.FC = () => {
                 </BrutalistButton>
               </form>
 
-              <div className="flex flex-wrap gap-2 pt-1">
-                {domains.map((domain) => (
-                  <span
-                    key={domain}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 border-2 border-ink bg-canvas font-mono text-xs font-bold text-ink"
-                  >
-                    <span>{domain}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveDomain(domain)}
-                      className="hover:text-red-600 transition-colors"
-                      title="Remove Domain"
+              {domains.length > 0 ? (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {domains.map((domain) => (
+                    <span
+                      key={domain}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 border-2 border-ink bg-canvas font-mono text-xs font-bold text-ink"
                     >
-                      <Trash2 size={13} />
-                    </button>
-                  </span>
-                ))}
-              </div>
+                      <span>{domain}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveDomain(domain)}
+                        className="hover:text-red-600 transition-colors"
+                        title="Remove Domain"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="font-mono text-[11px] text-ink-muted">No domain restrictions configured.</p>
+              )}
             </div>
 
-            {/* Quorum and Minimum Turnout */}
             <div className="border-2 border-ink p-5 bg-paper space-y-3">
               <div className="flex items-center justify-between">
                 <div>
@@ -169,7 +183,7 @@ export const CreateElectionEligibilityRules: React.FC = () => {
                     Statutory Quorum Threshold
                   </span>
                   <p className="font-sans text-xs text-ink-secondary mt-0.5">
-                    Minimum electorate turnout percentage required for ballot outcome ratification.
+                    Minimum electorate turnout percentage required for ratification.
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 font-mono text-sm font-bold border-2 border-ink px-3 py-1 bg-canvas">
@@ -186,13 +200,11 @@ export const CreateElectionEligibilityRules: React.FC = () => {
               </div>
             </div>
 
-            {/* Authentication Enclave Requirements */}
             <div className="border-2 border-ink p-5 bg-paper space-y-4">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink block border-b border-ink/20 pb-2">
-                Mandatory Hardware Integrity Verification
+                Authentication Enclave Requirements
               </span>
 
-              {/* MFA Toggle */}
               <div
                 onClick={() => setMfaRequired(!mfaRequired)}
                 className={`border-2 border-ink p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
@@ -207,16 +219,15 @@ export const CreateElectionEligibilityRules: React.FC = () => {
                 <div className="flex-grow">
                   <p className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
                     <Key size={14} />
-                    Mandatory Dual-Factor Authentication (TOTP / Hardware Token)
+                    Mandatory Dual-Factor Authentication
                   </p>
                   <p className="font-sans text-xs text-ink-secondary mt-0.5">
-                    Electors must present a secondary time-based one-time challenge prior to receiving blinded session tokens.
+                    Require secondary verification before issuing one-time voting tokens.
                   </p>
                 </div>
                 {mfaRequired && <StatusStamp status="active" label="REQUIRED" />}
               </div>
 
-              {/* Biometrics Toggle */}
               <div
                 onClick={() => setBiometricRequired(!biometricRequired)}
                 className={`border-2 border-ink p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
@@ -231,10 +242,10 @@ export const CreateElectionEligibilityRules: React.FC = () => {
                 <div className="flex-grow">
                   <p className="font-mono text-xs font-bold uppercase text-ink flex items-center gap-1.5">
                     <Fingerprint size={14} />
-                    FIPS 140-3 Hardware Biometric Enclave
+                    Hardware Biometric Verification
                   </p>
                   <p className="font-sans text-xs text-ink-secondary mt-0.5">
-                    Restricts voting exclusively to devices with audited biometric hardware key storage (WebAuthn Passkeys).
+                    Require WebAuthn / hardware enclave verification where available.
                   </p>
                 </div>
                 {biometricRequired ? (
@@ -245,7 +256,6 @@ export const CreateElectionEligibilityRules: React.FC = () => {
               </div>
             </div>
 
-            {/* Stepper Navigation */}
             <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
               <BrutalistButton
                 type="button"

@@ -9,7 +9,7 @@ import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowLeft, UploadCloud, FileSpreadsheet, Download, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, UploadCloud, FileSpreadsheet, Download, CheckCircle2, ShieldCheck, AlertCircle } from 'lucide-react';
 
 export const ImportVotersUpload: React.FC = () => {
   const navigate = useNavigate();
@@ -24,51 +24,66 @@ export const ImportVotersUpload: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState('');
 
   useEffect(() => {
+    let active = true;
     if (user) {
-      electionApi.listAll(user)
-        .then(res => {
+      electionApi
+        .listAll(user)
+        .then((res) => {
+          if (!active) return;
           const list = res.elections || [];
           setElections(list);
           if (!selectedElectionId && list.length > 0) {
             setSelectedElectionId(list[0].id);
           }
         })
-        .catch(err => console.error('Failed to load elections', err));
+        .catch((err) => {
+          if (active) setError(err?.message || 'Failed to load elections.');
+        });
     }
+    return () => {
+      active = false;
+    };
   }, [user]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       setFile(e.target.files[0]);
+      setError('');
     }
+  };
+
+  const handleDownloadTemplate = () => {
+    const csv = 'email\nvoter1@example.org\nvoter2@example.org\n';
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'voter_manifest_template.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleImport = async () => {
     if (!file || !user) return;
     if (!selectedElectionId) {
-      setError('Please select an election docket for enrollment.');
+      setError('Please select an election for enrollment.');
       return;
     }
 
     setIsProcessing(true);
     setError('');
+    setSuccessMsg('');
 
     try {
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        const csvContent = event.target?.result as string;
-        try {
-          await adminApi.importVoters(user, selectedElectionId, csvContent);
-          setSuccessMsg('Voters successfully registered.');
-          setTimeout(() => navigate('/admin/voters'), 1000);
-        } catch (apiErr: any) {
-          setError(apiErr?.error || apiErr?.message || 'Failed to import voters.');
-          setIsProcessing(false);
-        }
-      };
-      reader.readAsText(file);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to read CSV file.');
+      const csvContent = await file.text();
+      await adminApi.importVoters(user, selectedElectionId, csvContent);
+      setSuccessMsg('Voters imported successfully. Redirecting to registry...');
+      navigate('/admin/voters');
+    } catch (apiErr: any) {
+      setError(apiErr?.error || apiErr?.message || 'Failed to import voters.');
+    } finally {
       setIsProcessing(false);
     }
   };
@@ -78,7 +93,6 @@ export const ImportVotersUpload: React.FC = () => {
       <CivicHeader />
 
       <main className="max-w-3xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Navigation Bar */}
         <div className="flex items-center justify-between border-b-2 border-ink pb-3">
           <Link
             to="/admin/voters"
@@ -87,13 +101,11 @@ export const ImportVotersUpload: React.FC = () => {
             <ArrowLeft size={14} />
             <span>Return to Voter Registry</span>
           </Link>
-          <div className="flex items-center gap-2 font-mono text-xs">
-            <span className="text-ink-muted">BATCH ENGINE:</span>
-            <span className="bg-ink text-paper px-2 py-0.5 font-bold">SHA-256 CSV PARSER</span>
-          </div>
+          <span className="bg-ink text-paper px-2 py-0.5 font-mono text-xs font-bold">
+            CSV IMPORTER
+          </span>
         </div>
 
-        {/* Upload Card */}
         <CivicCard
           headerPrefix="// ELECTORATE ROLL INGESTION"
           title="BATCH IMPORT VOTER REGISTRY"
@@ -106,28 +118,59 @@ export const ImportVotersUpload: React.FC = () => {
                   CSV Roster Ingestion
                 </h2>
                 <p className="font-sans text-xs md:text-sm text-ink-secondary mt-1">
-                  Upload an accredited citizen roster file to generate blinded public key credentials.
+                  Upload a CSV file of eligible voter email addresses to enroll them in an election.
                 </p>
               </div>
               <StatusStamp status="active" label="PARSER READY" />
             </div>
 
-            {/* Template Download Card */}
+            {error && (
+              <div className="bg-red-50 border-2 border-red-600 p-3 flex items-start gap-2 text-xs text-red-900">
+                <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+                <span className="font-mono font-bold">{error}</span>
+              </div>
+            )}
+
+            {successMsg && (
+              <div className="bg-emerald-50 border-2 border-emerald-700 p-3 flex items-center gap-2 text-xs font-mono font-bold text-emerald-900">
+                <CheckCircle2 size={16} />
+                <span>{successMsg}</span>
+              </div>
+            )}
+
+            <div>
+              <label className="font-mono text-xs font-bold uppercase text-ink block mb-1">
+                Target Election *
+              </label>
+              <select
+                value={selectedElectionId}
+                onChange={(e) => setSelectedElectionId(e.target.value)}
+                className="w-full bg-canvas border-2 border-ink p-2.5 font-mono text-xs font-bold text-ink focus:outline-none"
+              >
+                <option value="">Select an election...</option>
+                {elections.map((el) => (
+                  <option key={el.id} value={el.id}>
+                    {el.title} ({el.status})
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="bg-canvas border-2 border-ink p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <FileSpreadsheet size={24} className="text-ink flex-shrink-0" />
                 <div>
                   <span className="font-mono text-xs font-bold uppercase text-ink block">
-                    Official Precinct Schema Specification (.CSV)
+                    CSV Template (.CSV)
                   </span>
                   <p className="font-sans text-xs text-ink-secondary">
-                    Requires columns: `citizen_id`, `legal_name`, `email`, `precinct_code`, `enclave_pubkey`
+                    One voter email per line with header `email`.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => alert('Downloading official template voter_manifest_template.csv')}
+                onClick={handleDownloadTemplate}
                 className="font-mono text-xs font-bold border-2 border-ink bg-paper px-3 py-1.5 hover:bg-ink hover:text-paper transition-colors flex items-center gap-1.5 self-start sm:self-auto flex-shrink-0"
               >
                 <Download size={13} />
@@ -135,12 +178,11 @@ export const ImportVotersUpload: React.FC = () => {
               </button>
             </div>
 
-            {/* Drag & Drop File Container */}
             <input
               type="file"
               ref={fileInputRef}
               onChange={handleFileChange}
-              accept=".csv,.xlsx"
+              accept=".csv,text/csv"
               className="hidden"
             />
             <div
@@ -156,7 +198,7 @@ export const ImportVotersUpload: React.FC = () => {
                 {file ? `Selected: ${file.name}` : 'CLICK TO SELECT CSV VOTER ROSTER FILE'}
               </p>
               <p className="font-sans text-xs text-ink-secondary">
-                Supported formats: RFC-4180 CSV, XLSX (Maximum batch size: 250,000 electors)
+                Supported format: RFC-4180 CSV
               </p>
             </div>
 
@@ -165,41 +207,35 @@ export const ImportVotersUpload: React.FC = () => {
                 <span className="font-bold text-ink">
                   FILE SIZE: {(file.size / 1024).toFixed(1)} KB
                 </span>
-                <span className="text-ink-secondary">
-                  READY FOR PARSING & CRYPTOGRAPHIC INGESTION
-                </span>
+                <span className="text-ink-secondary">READY FOR IMPORT</span>
               </div>
             )}
 
-            {/* Cryptographic Compliance Warning */}
             <div className="bg-canvas border-2 border-ink p-4 flex items-start gap-3 text-xs">
               <ShieldCheck size={18} className="text-ink flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span className="font-mono font-bold uppercase text-ink">Privacy & Blind Ingestion Safeguard</span>
-                <p className="font-sans text-ink-secondary">
-                  Each enrolled citizen record generates a zero-knowledge credential challenge. Raw identity records are never exposed to validator nodes.
-                </p>
-              </div>
+              <p className="font-sans text-ink-secondary">
+                Imported emails are added directly to the selected election's eligibility roll.
+              </p>
             </div>
 
-            {/* Actions */}
             <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-4 border-t-2 border-ink">
               <BrutalistButton
                 type="button"
                 variant="outline"
                 onClick={() => navigate('/admin/voters')}
                 icon={<ArrowLeft size={16} />}
+                disabled={isProcessing}
               >
                 CANCEL
               </BrutalistButton>
               <BrutalistButton
                 type="button"
                 variant="primary"
-                disabled={!file || isProcessing}
+                disabled={!file || isProcessing || !selectedElectionId}
                 onClick={handleImport}
                 icon={<CheckCircle2 size={16} />}
               >
-                {isProcessing ? 'PARSING & COMMITTING TO LEDGER...' : 'PROCESS VOTER ROLL'}
+                {isProcessing ? 'IMPORTING...' : 'PROCESS VOTER ROLL'}
               </BrutalistButton>
             </div>
           </div>

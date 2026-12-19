@@ -14,6 +14,14 @@ const requireSuperAdmin = requireRole(['SUPER_ADMIN']);
 /** Enforces SUPER_ADMIN or ORG_ADMIN access level */
 const requireOrgAdminOrSuper = requireRole(['SUPER_ADMIN', 'ORG_ADMIN']);
 
+/** Verifies an ORG_ADMIN belongs to the target organization; SUPER_ADMIN always passes. */
+function canAccessOrg(req: AuthenticatedRequest, orgId: string): boolean {
+  const user = req.dbUser as { roles?: Array<{ role: { name: string }; organizationId?: string | null }> } | undefined;
+  const roles = user?.roles ?? [];
+  if (roles.some(r => r.role.name === 'SUPER_ADMIN')) return true;
+  return roles.some(r => r.role.name === 'ORG_ADMIN' && r.organizationId === orgId);
+}
+
 /** Validation schema for creating a new organization */
 const createOrgSchema = z.object({
   name: z.string().min(2),
@@ -37,7 +45,7 @@ router.post('/', requireAuth, requireSuperAdmin, async (req: AuthenticatedReques
       }
     });
 
-    await AuditService.log('ORGANIZATION_CREATED', 'ORGANIZATION', org.id, req.user?.uid);
+    await AuditService.log('ORGANIZATION_CREATED', 'ORGANIZATION', org.id, req.dbUser?.id);
     res.json({ organization: org });
   } catch (error: any) {
     res.status(400).json({ error: error.message || 'Failed to create organization' });
@@ -86,6 +94,9 @@ router.get('/', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRe
 router.get('/:id', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
+    if (!canAccessOrg(req, id)) {
+      return res.status(403).json({ error: 'Forbidden: No access to this organization' });
+    }
 
     const org = await prisma.organization.findUnique({
       where: { id },
@@ -139,6 +150,9 @@ const updateOrgSchema = z.object({
 router.patch('/:id', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
+    if (!canAccessOrg(req, id)) {
+      return res.status(403).json({ error: 'Forbidden: No access to this organization' });
+    }
     const data = updateOrgSchema.parse(req.body);
 
     const org = await prisma.organization.update({
@@ -146,7 +160,7 @@ router.patch('/:id', requireAuth, requireOrgAdminOrSuper, async (req: Authentica
       data
     });
 
-    await AuditService.log('ORGANIZATION_UPDATED', 'ORGANIZATION', id, req.user?.uid, data);
+    await AuditService.log('ORGANIZATION_UPDATED', 'ORGANIZATION', id, req.dbUser?.id, data);
     res.json({ organization: org });
   } catch (error: any) {
     res.status(400).json({ error: error.message || 'Failed to update organization' });
@@ -160,6 +174,9 @@ router.patch('/:id', requireAuth, requireOrgAdminOrSuper, async (req: Authentica
 router.get('/:id/members', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
+    if (!canAccessOrg(req, id)) {
+      return res.status(403).json({ error: 'Forbidden: No access to this organization' });
+    }
 
     const members = await prisma.userRole.findMany({
       where: { organizationId: id },
@@ -190,6 +207,9 @@ const addMemberSchema = z.object({
 router.post('/:id/members', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id } = req.params;
+    if (!canAccessOrg(req, id)) {
+      return res.status(403).json({ error: 'Forbidden: No access to this organization' });
+    }
     const { email, roleName } = addMemberSchema.parse(req.body);
 
     // Find or validate user
@@ -217,7 +237,7 @@ router.post('/:id/members', requireAuth, requireOrgAdminOrSuper, async (req: Aut
       }
     });
 
-    await AuditService.log('MEMBER_ADDED', 'ORGANIZATION', id, req.user?.uid, { email, roleName });
+    await AuditService.log('MEMBER_ADDED', 'ORGANIZATION', id, req.dbUser?.id, { email, roleName });
     res.json({ member: membership });
   } catch (error: any) {
     if (error.code === 'P2002') {
@@ -237,6 +257,9 @@ const updateMemberSchema = z.object({
 router.patch('/:id/members/:memberId', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id, memberId } = req.params;
+    if (!canAccessOrg(req, id)) {
+      return res.status(403).json({ error: 'Forbidden: No access to this organization' });
+    }
     const { roleName } = updateMemberSchema.parse(req.body);
 
     if (roleName) {
@@ -245,13 +268,13 @@ router.patch('/:id/members/:memberId', requireAuth, requireOrgAdminOrSuper, asyn
         return res.status(400).json({ error: `Role '${roleName}' does not exist` });
       }
 
-      await prisma.userRole.update({
-        where: { id: memberId },
+      await prisma.userRole.updateMany({
+        where: { id: memberId, organizationId: id },
         data: { roleId: role.id }
       });
     }
 
-    await AuditService.log('MEMBER_UPDATED', 'ORGANIZATION', id, req.user?.uid, { memberId, roleName });
+    await AuditService.log('MEMBER_UPDATED', 'ORGANIZATION', id, req.dbUser?.id, { memberId, roleName });
     res.json({ success: true });
   } catch (error: any) {
     res.status(400).json({ error: error.message || 'Failed to update member' });
@@ -263,12 +286,15 @@ router.patch('/:id/members/:memberId', requireAuth, requireOrgAdminOrSuper, asyn
 router.delete('/:id/members/:memberId', requireAuth, requireOrgAdminOrSuper, async (req: AuthenticatedRequest, res) => {
   try {
     const { id, memberId } = req.params;
+    if (!canAccessOrg(req, id)) {
+      return res.status(403).json({ error: 'Forbidden: No access to this organization' });
+    }
 
-    await prisma.userRole.delete({
-      where: { id: memberId }
+    await prisma.userRole.deleteMany({
+      where: { id: memberId, organizationId: id }
     });
 
-    await AuditService.log('MEMBER_REMOVED', 'ORGANIZATION', id, req.user?.uid, { memberId });
+    await AuditService.log('MEMBER_REMOVED', 'ORGANIZATION', id, req.dbUser?.id, { memberId });
     res.json({ success: true });
   } catch (error: any) {
     res.status(400).json({ error: error.message || 'Failed to remove member' });

@@ -87,6 +87,22 @@ export const tallyApi = {
   /** Export official results */
   exportResults: (user: User, electionId: string) =>
     request<{ success: boolean; export: any; message: string }>(`/tally/${electionId}/export`, user),
+
+  /** Public official results for any authenticated user once election is CLOSED or ARCHIVED */
+  getPublicResults: (user: User, electionId: string) =>
+    request<{
+      electionId: string;
+      title: string;
+      type: string;
+      status: string;
+      totalVotes: number;
+      validVotes: number;
+      invalidVotes: number;
+      candidates: Array<{ id: string; name: string; bio?: string | null; votes: number; percentage: number }>;
+      winnerId?: string | null;
+      rankedRounds?: any;
+      tally: Record<string, number>;
+    }>(`/tally/${electionId}/public`, user),
 };
 
 export const voteApi = {
@@ -104,4 +120,17 @@ export const voteApi = {
         body: JSON.stringify({ electionId, token, encryptedPayload })
       }
     ),
+
+  /** Anonymous SHA-256 receipt lookup */
+  verifyReceipt: (receiptHash: string) =>
+    request<{
+      found: boolean;
+      receiptHash: string;
+      electionId?: string;
+      electionTitle?: string;
+      electionStatus?: string;
+      submittedAt?: string;
+      integrityVerified?: boolean;
+      message?: string;
+    }>(`/vote/verify/${encodeURIComponent(receiptHash.trim())}`, null),
 };

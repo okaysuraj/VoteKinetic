@@ -60,15 +60,29 @@ Keep routers responsible for request validation, access checks, and HTTP respons
 
 Keep token consumption and vote persistence together in the backend transaction. Do not change stored key formats or encryption behavior without a data migration plan.
 
-Mobile `services/offlineSync.ts` stores encrypted ballots in AsyncStorage. The dashboard requests a sync on mount. This is a foreground retry queue; it does not register an operating-system background task. Permanent HTTP 400/403 rejections leave the queue; transient failures remain for a later attempt.
+Mobile `services/offlineSync.ts` stores encrypted ballots in AsyncStorage. The dashboard requests a sync on mount and `App.tsx` triggers a sync whenever the app returns to the foreground. This is a foreground retry queue; it does not register an operating-system background task. Permanent HTTP 400/403 rejections leave the queue (logged via `console.warn`); transient failures remain for a later attempt.
+
+## Security & parity hardening notes
+
+- Election API responses strip `encryptedPrivateKey` via `omitPrivateKey()` before leaving `routes/election.routes.ts`.
+- `services/encryption.service.ts` wraps election private keys with **v2 AES-256-GCM** (`v2:iv:authTag:ciphertext`, full 32-byte raw SHA-256 digest of `MASTER_KEY`) while keeping transparent decryption for legacy `iv:authTag:ciphertext` rows and providing `reEncryptPrivateKey()`.
+- `services/reminderWorker.ts` polls due `Reminder` rows every 60 seconds, creates persistent `Notification` rows for non-voted eligible voters, and marks reminders `sent: true` transactionally.
+- `routes/broadcast.routes.ts` fans out persistent `Notification` rows to targeted recipients (`all`, `election-specific`, or `org-specific`) and returns `deliveredCount`.
+- `routes/system.routes.ts` serves real PostgreSQL usage metrics from `GET /api/system/billing`, verifies stored `EncryptedVote.voteHash` digests via `POST /api/system/blockchain/sync`, and reports `dbLatencyMs` on `GET /api/system/health`.
+- `routes/vote.routes.ts` exposes public anonymous receipt lookup at `GET /api/vote/verify/:receiptHash`, and `routes/tally.routes.ts` exposes official closed-election results at `GET /api/tally/:id/public`.
+- `middleware/rbac.middleware.ts` rejects deactivated users (`isActive: false`) with HTTP `403`, and blocking a user also disables their Firebase Auth account and revokes refresh tokens.
+- `routes/organization.routes.ts` scopes `ORG_ADMIN` reads, edits, and member mutations to organizations the admin belongs to (`SUPER_ADMIN` can access all).
+- `routes/admin.routes.ts` `GET /api/admin/dashboard` serves `SUPER_ADMIN`, `ORG_ADMIN`, `ELECTION_ADMIN`, `OBSERVER`, and `AUDITOR` with `activeElections` and `totalVoters`, and `GET /api/admin/audit-logs` grants read access to `OBSERVER` and `AUDITOR`.
+- `AuditService.log()` callers pass `req.dbUser?.id` (Prisma `User.id`) rather than Firebase UIDs.
+- Both `frontend/src/api/request.ts` and `mobile/src/api/request.ts` enforce a 20-second `AbortController` request timeout.
 
 ## Known implementation boundaries
 
-Several routed screens still contain demonstration data or unfinished controls. Keeping a route does not imply that every displayed feature has a backend implementation. Check the screen and its API handler together before changing behavior.
+Broadcasts and reminders deliver persistent in-app `Notification` records in PostgreSQL; external SMTP email or Expo/FCM push delivery requires an additional transport worker.
 
-Broadcasts store requested delivery channels, but there is no external email/push delivery worker. Reminders store scheduling data; they also need a worker for timed delivery. Removing unused notification stubs did not remove a running delivery service.
+Web `BiometricSetup` and `BiometricUnlock` detect browser platform-authenticator capability via WebAuthn, without a server-side WebAuthn registration/assertion backend; web sign-in continues to use Firebase Email/Password.
 
-Web access guards retain the existing development preview behavior. Backend middleware remains responsible for authorizing API operations.
+Web access guards retain the existing development preview behavior (`import.meta.env.PROD` enforces authentication and role checks in production builds). Backend middleware remains responsible for authorizing API operations.
 
 ## Working conventions
 

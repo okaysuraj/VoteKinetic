@@ -122,7 +122,8 @@ export const Login: React.FC = () => {
               </BrutalistButton>
             </form>
 
-            {/* Quick Demo Credentials Bar for Testing */}
+            {/* Quick Demo Credentials Bar (Development Only) */}
+            {import.meta.env.DEV && (
             <div className="mt-6 pt-5 border-t border-wire-hairline text-left">
               <span className="font-mono text-[10px] uppercase tracking-widest text-ink-muted block mb-2">
                 // INSTANT DEMO ROLES (CLICK TO POPULATE):
@@ -151,6 +152,7 @@ export const Login: React.FC = () => {
                 </button>
               </div>
             </div>
+            )}
           </CivicCard>
 
           {/* Registration Redirect */}

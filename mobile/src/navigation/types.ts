@@ -34,7 +34,15 @@ export type RootStackParamList = {
   VoterProfile: undefined;
   Ballot: { electionId: string };
   RankedChoiceBallot: { electionId: string };
-  VoteReview: { electionId: string; candidateId: string; title: string; publicKey: string; candidate: ElectionDetail['candidates'][number] };
+  VoteReview: {
+    electionId: string;
+    title: string;
+    publicKey: string;
+    candidateId?: string;
+    candidate?: ElectionDetail['candidates'][number];
+    candidates?: ElectionDetail['candidates'];
+    electionType?: 'SINGLE_CHOICE' | 'MULTI_CHOICE';
+  };
   VoteReceipt: { receiptHash: string; electionId?: string; title?: string; electionTitle?: string; candidate?: ElectionDetail['candidates'][number] };
   IdentityVerified: undefined;
   VerificationStatus: undefined;
@@ -55,7 +63,7 @@ export type RootStackParamList = {
   CreateElectionSecuritySettings: { electionData: any };
   CreateElectionPreview: { electionData: any };
   CandidateList: { electionId: string };
-  AddCandidate: { electionId: string };
+  AddCandidate: { electionId: string; candidate?: ElectionDetail['candidates'][number] };
   CandidateOrdering: { electionId: string };
   VoterRegistry: undefined;
   VoterImport: { electionId?: string };

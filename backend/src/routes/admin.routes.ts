@@ -29,7 +29,7 @@ router.post('/pause', requireAuth, requireAdmin, async (req: AuthenticatedReques
       data: { status: 'PAUSED' }
     });
 
-    await AuditService.log('ELECTION_PAUSED', 'ELECTION', electionId, req.user?.uid);
+    await AuditService.log('ELECTION_PAUSED', 'ELECTION', electionId, req.dbUser?.id);
     res.json({ message: 'Election paused securely', election });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
@@ -71,7 +71,7 @@ router.patch('/abuse-reports/:id', requireAuth, requireRole(['SUPER_ADMIN']), as
       }
     });
 
-    await AuditService.log('ABUSE_REPORT_RESOLVED', 'ABUSE_REPORT', id, req.user?.uid, { status, resolution });
+    await AuditService.log('ABUSE_REPORT_RESOLVED', 'ABUSE_REPORT', id, req.dbUser?.id, { status, resolution });
     res.json({ report });
   } catch (error) {
     res.status(500).json({ error: 'Failed to resolve abuse report' });
@@ -107,39 +107,60 @@ router.get('/metrics', requireAuth, requireRole(['SUPER_ADMIN']), async (_req: A
   }
 });
 
-// GET /api/admin/dashboard (SuperAdmin only)
-// High-level SuperAdmin telemetry dashboard consolidating KPI counts and recent security alerts.
-router.get('/dashboard', requireAuth, requireRole(['SUPER_ADMIN']), async (_req: AuthenticatedRequest, res) => {
+// GET /api/admin/dashboard (Admin, Observer, Auditor, SuperAdmin)
+// Consolidates role-appropriate KPI counts and recent security alerts.
+const requireDashboardViewer = requireRole(['SUPER_ADMIN', 'ORG_ADMIN', 'ELECTION_ADMIN', 'OBSERVER', 'AUDITOR']);
+router.get('/dashboard', requireAuth, requireDashboardViewer, async (req: AuthenticatedRequest, res) => {
   try {
-    const [totalUsers, totalElections, totalVotes, totalOrganizations] = await Promise.all([
+    const dbUser = req.dbUser as { roles?: Array<{ role: { name: string }; organizationId?: string | null }> } | undefined;
+    const roleNames = dbUser?.roles?.map(r => r.role.name) ?? [];
+    const isSuperAdmin = roleNames.includes('SUPER_ADMIN');
+    const isObserverOnly = !isSuperAdmin && !roleNames.some(r => r === 'ORG_ADMIN' || r === 'ELECTION_ADMIN');
+    const orgIds = dbUser?.roles
+      ?.filter(r => (r.role.name === 'ORG_ADMIN' || r.role.name === 'ELECTION_ADMIN') && r.organizationId)
+      .map(r => r.organizationId!) ?? [];
+    const electionScope = !isSuperAdmin && !isObserverOnly && orgIds.length > 0
+      ? { organizationId: { in: orgIds } }
+      : {};
+    const voteScope = Object.keys(electionScope).length > 0 ? { election: electionScope } : {};
+
+    const [totalUsers, totalElections, activeElections, totalVotes, totalOrganizations, totalVoters] = await Promise.all([
       prisma.user.count(),
-      prisma.election.count(),
-      prisma.encryptedVote.count(),
-      prisma.organization.count(),
+      prisma.election.count({ where: electionScope }),
+      prisma.election.count({ where: { ...electionScope, status: 'ACTIVE' } }),
+      prisma.encryptedVote.count({ where: voteScope }),
+      isSuperAdmin ? prisma.organization.count() : Promise.resolve(orgIds.length),
+      prisma.eligibility.count({ where: voteScope }),
     ]);
 
-    const activeOrganizations = await prisma.organization.count({
-      where: { elections: { some: { status: 'ACTIVE' } } }
-    });
+    const activeOrganizations = isSuperAdmin
+      ? await prisma.organization.count({
+          where: { elections: { some: { status: 'ACTIVE' } } }
+        })
+      : activeElections > 0 ? Math.max(orgIds.length, 1) : 0;
 
-    // Recent security-related audit logs (abuse detection feed)
-    const recentAlerts = await prisma.auditLog.findMany({
-      where: {
-        action: {
-          in: ['LOGIN_FAILED', 'BRUTE_FORCE_DETECTED', 'SUSPICIOUS_ACTIVITY', 'VOTER_ADDED', 'ELECTION_PAUSED']
-        }
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 10,
-      include: {
-        user: { select: { email: true, displayName: true } }
-      }
-    });
+    // Only SuperAdmins receive security-alert audit details on the overview endpoint
+    const recentAlerts = isSuperAdmin
+      ? await prisma.auditLog.findMany({
+          where: {
+            action: {
+              in: ['LOGIN_FAILED', 'BRUTE_FORCE_DETECTED', 'SUSPICIOUS_ACTIVITY', 'VOTER_ADDED', 'ELECTION_PAUSED']
+            }
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+          include: {
+            user: { select: { email: true, displayName: true } }
+          }
+        })
+      : [];
 
     res.json({
       metrics: {
         totalUsers,
         totalElections,
+        activeElections,
+        totalVoters,
         totalVotes,
         totalOrganizations,
         activeOrganizations,
@@ -166,13 +187,15 @@ router.get('/audit-logs', requireAuth, async (req: AuthenticatedRequest, res) =>
       return res.status(404).json({ error: 'User not found' });
     }
 
-    const isAdmin = user.roles.some(r => ['SUPER_ADMIN', 'ORG_ADMIN', 'ELECTION_ADMIN'].includes(r.role.name));
+    const canReadGlobalLogs = user.roles.some(r =>
+      ['SUPER_ADMIN', 'ORG_ADMIN', 'ELECTION_ADMIN', 'OBSERVER', 'AUDITOR'].includes(r.role.name)
+    );
 
     // Build where clause
     const where: any = {};
 
-    if (!isAdmin) {
-      // Non-admins can only see their own logs
+    if (!canReadGlobalLogs) {
+      // Non-privileged voters can only see their own logs
       where.userId = user.id;
     } else if (filterUserId && typeof filterUserId === 'string') {
       where.userId = filterUserId;

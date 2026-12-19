@@ -1,133 +1,189 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { userApi } from '../../api/account';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Eye, Type, Volume2, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Eye, Type, Volume2, CheckCircle2, ArrowLeft, AlertTriangle, Minimize2 } from 'lucide-react';
 
 export const AccessibilityLanguage: React.FC = () => {
   const navigate = useNavigate();
-  const [activeLang, setActiveLang] = useState('English (US)');
+  const { user } = useAuth();
+  const osReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  const [activeLang, setActiveLang] = useState('en');
   const [highContrast, setHighContrast] = useState(true);
   const [largeText, setLargeText] = useState(false);
   const [screenReader, setScreenReader] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(Boolean(osReducedMotion));
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const languages = [
     { id: 'en', label: 'English (US)', code: 'EN-US' },
     { id: 'es', label: 'Español (ES)', code: 'ES-EU' },
     { id: 'fr', label: 'Français (FR)', code: 'FR-QC' },
-    { id: 'vi', label: 'Tiếng Việt (VN)', code: 'VI-VN' }
+    { id: 'vi', label: 'Tiếng Việt (VN)', code: 'VI-VN' },
   ];
 
-  const handleSave = () => {
-    setSavedNotice(true);
-    setTimeout(() => setSavedNotice(false), 2500);
+  useEffect(() => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    userApi.getProfile(user)
+      .then((res: any) => {
+        const prefs = res?.user?.preferences || {};
+        if (typeof prefs.language === 'string') setActiveLang(prefs.language);
+        if (typeof prefs.highContrast === 'boolean') setHighContrast(prefs.highContrast);
+        if (typeof prefs.largeText === 'boolean') setLargeText(prefs.largeText);
+        if (typeof prefs.screenReader === 'boolean') setScreenReader(prefs.screenReader);
+        if (typeof prefs.reducedMotion === 'boolean') {
+          setReducedMotion(prefs.reducedMotion || Boolean(osReducedMotion));
+        }
+      })
+      .catch((err: any) => setError(err?.message || 'Failed to load saved preferences.'))
+      .finally(() => setLoading(false));
+  }, [user, osReducedMotion]);
+
+  const handleSave = async () => {
+    if (!user) return;
+    setSaving(true);
+    setSavedNotice(null);
+    setError(null);
+    try {
+      await userApi.updateProfile(user, {
+        preferences: {
+          language: activeLang,
+          highContrast,
+          largeText,
+          screenReader,
+          reducedMotion,
+        },
+      });
+      setSavedNotice('Accessibility and language preferences saved to your account.');
+    } catch (err: any) {
+      setError(err?.message || 'Failed to save preferences.');
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const renderToggle = (checked: boolean, onToggle: () => void, label: string) => (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onToggle}
+      disabled={loading}
+      className={`w-14 h-7 border-2 border-ink relative flex items-center px-0.5 shrink-0 ${
+        reducedMotion ? '' : 'transition-colors'
+      } ${checked ? 'bg-ink text-paper' : 'bg-neutral-200 text-ink'}`}
+    >
+      <div
+        className={`w-5 h-5 bg-paper border border-ink ${
+          reducedMotion ? '' : 'transition-transform'
+        } ${checked ? 'translate-x-7 bg-white' : 'translate-x-0'}`}
+      />
+    </button>
+  );
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
       <CivicHeader />
 
       <main className="flex-grow max-w-3xl w-full mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
-        {/* Header Title Banner */}
         <div className="text-left space-y-2">
           <div className="flex items-center gap-2">
-            <StatusStamp status="live" label="WCAG AAA COMPLIANCE" size="sm" />
-            <span className="font-mono text-[11px] text-ink-muted uppercase">STANDARD ISO-9241</span>
+            <StatusStamp status="live" label="ACCOUNT PREFERENCES" size="sm" />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">
+              {osReducedMotion ? 'OS REDUCED MOTION: ON' : 'OS REDUCED MOTION: OFF'}
+            </span>
           </div>
           <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
-            ACCESSIBILITY & LOCALE
+            ACCESSIBILITY &amp; LOCALE
           </h1>
           <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
-            Configure typography scales, high-contrast monochrome rendering, screen-reader optimizations, and ballot language.
+            Configure display and language preferences persisted in your VoteKinetic user profile.
           </p>
         </div>
 
         {savedNotice && (
           <div className="p-3.5 bg-emerald-100 border-2 border-emerald-800 text-emerald-900 font-mono text-xs flex items-center gap-2">
             <CheckCircle2 size={16} />
-            <span>PREFERENCES CACHED IN LOCAL ENCLAVE SANDBOX.</span>
+            <span>{savedNotice}</span>
           </div>
         )}
 
-        {/* Primary Language Card */}
-        <CivicCard
-          headerPrefix="// LOCALE REGISTRATION"
-          title="ELECTORAL BALLOT LANGUAGE"
-          shadow="md"
-        >
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {languages.map(lang => {
-                const isActive = activeLang === lang.label;
-                return (
-                  <div
-                    key={lang.id}
-                    onClick={() => setActiveLang(lang.label)}
-                    className={`p-4 border-2 cursor-pointer transition-all flex items-center justify-between select-none ${
-                      isActive
-                        ? 'border-ink bg-paper shadow-brutal'
-                        : 'border-wire-subtle bg-canvas hover:border-ink'
-                    }`}
-                  >
-                    <div className="space-y-0.5">
-                      <span className="font-display font-bold text-sm uppercase text-ink block">
-                        {lang.label}
-                      </span>
-                      <span className="font-mono text-[10px] text-ink-muted">
-                        LOCALE CODE: {lang.code}
-                      </span>
-                    </div>
-                    <span className="font-mono text-xs font-bold">
-                      {isActive ? '[■ SELECTED]' : '[ ]'}
+        {error && (
+          <div className="p-3.5 bg-red-50 border-2 border-civic-red text-civic-red font-mono text-xs font-bold flex items-center gap-2">
+            <AlertTriangle size={16} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <CivicCard headerPrefix="// LOCALE" title="PREFERRED BALLOT LANGUAGE" shadow="md">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {languages.map(lang => {
+              const isActive = activeLang === lang.id;
+              return (
+                <button
+                  type="button"
+                  key={lang.id}
+                  onClick={() => setActiveLang(lang.id)}
+                  disabled={loading}
+                  className={`p-4 border-2 text-left flex items-center justify-between ${
+                    reducedMotion ? '' : 'transition-all'
+                  } ${
+                    isActive
+                      ? 'border-ink bg-paper shadow-brutal'
+                      : 'border-wire-subtle bg-canvas hover:border-ink'
+                  }`}
+                >
+                  <div className="space-y-0.5">
+                    <span className="font-display font-bold text-sm uppercase text-ink block">
+                      {lang.label}
+                    </span>
+                    <span className="font-mono text-[10px] text-ink-muted">
+                      LOCALE CODE: {lang.code}
                     </span>
                   </div>
-                );
-              })}
-            </div>
+                  <span className="font-mono text-xs font-bold">
+                    {isActive ? '[■]' : '[ ]'}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </CivicCard>
 
-        {/* Display Controls Card */}
-        <CivicCard
-          headerPrefix="// ERGONOMICS & OPTICS"
-          title="DISPLAY & INTERACTION POLICIES"
-          shadow="md"
-        >
+        <CivicCard headerPrefix="// DISPLAY" title="DISPLAY & MOTION PREFERENCES" shadow="md">
           <div className="space-y-4">
-            {/* High Contrast */}
             <div className="p-4 bg-canvas border-2 border-ink flex items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Eye size={16} className="text-ink" />
                   <span className="font-display font-bold text-sm uppercase text-ink">
-                    High-Contrast Architectural Mode
+                    High-Contrast Mode
                   </span>
                 </div>
                 <p className="font-sans text-xs text-ink-secondary leading-relaxed">
-                  Enforces 21:1 stark ink-on-paper monochrome borders and zero ambient blurs.
+                  High-contrast ink-on-paper borders for maximum legibility.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setHighContrast(!highContrast)}
-                className={`w-14 h-7 border-2 border-ink transition-colors relative flex items-center px-0.5 ${
-                  highContrast ? 'bg-ink text-paper' : 'bg-neutral-200 text-ink'
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 bg-paper border border-ink transition-transform ${
-                    highContrast ? 'translate-x-7 bg-white' : 'translate-x-0'
-                  }`}
-                />
-              </button>
+              {renderToggle(highContrast, () => setHighContrast(v => !v), 'Toggle high contrast')}
             </div>
 
-            {/* Large Text */}
             <div className="p-4 bg-canvas border-2 border-ink flex items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -137,71 +193,68 @@ export const AccessibilityLanguage: React.FC = () => {
                   </span>
                 </div>
                 <p className="font-sans text-xs text-ink-secondary leading-relaxed">
-                  Scales all ballot questions and candidate manifestos by +25% for readability.
+                  Request larger ballot text sizing across sessions.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setLargeText(!largeText)}
-                className={`w-14 h-7 border-2 border-ink transition-colors relative flex items-center px-0.5 ${
-                  largeText ? 'bg-ink text-paper' : 'bg-neutral-200 text-ink'
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 bg-paper border border-ink transition-transform ${
-                    largeText ? 'translate-x-7 bg-white' : 'translate-x-0'
-                  }`}
-                />
-              </button>
+              {renderToggle(largeText, () => setLargeText(v => !v), 'Toggle large text')}
             </div>
 
-            {/* Screen Reader Optimization */}
             <div className="p-4 bg-canvas border-2 border-ink flex items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Volume2 size={16} className="text-ink" />
                   <span className="font-display font-bold text-sm uppercase text-ink">
-                    Screen Reader & Audio Assist
+                    Screen Reader Optimization
                   </span>
                 </div>
                 <p className="font-sans text-xs text-ink-secondary leading-relaxed">
-                  Annotates all punch-card elements with ARIA live region status stamps.
+                  Preference for assistive technology announcements.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setScreenReader(!screenReader)}
-                className={`w-14 h-7 border-2 border-ink transition-colors relative flex items-center px-0.5 ${
-                  screenReader ? 'bg-ink text-paper' : 'bg-neutral-200 text-ink'
-                }`}
-              >
-                <div
-                  className={`w-5 h-5 bg-paper border border-ink transition-transform ${
-                    screenReader ? 'translate-x-7 bg-white' : 'translate-x-0'
-                  }`}
-                />
-              </button>
+              {renderToggle(screenReader, () => setScreenReader(v => !v), 'Toggle screen reader mode')}
+            </div>
+
+            <div className="p-4 bg-canvas border-2 border-ink flex items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Minimize2 size={16} className="text-ink" />
+                  <span className="font-display font-bold text-sm uppercase text-ink">
+                    Reduced Motion
+                  </span>
+                </div>
+                <p className="font-sans text-xs text-ink-secondary leading-relaxed">
+                  {osReducedMotion
+                    ? 'Respecting your OS prefers-reduced-motion setting.'
+                    : 'Disable interface transitions and animations.'}
+                </p>
+              </div>
+              {renderToggle(
+                reducedMotion,
+                () => setReducedMotion(v => (osReducedMotion ? true : !v)),
+                'Toggle reduced motion'
+              )}
             </div>
           </div>
         </CivicCard>
 
-        {/* Action Buttons */}
         <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
           <BrutalistButton
             variant="primary"
             size="lg"
             fullWidth
+            isLoading={saving}
+            disabled={loading || saving}
             onClick={handleSave}
-            icon={<CheckCircle2 size={18} />}
+            iconLeft={<CheckCircle2 size={18} />}
           >
-            COMMIT ACCESSIBILITY PREFERENCES
+            SAVE PREFERENCES
           </BrutalistButton>
           <BrutalistButton
             variant="outline"
             size="lg"
             fullWidth
             onClick={() => navigate('/dashboard')}
-            icon={<ArrowLeft size={18} />}
+            iconLeft={<ArrowLeft size={18} />}
           >
             RETURN TO DASHBOARD
           </BrutalistButton>

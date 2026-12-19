@@ -2,58 +2,158 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { electionApi } from '../api/elections';
+import { useElection } from '../hooks/useElections';
 import { CivicHeader } from '../components/CivicHeader';
 import { CivicFooter } from '../components/CivicFooter';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
-
-import { ArrowRight, ArrowLeft, ShieldAlert, Check } from 'lucide-react';
+import { StatusStamp } from '../components/ui/StatusStamp';
+import { ArrowRight, ArrowLeft, ShieldAlert, Check, AlertTriangle } from 'lucide-react';
 
 /**
  * Ballot component rendering the official voter selection slate.
+ * Redirects RANKED elections to /voter/ranked-choice/:id and supports SINGLE_CHOICE & MULTI_CHOICE.
  */
 export const Ballot: React.FC = () => {
-
   const navigate = useNavigate();
-  const { id } = useParams();
-  const { user } = useAuth();
-  const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
-  const [election, setElection] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const { id } = useParams<{ id: string }>();
+  const { election, isEligible, hasVoted, loading, error } = useElection(id || '');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (user && id) {
-      electionApi.getById(user, id)
-        .then(res => setElection(res.election))
-        .catch(err => console.error('Failed to fetch election', err))
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
+    if (election && id && election.type === 'RANKED') {
+      navigate(`/voter/ranked-choice/${id}`, { replace: true });
     }
-  }, [id, user]);
+  }, [election, id, navigate]);
 
+  const isMulti = election?.type === 'MULTI_CHOICE';
   const candidates = election?.candidates || [];
 
-  const handleContinue = () => {
-    if (selectedCandidate && id) {
-      navigate(`/voter/review/${id}`, {
-        state: {
-          candidate: selectedCandidate,
-          election: election
-        }
-      });
+  const toggleCandidate = (candidateId: string) => {
+    if (isMulti) {
+      setSelectedIds(prev =>
+        prev.includes(candidateId)
+          ? prev.filter(item => item !== candidateId)
+          : [...prev, candidateId]
+      );
+    } else {
+      setSelectedIds([candidateId]);
     }
+  };
+
+  const handleContinue = () => {
+    if (!id || selectedIds.length === 0 || !election) return;
+    const selectedCandidates = candidates.filter((c: any) => selectedIds.includes(c.id));
+    navigate(`/voter/review/${id}`, {
+      state: isMulti
+        ? {
+            candidateIds: selectedIds,
+            candidates: selectedCandidates,
+            election,
+          }
+        : {
+            selectedCandidate: selectedIds[0],
+            candidate: selectedCandidates[0],
+            election,
+          },
+    });
   };
 
   const handleCancel = () => {
     navigate('/voter/elections');
   };
 
+  if (loading) {
+    return (
+      <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans mobile-page">
+        <CivicHeader />
+        <main className="max-w-4xl mx-auto px-4 md:px-8 py-16 w-full flex-grow">
+          <div className="bg-paper border-2 border-ink shadow-brutal p-10 text-center font-mono text-sm">
+            LOADING OFFICIAL BALLOT...
+          </div>
+        </main>
+        <CivicFooter />
+        <MobileBottomNav role="voter" />
+      </div>
+    );
+  }
+
+  if (error || !election) {
+    return (
+      <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans mobile-page">
+        <CivicHeader />
+        <main className="max-w-4xl mx-auto px-4 md:px-8 py-16 w-full flex-grow space-y-6">
+          <div className="bg-paper border-2 border-ink shadow-brutal p-8 space-y-4">
+            <div className="flex items-center gap-2 text-civic-red font-mono text-xs font-bold uppercase">
+              <AlertTriangle size={18} />
+              <span>Ballot unavailable</span>
+            </div>
+            <p className="font-sans text-sm text-ink-secondary">
+              {error || 'Unable to load the requested election ballot.'}
+            </p>
+            <BrutalistButton variant="secondary" size="md" onClick={handleCancel} iconLeft={<ArrowLeft size={16} />}>
+              RETURN TO REGISTRY
+            </BrutalistButton>
+          </div>
+        </main>
+        <CivicFooter />
+        <MobileBottomNav role="voter" />
+      </div>
+    );
+  }
+
+  if (election.status !== 'ACTIVE' || !isEligible || hasVoted) {
+    return (
+      <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans mobile-page">
+        <CivicHeader currentElectionTitle={election.title} />
+        <main className="max-w-3xl mx-auto px-4 md:px-8 py-16 w-full flex-grow">
+          <div className="bg-paper border-2 border-ink shadow-brutal p-8 space-y-5">
+            <StatusStamp
+              status={hasVoted ? 'verified' : 'danger'}
+              label={hasVoted ? 'ALREADY VOTED' : election.status !== 'ACTIVE' ? election.status : 'NOT ELIGIBLE'}
+              size="sm"
+            />
+            <h1 className="font-display font-extrabold text-2xl uppercase text-ink">
+              {election.title}
+            </h1>
+            <p className="font-sans text-sm text-ink-secondary leading-relaxed">
+              {hasVoted
+                ? 'A ballot has already been recorded for your eligibility record in this election.'
+                : election.status !== 'ACTIVE'
+                ? `This election is currently ${election.status} and is not accepting ballots.`
+                : 'Your account is not listed on the eligible voter roll for this election.'}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <BrutalistButton
+                variant="secondary"
+                size="md"
+                onClick={() => navigate(`/voter/elections/${election.id}`)}
+                iconLeft={<ArrowLeft size={16} />}
+              >
+                ELECTION DETAILS
+              </BrutalistButton>
+              {hasVoted && (
+                <BrutalistButton
+                  variant="civic"
+                  size="md"
+                  onClick={() => navigate('/voter/verification')}
+                  iconRight={<ArrowRight size={16} />}
+                >
+                  VERIFY RECEIPT
+                </BrutalistButton>
+              )}
+            </div>
+          </div>
+        </main>
+        <CivicFooter />
+        <MobileBottomNav role="voter" />
+      </div>
+    );
+  }
+
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
-      <CivicHeader currentElectionTitle={election?.title} />
+      <CivicHeader currentElectionTitle={election.title} />
 
       <main className="max-w-4xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
         {/* Step Indicator Header */}
@@ -67,7 +167,7 @@ export const Ballot: React.FC = () => {
             </span>
           </div>
           <div className="font-mono text-xs text-ink-muted flex items-center gap-3">
-            <span>METHOD: DIRECT PLURALITY</span>
+            <span>METHOD: {isMulti ? 'MULTI CHOICE' : 'SINGLE CHOICE'}</span>
             <span>•</span>
             <span className="text-civic-blue font-bold">[SECRET BALLOT]</span>
           </div>
@@ -75,29 +175,30 @@ export const Ballot: React.FC = () => {
 
         {/* Physical Digital Ballot Paper Container */}
         <div className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-10 relative">
-          {/* Official Ballot Watermark / Header Ribbon */}
           <div className="border-b-2 border-ink pb-6 mb-8 flex flex-col md:flex-row md:items-start justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2 py-0.5 bg-canvas border border-wire/40 font-mono text-[10px] uppercase font-bold text-ink">
-                  OFFICIAL STATE BALLOT
+                  OFFICIAL BALLOT
                 </span>
                 <span className="font-mono text-[10px] text-ink-muted uppercase">
-                  PRECINCT #04 // SERIAL: #{id || 'VK-89201'}
+                  ID: {election.id}
                 </span>
               </div>
               <h1 className="font-display font-extrabold text-2xl md:text-3xl text-ink uppercase tracking-tight">
-                {election?.title || '2026 Institutional General Assembly'}
+                {election.title}
               </h1>
               <p className="font-sans text-xs md:text-sm text-ink-secondary max-w-xl leading-relaxed">
-                Instructions: Mark exactly one box below corresponding to your chosen candidate. Your ballot is cryptographically blinded before casting.
+                {isMulti
+                  ? 'Instructions: Select one or more candidates below. Your ballot is RSA-2048 encrypted in your browser before submission.'
+                  : 'Instructions: Select exactly one candidate below. Your ballot is RSA-2048 encrypted in your browser before submission.'}
               </p>
             </div>
 
-            <div className="w-16 h-16 border-2 border-dashed border-ink bg-canvas flex flex-col items-center justify-center font-mono text-[9px] uppercase font-bold text-center leading-tight shrink-0">
-              <span>OFFICIAL</span>
-              <span>SEAL</span>
-              <span>2026</span>
+            <div className="px-3 py-2 border-2 border-dashed border-ink bg-canvas flex flex-col items-center justify-center font-mono text-[10px] uppercase font-bold text-center leading-tight shrink-0">
+              <span>{isMulti ? 'MULTI' : 'SINGLE'}</span>
+              <span>CHOICE</span>
+              <span>{selectedIds.length} SELECTED</span>
             </div>
           </div>
 
@@ -105,11 +206,20 @@ export const Ballot: React.FC = () => {
           <div className="space-y-4">
             {candidates.length > 0 ? (
               candidates.map((candidate: any, index: number) => {
-                const isSelected = selectedCandidate?.id === candidate.id;
+                const isSelected = selectedIds.includes(candidate.id);
                 return (
                   <div
                     key={candidate.id || index}
-                    onClick={() => setSelectedCandidate(candidate)}
+                    onClick={() => toggleCandidate(candidate.id)}
+                    role={isMulti ? 'checkbox' : 'radio'}
+                    aria-checked={isSelected}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleCandidate(candidate.id);
+                      }
+                    }}
                     className={`border-2 p-5 transition-all cursor-pointer select-none ${
                       isSelected
                         ? 'border-ink bg-zinc-100 shadow-brutal-sm -translate-x-0.5 -translate-y-0.5'
@@ -117,7 +227,6 @@ export const Ballot: React.FC = () => {
                     }`}
                   >
                     <div className="flex items-start gap-4">
-                      {/* Mechanical Square Punch Checkbox */}
                       <div
                         className={`w-7 h-7 border-2 border-ink flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
                           isSelected ? 'bg-ink text-paper' : 'bg-paper'
@@ -128,28 +237,25 @@ export const Ballot: React.FC = () => {
 
                       <div className="flex-grow flex flex-col gap-1">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-display font-bold text-lg md:text-xl text-ink uppercase">
-                              {candidate.name}
-                            </span>
-                          </div>
-                          <span className="font-mono text-xs font-bold text-civic-blue uppercase">
-                            {candidate.party || 'Independent'}
+                          <span className="font-display font-bold text-lg md:text-xl text-ink uppercase">
+                            {candidate.name}
+                          </span>
+                          <span className="font-mono text-[11px] font-bold text-ink-muted uppercase">
+                            {candidate.id}
                           </span>
                         </div>
 
-                        {(candidate.bio || candidate.manifesto) && (
+                        {candidate.bio && (
                           <p className="font-sans text-xs md:text-sm text-ink-secondary leading-relaxed mt-1">
-                            {candidate.bio || candidate.manifesto}
+                            {candidate.bio}
                           </p>
                         )}
 
-                        <div className="mt-2 pt-2 border-t border-wire-hairline/60 flex items-center justify-between font-mono text-[11px] text-ink-muted">
-                          <span>CANDIDATE SLATE ID: {candidate.registrationNumber || `SLATE-${index + 1}`}</span>
-                          {isSelected && (
-                            <span className="text-ink font-bold">[BALLOT MARKED]</span>
-                          )}
-                        </div>
+                        {isSelected && (
+                          <div className="mt-2 pt-2 border-t border-wire-hairline/60 font-mono text-[11px] text-ink font-bold">
+                            [BALLOT MARKED]
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -159,17 +265,16 @@ export const Ballot: React.FC = () => {
               <div className="p-8 border-2 border-ink bg-canvas text-center">
                 <p className="font-mono text-sm text-ink font-bold mb-1">NO CANDIDATES REGISTERED</p>
                 <p className="font-sans text-xs text-ink-secondary">
-                  No candidates have been registered for this election docket yet. Please check back later.
+                  No candidates have been added to this election yet.
                 </p>
               </div>
             )}
           </div>
 
-          {/* Bottom Security Solemn Notice */}
           <div className="mt-8 p-4 bg-canvas border border-wire-subtle flex items-start gap-3 text-xs font-mono text-ink-secondary">
             <ShieldAlert size={18} className="text-civic-amber shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              <strong>VOTER PRIVACY ASSURANCE:</strong> Once cast, your ballot cannot be linked to your identity. The system calculates a zero-knowledge membership proof confirming your eligibility without recording your voter ID on the tally docket.
+              <strong>PRIVACY NOTICE:</strong> Your selection is encrypted client-side with the election&apos;s RSA-2048 public key and submitted with an anonymous single-use voting token.
             </p>
           </div>
         </div>
@@ -186,13 +291,13 @@ export const Ballot: React.FC = () => {
           </BrutalistButton>
 
           <BrutalistButton
-            variant={selectedCandidate ? "civic" : "secondary"}
+            variant={selectedIds.length > 0 ? 'civic' : 'secondary'}
             size="lg"
-            disabled={!selectedCandidate}
+            disabled={selectedIds.length === 0}
             onClick={handleContinue}
             iconRight={<ArrowRight size={16} />}
           >
-            {selectedCandidate ? "REVIEW OFFICIAL BALLOT" : "SELECT A CANDIDATE FIRST"}
+            {selectedIds.length > 0 ? 'REVIEW OFFICIAL BALLOT' : 'SELECT AT LEAST ONE OPTION'}
           </BrutalistButton>
         </div>
       </main>

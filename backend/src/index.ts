@@ -16,6 +16,7 @@ import notificationRoutes from './routes/notification.routes';
 import systemRoutes from './routes/system.routes';
 import broadcastRoutes from './routes/broadcast.routes';
 import reminderRoutes from './routes/reminder.routes';
+import { startReminderWorker } from './services/reminderWorker';
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -54,8 +55,20 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '1mb' }));
 
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date() });
+import { prisma } from './db/prisma';
+
+app.get('/health', async (_req, res) => {
+  let db = 'DISCONNECTED';
+  try {
+    await prisma.$queryRawUnsafe('SELECT 1');
+    db = 'CONNECTED';
+  } catch { /* stays DISCONNECTED */ }
+  res.json({
+    status: db === 'CONNECTED' ? 'ok' : 'degraded',
+    db,
+    protocol: 'RSA-2048/AES-256-GCM',
+    timestamp: new Date().toISOString(),
+  });
 });
 
 app.use('/api/users', authRoutes);
@@ -87,4 +100,5 @@ app.use((err: Error & { status?: number }, _req: express.Request, res: express.R
 
 app.listen(port, () => {
   console.info(`VoteKinetic API listening on port ${port}`);
+  startReminderWorker();
 });

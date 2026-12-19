@@ -110,40 +110,46 @@ export class EncryptionService {
   }
 
   /**
-   * Encrypts the election RSA private key using AES-256-GCM authenticated encryption.
-   * Returns a composite token formatted as `iv:authTag:ciphertext`.
-   *
-   * @param privateKey - Raw PEM-encoded RSA private key
-   * @returns Encrypted string formatted as `${iv}:${authTag}:${encrypted}`
+   * Derives a full 32-byte (256-bit) AES-256-GCM key from MASTER_KEY (v2 format).
+   */
+  private static deriveV2Key(): Buffer {
+    return crypto.createHash('sha256').update(String(this.getMasterKey())).digest();
+  }
+
+  /**
+   * Legacy key derivation retained strictly for decrypting pre-v2 wrapped keys.
+   */
+  private static deriveLegacyKey(): string {
+    return crypto.createHash('sha256').update(String(this.getMasterKey())).digest('base64').substring(0, 32);
+  }
+
+  /**
+   * Encrypts the election RSA private key using AES-256-GCM with a true 32-byte key.
+   * Returns a versioned composite token formatted as `v2:iv:authTag:ciphertext`.
    */
   static encryptPrivateKey(privateKey: string): string {
-    const masterKey = this.getMasterKey();
-    const key = crypto.createHash('sha256').update(String(masterKey)).digest('base64').substring(0, 32);
-    const iv = crypto.randomBytes(16);
+    const key = this.deriveV2Key();
+    const iv = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
 
     let encrypted = cipher.update(privateKey, 'utf8', 'hex');
     encrypted += cipher.final('hex');
     const authTag = cipher.getAuthTag().toString('hex');
 
-    return `${iv.toString('hex')}:${authTag}:${encrypted}`;
+    return `v2:${iv.toString('hex')}:${authTag}:${encrypted}`;
   }
 
   /**
    * Decrypts an AES-256-GCM encrypted private key token.
-   * Verifies the authentication tag to ensure data integrity and authenticity.
-   *
-   * @param encryptedData - Composite string formatted as `iv:authTag:ciphertext`
-   * @returns Decrypted PEM-encoded RSA private key string
+   * Supports both `v2:iv:authTag:ciphertext` (full 256-bit key) and legacy `iv:authTag:ciphertext`.
    */
   static decryptPrivateKey(encryptedData: string): string {
-    const masterKey = this.getMasterKey();
-    const key = crypto.createHash('sha256').update(String(masterKey)).digest('base64').substring(0, 32);
-
     const parts = encryptedData.split(':');
-    const iv = Buffer.from(parts[0], 'hex');
-    const authTag = Buffer.from(parts[1], 'hex');
-    const encrypted = parts[2];
+    const isV2 = parts[0] === 'v2' && parts.length === 4;
+    const iv = Buffer.from(isV2 ? parts[1] : parts[0], 'hex');
+    const authTag = Buffer.from(isV2 ? parts[2] : parts[1], 'hex');
+    const encrypted = isV2 ? parts[3] : parts[2];
+    const key = isV2 ? this.deriveV2Key() : this.deriveLegacyKey();
 
     const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
     decipher.setAuthTag(authTag);
@@ -152,5 +158,11 @@ export class EncryptionService {
     decrypted += decipher.final('utf8');
 
     return decrypted;
+  }
+
+  /** Re-wraps a legacy encrypted private key into the v2 256-bit format. */
+  static reEncryptPrivateKey(encryptedData: string): string {
+    if (encryptedData.startsWith('v2:')) return encryptedData;
+    return this.encryptPrivateKey(this.decryptPrivateKey(encryptedData));
   }
 }

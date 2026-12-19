@@ -8,7 +8,7 @@ import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { BrutalistInput } from '../../components/ui/BrutalistInput';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ArrowRight, ArrowLeft, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { ArrowRight, ArrowLeft, CheckCircle2, ShieldAlert, AlertTriangle } from 'lucide-react';
 
 export const ForgotPassword = () => {
   const [email, setEmail] = useState('');
@@ -18,14 +18,14 @@ export const ForgotPassword = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    if (!email.trim()) return;
     setLoading(true);
     setError('');
     try {
-      await sendPasswordResetEmail(auth, email);
+      await sendPasswordResetEmail(auth, email.trim());
       setSubmitted(true);
     } catch (err: any) {
-      setError(err?.message || 'Failed to transmit recovery link.');
+      setError(err?.message || 'Failed to send password reset email.');
     } finally {
       setLoading(false);
     }
@@ -37,24 +37,22 @@ export const ForgotPassword = () => {
 
       <main className="flex-grow flex items-center justify-center px-4 py-12 md:py-16">
         <div className="w-full max-w-md flex flex-col gap-6">
-          {/* Header Title Banner */}
           <div className="text-left space-y-2">
             <div className="flex items-center gap-2">
               <StatusStamp status="pending" label="CREDENTIAL RECOVERY" size="sm" />
-              <span className="font-mono text-[11px] text-ink-muted uppercase">AUTH PROTOCOL SEC-REC</span>
+              <span className="font-mono text-[11px] text-ink-muted uppercase">FIREBASE AUTH</span>
             </div>
             <h1 className="font-display font-extrabold text-3xl md:text-4xl uppercase tracking-tight text-ink">
               PASSPHRASE RECOVERY
             </h1>
             <p className="font-sans text-sm text-ink-secondary leading-relaxed">
-              Initiate zero-knowledge authentication recovery for your accredited voter credentials.
+              Request a password reset link for your registered voter account.
             </p>
           </div>
 
-          {/* Civic Card */}
           <CivicCard
             headerPrefix="// FORM REC-01"
-            title="KEY RESTORATION REQUEST"
+            title="PASSWORD RESET REQUEST"
             shadow="lg"
             className="w-full"
           >
@@ -63,7 +61,7 @@ export const ForgotPassword = () => {
                 <div className="p-3.5 bg-canvas border border-wire-subtle text-xs font-mono text-ink-secondary leading-relaxed flex items-start gap-2.5">
                   <ShieldAlert size={16} className="text-civic-blue shrink-0 mt-0.5" />
                   <span>
-                    Recovery links expire in 15 minutes and will be transmitted via encrypted institutional routing.
+                    Firebase Auth will email a single-use password reset link to your registered address.
                   </span>
                 </div>
 
@@ -74,17 +72,26 @@ export const ForgotPassword = () => {
                   placeholder="voter@organization.org"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  helperText="Enter the official email associated with your accredited identity."
+                  helperText="Enter the email address associated with your account."
                 />
+
+                {error && (
+                  <div className="p-3 bg-red-50 border-2 border-civic-red flex items-start gap-2 text-xs font-mono text-civic-red font-bold">
+                    <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
 
                 <BrutalistButton
                   type="submit"
                   variant="civic"
                   size="lg"
                   className="w-full"
+                  isLoading={loading}
+                  disabled={loading}
                   iconRight={<ArrowRight size={18} />}
                 >
-                  TRANSMIT RECOVERY TOKEN
+                  SEND RESET LINK
                 </BrutalistButton>
               </form>
             ) : (
@@ -92,33 +99,35 @@ export const ForgotPassword = () => {
                 <div className="p-4 bg-emerald-50 border-2 border-emerald-800 text-emerald-950 space-y-2">
                   <div className="flex items-center gap-2 font-display font-bold text-base uppercase">
                     <CheckCircle2 size={18} className="text-emerald-700" />
-                    <span>RECOVERY TOKEN DISPATCHED</span>
+                    <span>RESET EMAIL SENT</span>
                   </div>
                   <p className="font-mono text-xs leading-relaxed">
-                    A cryptographically signed key reset token has been routed to <strong>{email}</strong>. Follow the instructions to mint a replacement key.
+                    A password reset link has been sent to <strong>{email}</strong>. Open the link from your email to choose a new password.
                   </p>
                 </div>
 
                 <div className="pt-2 flex flex-col gap-3">
-                  <Link to="/reset-password">
+                  <Link to="/login">
                     <BrutalistButton variant="primary" size="md" className="w-full">
-                      PROCEED TO RESET TERMINAL
+                      RETURN TO SIGN IN
                     </BrutalistButton>
                   </Link>
 
                   <button
                     type="button"
-                    onClick={() => setSubmitted(false)}
+                    onClick={() => {
+                      setSubmitted(false);
+                      setError('');
+                    }}
                     className="font-mono text-xs text-ink-muted hover:text-ink text-center underline uppercase tracking-wider py-1"
                   >
-                    Re-enter email address
+                    Use a different email address
                   </button>
                 </div>
               </div>
             )}
           </CivicCard>
 
-          {/* Back to Login */}
           <div className="border-2 border-ink bg-paper p-4 text-center font-mono text-xs flex items-center justify-center gap-2 shadow-brutal-sm">
             <Link
               to="/login"

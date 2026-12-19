@@ -40,7 +40,7 @@ router.post('/import-voters', requireAuth, requireAdmin, async (req: Authenticat
       skipDuplicates: true
     });
 
-    await AuditService.log('VOTERS_IMPORTED', 'ELECTION', electionId, req.user?.uid, { count: result.count });
+    await AuditService.log('VOTERS_IMPORTED', 'ELECTION', electionId, req.dbUser?.id, { count: result.count });
 
     res.json({ message: `Successfully imported ${result.count} voters.` });
   } catch (error: any) {
@@ -67,7 +67,7 @@ router.post('/add-voter', requireAuth, requireAdmin, async (req: AuthenticatedRe
       }
     });
 
-    await AuditService.log('VOTER_ADDED', 'ELECTION', electionId, req.user?.uid, { email });
+    await AuditService.log('VOTER_ADDED', 'ELECTION', electionId, req.dbUser?.id, { email });
 
     res.json({ message: 'Voter added successfully' });
   } catch (error: any) {
@@ -141,10 +141,45 @@ router.post('/users/:id/block', requireAuth, requireRole(['SUPER_ADMIN', 'ORG_AD
       data: { isActive: false }
     });
 
-    await AuditService.log('USER_BLOCKED', 'USER', id, req.user?.uid, { reason });
+    if (firebaseAuth) {
+      try {
+        await firebaseAuth.updateUser(user.firebaseUid, { disabled: true });
+        await firebaseAuth.revokeRefreshTokens(user.firebaseUid);
+      } catch (fbErr) {
+        console.warn('Warning: failed to disable Firebase user on block:', fbErr);
+      }
+    }
+
+    await AuditService.log('USER_BLOCKED', 'USER', id, req.dbUser?.id, { reason });
     res.json({ message: 'User blocked successfully', user });
   } catch (error) {
     res.status(500).json({ error: 'Failed to block user' });
+  }
+});
+
+// POST /api/admin/users/:id/unblock (SuperAdmin, OrgAdmin)
+// Reactivates a previously blocked user account in Prisma and Firebase Auth.
+router.post('/users/:id/unblock', requireAuth, requireRole(['SUPER_ADMIN', 'ORG_ADMIN']), async (req: AuthenticatedRequest, res) => {
+  try {
+    const { id } = req.params;
+
+    const user = await prisma.user.update({
+      where: { id },
+      data: { isActive: true }
+    });
+
+    if (firebaseAuth) {
+      try {
+        await firebaseAuth.updateUser(user.firebaseUid, { disabled: false });
+      } catch (fbErr) {
+        console.warn('Warning: failed to re-enable Firebase user on unblock:', fbErr);
+      }
+    }
+
+    await AuditService.log('USER_UNBLOCKED', 'USER', id, req.dbUser?.id);
+    res.json({ message: 'User reactivated successfully', user });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to unblock user' });
   }
 });
 

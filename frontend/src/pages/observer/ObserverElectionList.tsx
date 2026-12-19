@@ -1,73 +1,79 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { electionApi, type ElectionSummary } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
-
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Eye, ShieldCheck, Search, FileCheck, ChevronRight } from 'lucide-react';
+import { Eye, ShieldCheck, Search, FileCheck, ChevronRight, AlertCircle } from 'lucide-react';
 
 export const ObserverElectionList: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [elections, setElections] = useState<ElectionSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'ALL' | 'LIVE' | 'TALLYING' | 'CLOSED'>('ALL');
+  const [filterStatus, setFilterStatus] = useState<'ALL' | 'ACTIVE' | 'CLOSED' | 'DRAFT'>('ALL');
 
-  const elections = [
-    {
-      id: 'VK-2024-GBL-001',
-      title: 'National Presidential Election 2024',
-      jurisdiction: 'Federal Electoral Commission',
-      status: 'live' as const,
-      statusLabel: 'LIVE VOTING',
-      turnout: '74.2%',
-      votesCast: '1,492,021',
-      nodes: '128 / 128 Online',
-      zkProofs: '420,119 Verified',
-      lastBlock: '#14,892,105'
-    },
-    {
-      id: 'VK-2024-MUN-004',
-      title: 'Metropolitan City Council District 4',
-      jurisdiction: 'Municipal Election Office',
-      status: 'pending' as const,
-      statusLabel: 'TALLYING',
-      turnout: '68.5%',
-      votesCast: '342,880',
-      nodes: '64 / 64 Online',
-      zkProofs: '342,880 Verified',
-      lastBlock: '#14,891,980'
-    },
-    {
-      id: 'VK-2024-EDU-012',
-      title: 'State University Faculty Senate Quorum',
-      jurisdiction: 'Board of Regents',
-      status: 'closed' as const,
-      statusLabel: 'CERTIFIED CLOSED',
-      turnout: '91.3%',
-      votesCast: '12,450',
-      nodes: '32 / 32 Online',
-      zkProofs: '12,450 Verified',
-      lastBlock: '#14,889,400'
-    }
-  ];
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      setError('');
+      try {
+        const [activeRes, myRes] = await Promise.all([
+          electionApi.listActive(user).catch(() => ({ elections: [] })),
+          electionApi.listMyElections(user).catch(() => ({ elections: [] })),
+        ]);
+        if (!active) return;
+        const map = new Map<string, ElectionSummary>();
+        for (const el of [...(activeRes.elections || []), ...(myRes.elections || [])]) {
+          if (el?.id) map.set(el.id, el);
+        }
+        setElections(Array.from(map.values()));
+      } catch (err: any) {
+        if (active) setError(err?.message || 'Failed to load observable elections.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
-  const filteredElections = elections.filter(e => {
-    const matchesSearch = e.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          e.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          e.jurisdiction.toLowerCase().includes(searchTerm.toLowerCase());
-    if (filterStatus === 'ALL') return matchesSearch;
-    if (filterStatus === 'LIVE') return matchesSearch && e.status === 'live';
-    if (filterStatus === 'TALLYING') return matchesSearch && e.status === 'pending';
-    if (filterStatus === 'CLOSED') return matchesSearch && e.status === 'closed';
-    return matchesSearch;
+  const filteredElections = elections.filter((e) => {
+    const q = searchTerm.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      e.title.toLowerCase().includes(q) ||
+      e.id.toLowerCase().includes(q) ||
+      (e.description || '').toLowerCase().includes(q);
+    if (!matchesSearch) return false;
+    if (filterStatus === 'ALL') return true;
+    if (filterStatus === 'CLOSED') return e.status === 'CLOSED' || e.status === 'ARCHIVED';
+    return e.status === filterStatus;
   });
+
+  const stampFor = (status: string): 'live' | 'closed' | 'pending' | 'draft' => {
+    if (status === 'ACTIVE') return 'live';
+    if (status === 'CLOSED' || status === 'ARCHIVED') return 'closed';
+    if (status === 'SCHEDULED' || status === 'PAUSED') return 'pending';
+    return 'draft';
+  };
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
       <CivicHeader />
 
       <main className="max-w-6xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Breadcrumb Navigation */}
         <div className="flex items-center gap-2 font-mono text-xs text-ink-muted">
           <Link to="/dashboard" className="hover:text-ink hover:underline">
             PLATFORM
@@ -78,21 +84,20 @@ export const ObserverElectionList: React.FC = () => {
           </span>
         </div>
 
-        {/* Masthead Banner */}
         <section className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <StatusStamp status="live" label="ACCREDITED OBSERVER ACCESS" size="sm" />
+                <StatusStamp status="live" label="OBSERVER ACCESS" size="sm" />
                 <span className="font-mono text-xs text-ink-muted uppercase">
-                  // ARTICLE 12 CIVIC SCRUTINY CHARTER
+                  // LIVE ELECTION DIRECTORY
                 </span>
               </div>
               <h1 className="font-display font-extrabold text-2xl md:text-3xl uppercase tracking-tight text-ink">
                 INDEPENDENT ELECTION REGISTRY
               </h1>
               <p className="font-sans text-xs md:text-sm text-ink-secondary max-w-2xl leading-relaxed">
-                Public ledger verification directory for accredited third-party witnesses, non-partisan audit teams, and civic monitors. All cryptographic streams are verifiable via open client binaries.
+                Live list of active and accessible elections available for independent audit observation and result verification.
               </p>
             </div>
 
@@ -100,20 +105,26 @@ export const ObserverElectionList: React.FC = () => {
               <Link to="/observer/audit">
                 <BrutalistButton variant="primary" size="md">
                   <Eye className="w-4 h-4 mr-1.5" />
-                  Live Audit Telemetry
+                  Audit Logs
                 </BrutalistButton>
               </Link>
               <Link to="/voter/integrity">
                 <BrutalistButton variant="secondary" size="md">
                   <ShieldCheck className="w-4 h-4 mr-1.5" />
-                  Verify Merkle Root
+                  Verify Receipt
                 </BrutalistButton>
               </Link>
             </div>
           </div>
         </section>
 
-        {/* Search & Filter Toolbar */}
+        {error && (
+          <div className="bg-red-50 border-2 border-red-600 p-3 flex items-start gap-2 text-xs text-red-900">
+            <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+            <span className="font-mono font-bold">{error}</span>
+          </div>
+        )}
+
         <div className="bg-paper border-2 border-ink p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
@@ -121,13 +132,13 @@ export const ObserverElectionList: React.FC = () => {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search docket, title, jurisdiction..."
+              placeholder="Search election title or ID..."
               className="w-full pl-9 pr-3 py-2 bg-canvas border border-ink font-mono text-xs focus:outline-none focus:ring-1 focus:ring-ink"
             />
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto">
-            {(['ALL', 'LIVE', 'TALLYING', 'CLOSED'] as const).map((status) => (
+            {(['ALL', 'ACTIVE', 'CLOSED', 'DRAFT'] as const).map((status) => (
               <button
                 key={status}
                 onClick={() => setFilterStatus(status)}
@@ -143,67 +154,59 @@ export const ObserverElectionList: React.FC = () => {
           </div>
         </div>
 
-        {/* Election Audit Cards List */}
         <div className="space-y-4">
-          {filteredElections.map((elec) => (
-            <div
-              key={elec.id}
-              onClick={() => navigate(`/observer/results`)}
-              className="bg-paper border-2 border-ink p-6 hover:shadow-brutal transition-all cursor-pointer group flex flex-col md:flex-row md:items-center justify-between gap-6"
-            >
-              <div className="space-y-2 flex-grow">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="font-mono text-xs font-bold text-ink-muted bg-canvas border border-ink/40 px-2 py-0.5">
-                    {elec.id}
-                  </span>
-                  <StatusStamp status={elec.status} label={elec.statusLabel} size="sm" />
-                  <span className="font-mono text-[11px] text-ink-muted uppercase">
-                    // {elec.jurisdiction}
-                  </span>
-                </div>
-
-                <h3 className="font-display font-extrabold text-lg md:text-xl text-ink group-hover:underline">
-                  {elec.title}
-                </h3>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 font-mono text-xs text-ink-secondary">
-                  <div>
-                    <span className="text-[10px] text-ink-muted block uppercase">Turnout</span>
-                    <strong className="text-ink text-sm font-bold">{elec.turnout}</strong>
-                    <span className="text-[10px] text-ink-muted block">({elec.votesCast})</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-ink-muted block uppercase">Consensus Nodes</span>
-                    <strong className="text-ink text-sm font-bold">{elec.nodes}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-ink-muted block uppercase">ZK-Proof Status</span>
-                    <strong className="text-ink text-sm font-bold text-emerald-800">{elec.zkProofs}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-ink-muted block uppercase">Block Height</span>
-                    <strong className="text-ink text-sm font-bold">{elec.lastBlock}</strong>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 shrink-0 self-end md:self-center">
-                <BrutalistButton variant="secondary" size="sm">
-                  View Tally & Logs
-                  <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-0.5 transition-transform" />
-                </BrutalistButton>
-              </div>
+          {loading ? (
+            <div className="bg-paper border-2 border-ink p-12 text-center font-mono text-xs text-ink-muted">
+              Loading observable elections...
             </div>
-          ))}
+          ) : filteredElections.length > 0 ? (
+            filteredElections.map((elec) => (
+              <div
+                key={elec.id}
+                onClick={() => navigate(`/observer/results?electionId=${encodeURIComponent(elec.id)}`)}
+                className="bg-paper border-2 border-ink p-6 hover:shadow-brutal transition-all cursor-pointer group flex flex-col md:flex-row md:items-center justify-between gap-6"
+              >
+                <div className="space-y-2 flex-grow">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono text-xs font-bold text-ink-muted bg-canvas border border-ink/40 px-2 py-0.5">
+                      {elec.id.slice(0, 8)}
+                    </span>
+                    <StatusStamp status={stampFor(elec.status)} label={elec.status} size="sm" />
+                    <span className="font-mono text-[11px] text-ink-muted uppercase">
+                      // {elec.type}
+                    </span>
+                  </div>
 
-          {filteredElections.length === 0 && (
+                  <h3 className="font-display font-extrabold text-lg md:text-xl text-ink group-hover:underline">
+                    {elec.title}
+                  </h3>
+
+                  {elec.description && (
+                    <p className="font-sans text-xs text-ink-secondary line-clamp-2">{elec.description}</p>
+                  )}
+
+                  <div className="flex flex-wrap gap-4 pt-1 font-mono text-[11px] text-ink-secondary">
+                    <span>START: <strong className="text-ink">{elec.startDate ? new Date(elec.startDate).toLocaleDateString() : 'N/A'}</strong></span>
+                    <span>END: <strong className="text-ink">{elec.endDate ? new Date(elec.endDate).toLocaleDateString() : 'N/A'}</strong></span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0 self-end md:self-center">
+                  <BrutalistButton variant="secondary" size="sm">
+                    View Results
+                    <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-0.5 transition-transform" />
+                  </BrutalistButton>
+                </div>
+              </div>
+            ))
+          ) : (
             <div className="bg-paper border-2 border-ink p-12 text-center space-y-3">
               <Eye className="w-8 h-8 mx-auto text-ink-muted" />
               <h3 className="font-display font-bold text-base uppercase text-ink">
-                No Monitored Contests Match Docket Search
+                No Matching Elections Found
               </h3>
               <p className="font-sans text-xs text-ink-secondary max-w-md mx-auto">
-                No matching elections found for filter query. Reset search parameters or connect to alternate node cluster.
+                No observable elections match your current filter criteria.
               </p>
               <BrutalistButton variant="secondary" size="sm" onClick={() => { setSearchTerm(''); setFilterStatus('ALL'); }}>
                 Reset Filters
@@ -212,15 +215,14 @@ export const ObserverElectionList: React.FC = () => {
           )}
         </div>
 
-        {/* Global Observer Verification Notice */}
         <section className="bg-canvas border-2 border-ink p-4 md:p-5 flex items-start gap-4">
           <FileCheck className="w-5 h-5 text-ink shrink-0 mt-0.5" />
           <div className="space-y-1">
             <h4 className="font-display font-bold text-xs uppercase text-ink">
-              Statutory Observer Cryptographic Independence
+              Independent Oversight Access
             </h4>
             <p className="font-sans text-xs text-ink-secondary leading-relaxed">
-              Third-party observers are mathematically independent of the platform operator. All proofs are published under non-interactive zero-knowledge schemas (NIZKP) and can be recalculated locally using the VoteKinetic Validator CLI.
+              This list aggregates active and eligible elections returned directly from the backend API. Official results become accessible once an election closes.
             </p>
           </div>
         </section>

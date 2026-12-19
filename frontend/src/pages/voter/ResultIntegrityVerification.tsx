@@ -1,145 +1,195 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_URL } from '../../config/api';
+import { voteApi } from '../../api/elections';
 import { CivicHeader } from '../../components/CivicHeader';
 import { CivicFooter } from '../../components/CivicFooter';
 import { MobileBottomNav } from '../../components/MobileBottomNav';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
+import { BrutalistInput } from '../../components/ui/BrutalistInput';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { Terminal, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, ArrowLeft, Activity } from 'lucide-react';
+
+interface LiveHealth {
+  status: string;
+  db: string;
+  protocol: string;
+  timestamp: string;
+}
 
 export const ResultIntegrityVerification: React.FC = () => {
   const navigate = useNavigate();
-  const [logs, setLogs] = useState<string[]>([
-    "[14:02:21] SECURE_HANDSHAKE: Validator-Node #5929 established.",
-    "[14:02:22] LEDGER_SYNCH: Pulling block height 82,903...",
-    "[14:02:24] AUTH_SUCCESS: Signature 0x88...B verified.",
-    "[14:02:25] CONSENSUS: 16/16 witness nodes reached agreement.",
-    "[14:02:28] HASH_STREAM: Chunk verification started (D02).",
-    "[14:02:32] PKI_VALIDATION: Certificate chain intact."
-  ]);
+  const [health, setHealth] = useState<LiveHealth | null>(null);
+  const [healthError, setHealthError] = useState<string | null>(null);
+  const [receiptHash, setReceiptHash] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifyResult, setVerifyResult] = useState<any>(null);
+
+  const checkHealth = async () => {
+    setHealthError(null);
+    try {
+      const res = await fetch(`${API_URL.replace(/\/api$/, '')}/health`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setHealth(data);
+    } catch (err: any) {
+      setHealth(null);
+      setHealthError(err?.message || 'Backend health check unreachable.');
+    }
+  };
 
   useEffect(() => {
-    const newEvents = [
-      "LEDGER_CONFIRM: Merkle proof matched root 0x74a...90e.",
-      "ZKP_VERIFY: Proof verified in 14.2ms via Groth16.",
-      "NODE_PING: Consensus quorum 100% stable across 5,204 peers.",
-      "SHUFFLE_AUDIT: Verifiable mixnet permutation certified by Observer #03."
-    ];
-
-    const interval = setInterval(() => {
-      const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
-      const randomEvent = newEvents[Math.floor(Math.random() * newEvents.length)];
-      setLogs(prev => [...prev.slice(-6), `[${time}] ${randomEvent}`]);
-    }, 3500);
-
+    checkHealth();
+    const interval = setInterval(checkHealth, 60_000);
     return () => clearInterval(interval);
   }, []);
+
+  const handleVerifyReceipt = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = receiptHash.trim().toLowerCase();
+    if (!cleaned) return;
+    setVerifying(true);
+    setVerifyError(null);
+    setVerifyResult(null);
+    try {
+      const res = await voteApi.verifyReceipt(cleaned);
+      setVerifyResult(res);
+    } catch (err: any) {
+      setVerifyError(err?.error || err?.message || 'Failed to verify receipt hash.');
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
       <CivicHeader />
 
       <main className="flex-grow max-w-5xl w-full mx-auto px-4 md:px-8 py-10 md:py-14 flex flex-col gap-6">
-        {/* Header Title Banner */}
         <div className="text-left space-y-2">
           <div className="flex items-center gap-2">
-            <StatusStamp status="live" label="LIVE CONSENSUS TELEMETRY" size="sm" />
-            <span className="font-mono text-[11px] text-ink-muted uppercase">DOCKET #VK-2026-X9</span>
+            <StatusStamp
+              status={health?.status === 'ok' ? 'live' : 'pending'}
+              label={health?.status === 'ok' ? 'BACKEND ONLINE' : healthError ? 'OFFLINE' : 'CHECKING'}
+              size="sm"
+            />
+            <span className="font-mono text-[11px] text-ink-muted uppercase">LIVE SYSTEM &amp; RECEIPT CHECK</span>
           </div>
           <h1 className="font-display font-extrabold text-3xl md:text-5xl uppercase tracking-tight text-ink">
             INTEGRITY VERIFICATION
           </h1>
           <p className="font-sans text-sm md:text-base text-ink-secondary leading-relaxed">
-            Real-time cryptographic audit stream broadcasting zero-knowledge proof evaluations across sovereign peer nodes.
+            Monitor live backend health and verify any anonymous 64-character SHA-256 ballot receipt directly against stored ciphertext.
           </p>
         </div>
 
-        {/* 3 Metric Cards */}
+        {/* Live Health Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <CivicCard
-            headerPrefix="// NODE CLUSTER"
-            title="ACTIVE WITNESSES"
-            shadow="sm"
-          >
+          <CivicCard headerPrefix="// API" title="SERVICE STATUS" shadow="sm">
             <div className="flex items-baseline justify-between mt-1">
-              <span className="font-mono font-extrabold text-3xl text-ink">128 / 128</span>
-              <span className="font-mono text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 border border-emerald-800">
-                100% ONLINE
+              <span className="font-mono font-extrabold text-2xl uppercase text-ink">
+                {health ? health.status : healthError ? 'OFFLINE' : 'CHECKING'}
+              </span>
+              <Activity size={18} className={health?.status === 'ok' ? 'text-emerald-700' : 'text-amber-600'} />
+            </div>
+          </CivicCard>
+
+          <CivicCard headerPrefix="// DATABASE" title="CONNECTION" shadow="sm">
+            <div className="flex items-baseline justify-between mt-1">
+              <span className={`font-mono font-extrabold text-2xl uppercase ${health?.db === 'CONNECTED' ? 'text-emerald-700' : 'text-civic-red'}`}>
+                {health?.db || (healthError ? 'OFFLINE' : '—')}
               </span>
             </div>
           </CivicCard>
 
-          <CivicCard
-            headerPrefix="// LEDGER STATE"
-            title="QUORUM CONSENSUS"
-            shadow="sm"
-          >
+          <CivicCard headerPrefix="// CRYPTOGRAPHY" title="CIPHER SUITE" shadow="sm">
             <div className="flex items-baseline justify-between mt-1">
-              <span className="font-mono font-extrabold text-3xl text-emerald-700">100.0%</span>
-              <span className="font-mono text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 border border-emerald-800">
-                AGREEMENT
-              </span>
-            </div>
-          </CivicCard>
-
-          <CivicCard
-            headerPrefix="// CRYPTOGRAPHY"
-            title="PROOF SYSTEM"
-            shadow="sm"
-          >
-            <div className="flex items-baseline justify-between mt-1">
-              <span className="font-mono font-extrabold text-2xl text-ink">Groth16 ZKP</span>
-              <span className="font-mono text-[10px] font-bold text-civic-blue bg-blue-50 px-2 py-0.5 border border-blue-200">
-                BLS12-381
+              <span className="font-mono font-bold text-sm text-ink break-all">
+                {health?.protocol || 'RSA-2048/AES-256-GCM'}
               </span>
             </div>
           </CivicCard>
         </div>
 
-        {/* Real-time Telemetry Terminal */}
-        <CivicCard
-          headerPrefix="// IMMUTABLE EVENT BUS"
-          title="DISTRIBUTED NODE TELEMETRY"
-          shadow="lg"
-          className="w-full"
-        >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b-2 border-ink pb-2">
-              <div className="flex items-center gap-2 font-mono text-xs">
-                <Terminal size={16} className="text-ink" />
-                <span className="font-bold text-ink uppercase">PEER STREAM FEED</span>
-              </div>
-              <div className="flex items-center gap-1.5 font-mono text-[11px] text-emerald-700 font-bold">
-                <span className="w-2 h-2 rounded-none bg-emerald-600 animate-ping"></span>
-                <span>SYNCHRONIZED (0.04s)</span>
-              </div>
-            </div>
-
-            {/* Terminal Window */}
-            <div className="p-4 bg-ink text-emerald-400 border-2 border-ink font-mono text-xs space-y-2 min-h-[160px]">
-              {logs.map((log, idx) => (
-                <div key={idx} className="flex items-start gap-2 leading-relaxed">
-                  <span className="text-zinc-500 shrink-0">›</span>
-                  <span className="break-all">{log}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-3 bg-canvas border border-wire-subtle font-mono text-xs text-ink-secondary flex items-center justify-between">
-              <span>ROOT COMMITMENT: 0x74a98...90e4f</span>
-              <span>PEER HANDSHAKE: MUTUAL TLS 1.3</span>
-            </div>
+        {healthError && (
+          <div className="p-3 bg-red-50 border-2 border-civic-red font-mono text-xs text-civic-red font-bold flex items-center gap-2">
+            <AlertTriangle size={16} />
+            <span>{healthError}</span>
           </div>
+        )}
+
+        {/* Anonymous Receipt Verifier */}
+        <CivicCard headerPrefix="// RECEIPT CHECK" title="VERIFY BALLOT RECEIPT (SHA-256)" shadow="lg" className="w-full">
+          <form className="space-y-4" onSubmit={handleVerifyReceipt}>
+            <BrutalistInput
+              label="Anonymous Receipt Hash"
+              placeholder="Enter 64-character SHA-256 hex digest"
+              value={receiptHash}
+              onChange={(e) => setReceiptHash(e.target.value)}
+            />
+            <BrutalistButton
+              type="submit"
+              variant="civic"
+              size="md"
+              fullWidth
+              isLoading={verifying}
+              disabled={verifying || !receiptHash.trim()}
+              iconLeft={<CheckCircle2 size={16} />}
+            >
+              {verifying ? 'VERIFYING...' : 'VERIFY RECEIPT INTEGRITY'}
+            </BrutalistButton>
+
+            {verifyError && (
+              <div className="p-3 bg-red-50 border-2 border-civic-red font-mono text-xs text-civic-red font-bold flex items-start gap-2">
+                <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+                <span>{verifyError}</span>
+              </div>
+            )}
+
+            {verifyResult && verifyResult.found && (
+              <div className="p-4 bg-emerald-50 border-2 border-emerald-800 font-mono text-xs text-emerald-950 space-y-2">
+                <div className="flex items-center gap-2 font-bold uppercase text-emerald-800">
+                  <CheckCircle2 size={16} />
+                  <span>
+                    {verifyResult.integrityVerified
+                      ? 'RECEIPT VERIFIED (CIPHERTEXT HASH MATCHES)'
+                      : 'INTEGRITY MISMATCH'}
+                  </span>
+                </div>
+                <div className="space-y-1 break-all">
+                  <div><strong>ELECTION:</strong> {verifyResult.electionTitle || verifyResult.electionId}</div>
+                  <div><strong>STATUS:</strong> {verifyResult.electionStatus}</div>
+                  <div>
+                    <strong>SUBMITTED (UTC):</strong>{' '}
+                    {verifyResult.submittedAt
+                      ? new Date(verifyResult.submittedAt).toLocaleString('en-GB', { timeZone: 'UTC', hour12: false })
+                      : '—'}
+                  </div>
+                  <div><strong>HASH:</strong> {verifyResult.receiptHash}</div>
+                </div>
+              </div>
+            )}
+
+            {verifyResult && !verifyResult.found && (
+              <div className="p-3 bg-amber-50 border-2 border-amber-700 font-mono text-xs text-amber-950">
+                {verifyResult.message || 'No recorded ballot matched this receipt hash.'}
+              </div>
+            )}
+          </form>
         </CivicCard>
 
-        <div className="pt-2">
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          <BrutalistButton variant="secondary" size="md" onClick={checkHealth}>
+            REFRESH HEALTH CHECK
+          </BrutalistButton>
           <BrutalistButton
             variant="outline"
             size="md"
             fullWidth
             onClick={() => navigate('/dashboard')}
-            icon={<ArrowLeft size={16} />}
+            iconLeft={<ArrowLeft size={16} />}
           >
             RETURN TO DASHBOARD
           </BrutalistButton>

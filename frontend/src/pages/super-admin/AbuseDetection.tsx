@@ -7,48 +7,75 @@ import { CivicFooter } from '../../components/CivicFooter';
 import { BrutalistButton } from '../../components/ui/BrutalistButton';
 import { CivicCard } from '../../components/ui/CivicCard';
 import { StatusStamp } from '../../components/ui/StatusStamp';
-import { ShieldAlert, ArrowLeft, Search } from 'lucide-react';
+import { ShieldAlert, ArrowLeft, Search, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 export const AbuseDetection: React.FC = () => {
-
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
-  const [shieldActive, setShieldActive] = useState(true);
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [resolvingId, setResolvingId] = useState<string | null>(null);
+  const [resolutionNote, setResolutionNote] = useState('');
+  const [submittingId, setSubmittingId] = useState<string | null>(null);
+
+  const loadReports = async () => {
+    if (!user) return;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await adminApi.getAbuseReports(user);
+      setEvents(res.reports || []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load abuse reports.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    if (user) {
-      adminApi.getAbuseReports(user)
-        .then(res => {
-          const fetched = (res.reports || []).map((r: any) => ({
-            id: r.id,
-            time: r.createdAt ? new Date(r.createdAt).toLocaleTimeString() + ' UTC' : 'N/A',
-            type: r.reason || r.type || 'Anomalous Request Spike',
-            geo: r.ipAddress || r.source || '127.0.0.1',
-            severity: r.severity || 'MEDIUM',
-            action: r.status === 'RESOLVED' ? 'RESOLVED' : 'BLOCKED',
-            hash: r.id?.substring(0, 8) || '0x00...00'
-          }));
-          setEvents(fetched);
-        })
-        .catch(err => console.error('Failed to load abuse reports', err))
-        .finally(() => setLoading(false));
-    }
+    loadReports();
   }, [user]);
 
-  const filteredEvents = events.filter(e =>
-    e.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    e.geo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    e.action.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleResolve = async (reportId: string) => {
+    if (!user) return;
+    setSubmittingId(reportId);
+    setError('');
+    setNotice('');
+    try {
+      await adminApi.resolveAbuseReport(user, reportId, resolutionNote.trim() || 'Reviewed and resolved by super admin.');
+      setEvents((prev) =>
+        prev.map((r) => (r.id === reportId ? { ...r, status: 'RESOLVED', resolution: resolutionNote.trim() } : r))
+      );
+      setResolvingId(null);
+      setResolutionNote('');
+      setNotice('Abuse report marked RESOLVED.');
+    } catch (err: any) {
+      setError(err?.message || 'Failed to resolve report.');
+    } finally {
+      setSubmittingId(null);
+    }
+  };
+
+  const filteredEvents = events.filter((e) => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(e.reason || e.type || '').toLowerCase().includes(q) ||
+      String(e.ipAddress || e.source || '').toLowerCase().includes(q) ||
+      String(e.status || '').toLowerCase().includes(q)
+    );
+  });
+
+  const openCount = events.filter((e) => e.status !== 'RESOLVED').length;
+  const resolvedCount = events.filter((e) => e.status === 'RESOLVED').length;
 
   return (
     <div className="bg-canvas text-ink min-h-screen flex flex-col font-sans selection:bg-ink selection:text-paper mobile-page">
       <CivicHeader />
 
       <main className="max-w-6xl mx-auto px-4 md:px-8 py-8 w-full flex-grow flex flex-col gap-6">
-        {/* Navigation Breadcrumb */}
         <div className="flex items-center gap-2 font-mono text-xs text-ink-muted">
           <Link to="/super-admin" className="hover:text-ink hover:underline">
             PLATFORM
@@ -59,32 +86,27 @@ export const AbuseDetection: React.FC = () => {
           </span>
         </div>
 
-        {/* Masthead Banner */}
         <section className="bg-paper border-2 border-ink shadow-brutal p-6 md:p-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <StatusStamp status="live" label="EDGE PERIMETER ACTIVE" size="sm" />
+                <StatusStamp status={openCount > 0 ? 'pending' : 'verified'} label={`${openCount} OPEN`} size="sm" />
                 <span className="font-mono text-xs text-ink-muted uppercase">
-                  // REAL-TIME THREAT INTERCEPTION
+                  // ABUSE REPORT TRIAGE
                 </span>
               </div>
               <h1 className="font-display font-extrabold text-2xl md:text-3xl uppercase tracking-tight text-ink">
                 ABUSE & INTRUSION DEFENSE
               </h1>
               <p className="font-sans text-xs md:text-sm text-ink-secondary max-w-2xl leading-relaxed">
-                Automated heuristic edge defenses against Sybil attacks, blinded signature replay probes, DDoS saturation bursts, and credential stuffing vectors.
+                Review flagged security reports from the database and record resolution notes.
               </p>
             </div>
 
             <div className="flex flex-wrap gap-2.5 shrink-0">
-              <BrutalistButton
-                variant={shieldActive ? "primary" : "secondary"}
-                size="md"
-                onClick={() => setShieldActive(!shieldActive)}
-              >
-                <ShieldAlert className="w-4 h-4 mr-1.5" />
-                {shieldActive ? 'SHIELD LOCKDOWN ACTIVE' : 'ENABLE SHIELD LOCKDOWN'}
+              <BrutalistButton variant="primary" size="md" onClick={loadReports} disabled={loading}>
+                <RefreshCw className={`w-4 h-4 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
               </BrutalistButton>
               <Link to="/super-admin">
                 <BrutalistButton variant="secondary" size="md">
@@ -96,72 +118,45 @@ export const AbuseDetection: React.FC = () => {
           </div>
         </section>
 
-        {/* Security Bento */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <CivicCard
-            headerPrefix="// INTERCEPTIONS"
-            title="THREATS BLOCKED (24H)"
-            shadow="default"
-          >
-            <div className="text-3xl font-display font-extrabold text-ink my-1">
-              1,492
-            </div>
-            <p className="font-mono text-xs text-emerald-800 font-bold mt-auto">
-              [ZERO PENETRATIONS]
-            </p>
-          </CivicCard>
+        {error && (
+          <div className="bg-red-50 border-2 border-red-600 p-3 flex items-start gap-2 text-xs text-red-900">
+            <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
+            <span className="font-mono font-bold">{error}</span>
+          </div>
+        )}
 
-          <CivicCard
-            headerPrefix="// SYBIL DEFENSE"
-            title="IDENTITY INTEGRITY"
-            shadow="default"
-          >
-            <div className="text-3xl font-display font-extrabold text-ink my-1">
-              100.0%
-            </div>
-            <p className="font-mono text-xs text-civic-blue font-bold mt-auto">
-              [ZERO DUPLICATE PASSKEYS]
-            </p>
-          </CivicCard>
+        {notice && (
+          <div className="bg-emerald-50 border-2 border-emerald-700 p-3 flex items-center gap-2 text-xs font-mono font-bold text-emerald-900">
+            <CheckCircle2 size={16} />
+            <span>{notice}</span>
+          </div>
+        )}
 
-          <CivicCard
-            headerPrefix="// EDGE RATE LIMIT"
-            title="REQUEST DEFENSE"
-            shadow="default"
-          >
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <CivicCard headerPrefix="// TOTAL" title="ALL REPORTS" shadow="default">
             <div className="text-3xl font-display font-extrabold text-ink my-1">
-              0.001%
+              {loading ? '...' : events.length}
             </div>
-            <p className="font-mono text-xs text-emerald-800 font-bold mt-auto">
-              [AUTOMATICALLY THROTTLED]
-            </p>
           </CivicCard>
-
-          <CivicCard
-            headerPrefix="// HSM INTEGRITY"
-            title="HARDWARE ENCLAVE"
-            shadow="default"
-          >
-            <div className="text-3xl font-display font-extrabold text-ink my-1">
-              SECURE
+          <CivicCard headerPrefix="// TRIAGE" title="OPEN REPORTS" shadow="default">
+            <div className="text-3xl font-display font-extrabold text-amber-800 my-1">
+              {loading ? '...' : openCount}
             </div>
-            <p className="font-mono text-xs text-civic-blue font-bold mt-auto">
-              [TAMPER CIRCUITS ARMED]
-            </p>
+          </CivicCard>
+          <CivicCard headerPrefix="// CLOSED" title="RESOLVED REPORTS" shadow="default">
+            <div className="text-3xl font-display font-extrabold text-emerald-800 my-1">
+              {loading ? '...' : resolvedCount}
+            </div>
           </CivicCard>
         </div>
 
-        {/* Threat Events Log Table */}
         <div className="bg-paper border-2 border-ink shadow-brutal p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 className="font-display font-bold text-base uppercase text-ink flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4" />
-                Live Edge Threat Interceptions Log
+                Abuse Reports Queue
               </h2>
-              <p className="font-sans text-xs text-ink-secondary">
-                Intrusion attempts dropped at edge CDN before reaching validator nodes.
-              </p>
             </div>
 
             <div className="relative w-full sm:w-64">
@@ -170,56 +165,97 @@ export const AbuseDetection: React.FC = () => {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search threat type or IP..."
+                placeholder="Search reason, IP, status..."
                 className="w-full pl-9 pr-3 py-1.5 bg-canvas border border-ink font-mono text-xs focus:outline-none focus:ring-1 focus:ring-ink"
               />
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs border-collapse">
-              <thead>
-                <tr className="border-b-2 border-ink bg-canvas text-[11px] font-bold uppercase tracking-wider text-ink">
-                  <th className="p-3">Timestamp</th>
-                  <th className="p-3">Attack Classification</th>
-                  <th className="p-3">Source Origin</th>
-                  <th className="p-3">Severity</th>
-                  <th className="p-3 text-right">Edge Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ink/10">
-                {filteredEvents.map((evt, idx) => (
-                  <tr key={idx} className="hover:bg-canvas/60 transition-colors">
-                    <td className="p-3 text-ink font-bold">
-                      {evt.time}
-                    </td>
-                    <td className="p-3 text-ink font-sans font-medium">
-                      {evt.type}
-                    </td>
-                    <td className="p-3 text-civic-blue font-bold">
-                      {evt.geo}
-                    </td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 font-bold text-[10px] ${
-                        evt.severity === 'CRITICAL'
-                          ? 'bg-rose-100 text-rose-800'
-                          : evt.severity === 'HIGH'
-                          ? 'bg-amber-100 text-amber-900'
-                          : 'bg-canvas text-ink-muted border border-ink/30'
-                      }`}>
-                        {evt.severity}
-                      </span>
-                    </td>
-                    <td className="p-3 text-right">
-                      <span className="px-2.5 py-0.5 bg-ink text-paper font-bold text-[10px] uppercase">
-                        {evt.action}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {loading ? (
+            <div className="py-10 text-center font-mono text-xs text-ink-muted">Loading abuse reports...</div>
+          ) : filteredEvents.length === 0 ? (
+            <div className="py-10 text-center border-2 border-dashed border-ink bg-canvas font-mono text-xs text-ink-muted">
+              No abuse reports found.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredEvents.map((evt) => {
+                const isResolved = evt.status === 'RESOLVED';
+                return (
+                  <div key={evt.id} className="border-2 border-ink p-4 bg-canvas space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <StatusStamp
+                            status={isResolved ? 'verified' : 'pending'}
+                            label={evt.status || 'OPEN'}
+                            size="sm"
+                          />
+                          <span className="px-2 py-0.5 font-mono text-[10px] font-bold bg-paper border border-ink">
+                            {evt.severity || 'MEDIUM'}
+                          </span>
+                          <span className="font-mono text-[11px] text-ink-muted">
+                            {evt.createdAt ? new Date(evt.createdAt).toLocaleString() : 'N/A'}
+                          </span>
+                        </div>
+                        <div className="font-display font-bold text-sm text-ink">
+                          {evt.reason || evt.type || 'Flagged event'}
+                        </div>
+                        <div className="font-mono text-[11px] text-ink-secondary">
+                          Source: {evt.ipAddress || evt.source || 'Unknown'} • ID: {String(evt.id).slice(0, 8)}
+                        </div>
+                        {evt.resolution && (
+                          <div className="font-mono text-[11px] text-emerald-800">
+                            Resolution: {evt.resolution}
+                          </div>
+                        )}
+                      </div>
+
+                      {!isResolved && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResolvingId(resolvingId === evt.id ? null : evt.id);
+                            setResolutionNote('');
+                          }}
+                          className="px-3 py-1.5 border-2 border-ink bg-paper hover:bg-ink hover:text-paper font-mono text-xs font-bold uppercase self-start sm:self-center"
+                        >
+                          RESOLVE
+                        </button>
+                      )}
+                    </div>
+
+                    {resolvingId === evt.id && (
+                      <div className="border-t border-ink/20 pt-3 flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          placeholder="Resolution note..."
+                          value={resolutionNote}
+                          onChange={(e) => setResolutionNote(e.target.value)}
+                          className="flex-grow bg-paper border-2 border-ink px-3 py-1.5 font-mono text-xs text-ink focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={submittingId === evt.id}
+                          onClick={() => handleResolve(evt.id)}
+                          className="px-3 py-1.5 bg-ink text-paper border-2 border-ink font-mono text-xs font-bold uppercase disabled:opacity-50"
+                        >
+                          {submittingId === evt.id ? 'SAVING...' : 'CONFIRM RESOLVE'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setResolvingId(null)}
+                          className="px-3 py-1.5 bg-paper text-ink border-2 border-ink font-mono text-xs font-bold uppercase"
+                        >
+                          CANCEL
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </main>
 

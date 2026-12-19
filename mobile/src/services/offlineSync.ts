@@ -49,7 +49,11 @@ export class OfflineSyncService {
       } catch (error) {
         // Expired tokens and closed elections cannot succeed on a later retry.
         const rejected = error instanceof ApiError && [400, 403].includes(error.status);
-        if (!rejected) remaining.push(vote);
+        if (rejected) {
+          console.warn('Queued ballot permanently rejected by server:', error.status, error.message);
+        } else {
+          remaining.push(vote);
+        }
       }
     }
 

@@ -3,12 +3,13 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export function ProtectedRoute({ allowedRoles }: { allowedRoles?: string[] }) {
-  const { user, role } = useAuth();
+  const { user, role, loading } = useAuth();
 
   if (import.meta.env.PROD) {
+    if (loading) return <RouteLoadingFallback />;
     if (!user) return <Navigate to="/login" replace />;
-    if (allowedRoles && role && !allowedRoles.includes(role)) {
-      return <Navigate to="/dashboard" replace />;
+    if (allowedRoles && (!role || !allowedRoles.includes(role))) {
+      return <Navigate to="/access-denied" replace />;
     }
   }
 

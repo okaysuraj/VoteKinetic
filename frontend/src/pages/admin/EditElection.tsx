@@ -260,7 +260,7 @@ export const EditElection: React.FC = () => {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => navigate(`/admin/elections/${election?.id || id}/candidates/${candidate.id}/edit`)}
+                          onClick={() => navigate(`/admin/candidates/${candidate.id}/edit`)}
                           icon={<Edit2 size={12} />}
                         >
                           EDIT

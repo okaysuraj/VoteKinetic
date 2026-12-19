@@ -5,50 +5,74 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { electionApi } from '../api/elections';
 import { userApi } from '../api/account';
+import { notificationApi } from '../api/notifications';
 import { CivicHeader } from '../components/CivicHeader';
 import { CivicFooter } from '../components/CivicFooter';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { BrutalistButton } from '../components/ui/BrutalistButton';
 import { CivicCard } from '../components/ui/CivicCard';
 import { StatusStamp } from '../components/ui/StatusStamp';
-import { Vote, ShieldCheck, Clock, ArrowRight, ExternalLink, Copy, Check } from 'lucide-react';
+import { Vote, ShieldCheck, Clock, ArrowRight, Bell, Copy, Check } from 'lucide-react';
 
 /**
- * VoterDashboard component presenting personal civic participation console.
+ * VoterDashboard component presenting personal civic participation console
+ * backed by live elections, notifications count, and user activity logs.
  */
 export const VoterDashboard: React.FC = () => {
-
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [identityStrength, setIdentityStrength] = useState(0);
   const [elections, setElections] = useState<any[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [copiedHash, setCopiedHash] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIdentityStrength(98);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, []);
+    if (!user) {
+      setLoading(false);
+      return;
+    }
 
-  useEffect(() => {
-    if (user) {
-      Promise.all([
-        electionApi.listMyElections(user).catch(() => ({ elections: [] })),
-        userApi.getActivityLogs(user).catch(() => ({ activity: [] }))
-      ]).then(([electionsRes, logsRes]) => {
+    Promise.all([
+      electionApi.listMyElections(user).catch(() => ({ elections: [] })),
+      userApi.getActivityLogs(user).catch(() => ({ activity: [] })),
+      notificationApi.list(user).catch(() => ({ notifications: [], unreadCount: 0 })),
+    ])
+      .then(([electionsRes, logsRes, notifRes]) => {
         setElections(electionsRes.elections || []);
         setLogs(logsRes.activity || []);
-      }).finally(() => {
+        setUnreadCount(notifRes.unreadCount ?? 0);
+      })
+      .finally(() => {
         setLoading(false);
       });
-    }
   }, [user]);
 
-  const latestVoteLog = logs.find((l: any) => l.action === 'VOTE_CAST' || l.action === 'VOTE_SUBMITTED' || l.metadata?.receipt);
-  const activeReceiptHash = latestVoteLog?.metadata?.receipt || latestVoteLog?.metadata?.hash || null;
+  const parseDetails = (entry: any): Record<string, any> => {
+    if (!entry?.details) return {};
+    if (typeof entry.details === 'object') return entry.details;
+    try {
+      return JSON.parse(entry.details);
+    } catch {
+      return {};
+    }
+  };
+
+  const latestVoteLog = logs.find((l: any) => {
+    const action = String(l?.action || '').toUpperCase();
+    const details = parseDetails(l);
+    return (
+      action === 'BALLOT_CAST_ANONYMOUS' ||
+      action === 'VOTE_CAST' ||
+      action === 'VOTE_SUBMITTED' ||
+      Boolean(details.voteHash || details.receipt || details.hash)
+    );
+  });
+  const latestDetails = latestVoteLog ? parseDetails(latestVoteLog) : {};
+  const activeReceiptHash: string | null =
+    latestDetails.voteHash || latestDetails.receipt || latestDetails.hash || null;
+
+  const activeElectionsCount = elections.filter(e => e.status === 'ACTIVE').length;
 
   const handleCopyHash = () => {
     if (activeReceiptHash) {
@@ -68,28 +92,32 @@ export const VoterDashboard: React.FC = () => {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
-                <StatusStamp status="verified" label="ACCREDITED VOTER" size="sm" />
+                <StatusStamp
+                  status={user?.emailVerified ? 'verified' : 'pending'}
+                  label={user?.emailVerified ? 'EMAIL VERIFIED' : 'VERIFICATION PENDING'}
+                  size="sm"
+                />
                 <span className="font-mono text-xs text-ink-muted uppercase tracking-wider">
-                  // PRECINCT NODE #04 // CIVIC KEYCARD
+                  // VOTER CONSOLE
                 </span>
               </div>
               <h1 className="font-display font-extrabold text-2xl sm:text-3xl md:text-4xl uppercase tracking-tight text-ink">
-                VOTER STATION: {user?.displayName || user?.email?.split('@')[0] || 'CITIZEN'}
+                VOTER STATION: {user?.displayName || user?.email?.split('@')[0] || 'VOTER'}
               </h1>
               <p className="font-sans text-sm text-ink-secondary mt-1 max-w-2xl leading-relaxed">
-                Your cryptographic credentials are authenticated with hardware protection. Cast your ballot below or inspect previous ledger receipts.
+                Inspect your eligible elections, cast RSA-2048 encrypted ballots, or verify an anonymous SHA-256 receipt.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-              <Link to="/voter/trace">
+              <Link to="/voter/verification">
                 <BrutalistButton variant="secondary" size="md">
                   Verify Receipt Hash
                 </BrutalistButton>
               </Link>
               <Link to="/voter/security">
                 <BrutalistButton variant="primary" size="md">
-                  Security Keys
+                  Security & Sessions
                 </BrutalistButton>
               </Link>
             </div>
@@ -99,84 +127,79 @@ export const VoterDashboard: React.FC = () => {
         {/* Telemetry Bento Row */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Identity Card */}
-          <CivicCard
-            headerPrefix="// KEYCARD"
-            title="CREDENTIAL STATUS"
-            shadow="default"
-          >
+          <CivicCard headerPrefix="// ACCOUNT" title="CREDENTIAL STATUS" shadow="default">
             <div className="flex items-center justify-between mb-4">
-              <span className="font-mono text-xs text-ink-muted uppercase">Voter Serial ID</span>
+              <span className="font-mono text-xs text-ink-muted uppercase">Account ID</span>
               <code className="font-mono font-bold text-xs bg-canvas px-2 py-0.5 border border-wire/20">
-                VK-4492-X
+                {user?.uid ? `VK-${user.uid.slice(0, 8).toUpperCase()}` : 'UNAVAILABLE'}
               </code>
             </div>
             <div className="space-y-1 mb-4">
               <div className="text-xl font-display font-bold uppercase text-ink flex items-center gap-2">
-                <ShieldCheck size={22} className="text-civic-green" />
-                <span>Quorum Accredited</span>
+                <ShieldCheck size={22} className={user?.emailVerified ? 'text-civic-green' : 'text-amber-600'} />
+                <span>{user?.emailVerified ? 'Verified' : 'Unverified Email'}</span>
               </div>
-              <p className="font-sans text-xs text-ink-secondary">
-                Certified for state and institutional referendums through Dec 2026.
+              <p className="font-sans text-xs text-ink-secondary truncate">
+                {user?.email || 'No email on file'}
               </p>
             </div>
             <div className="mt-auto pt-4 border-t border-wire-hairline flex items-center justify-between text-xs font-mono">
-              <span className="text-ink-muted">Public Key Hash:</span>
-              <span className="font-bold text-ink truncate max-w-[120px]">0x78a9...441e</span>
+              <span className="text-ink-muted">Profile:</span>
+              <Link
+                to={user?.emailVerified ? '/voter/profile' : '/verify-email'}
+                className="text-civic-blue hover:underline font-bold"
+              >
+                {user?.emailVerified ? 'Manage Profile →' : 'Verify Email →'}
+              </Link>
             </div>
           </CivicCard>
 
-          {/* Encryption Tunnel Strength */}
-          <CivicCard
-            headerPrefix="// TELEMETRY"
-            title="HARDWARE ENCLAVE"
-            shadow="default"
-          >
+          {/* Eligible Elections Summary */}
+          <CivicCard headerPrefix="// BALLOTS" title="ELIGIBLE ELECTIONS" shadow="default">
             <div className="flex items-center justify-between mb-4">
-              <span className="font-mono text-xs text-ink-muted uppercase">Security Index</span>
+              <span className="font-mono text-xs text-ink-muted uppercase">Active Now</span>
               <span className="font-mono font-bold text-xs text-civic-blue">
-                {identityStrength}% RATED
+                {activeElectionsCount} OPEN
               </span>
             </div>
-            <div className="w-full h-3 bg-canvas border-2 border-ink mb-3 overflow-hidden">
-              <div
-                className="h-full bg-ink transition-all duration-700 ease-out"
-                style={{ width: `${identityStrength}%` }}
-              />
-            </div>
-            <p className="font-sans text-xs text-ink-secondary mb-4 leading-relaxed">
-              Asymmetric ED25519 tunnel active with zero-knowledge ballot blinding on hardware.
-            </p>
-            <div className="mt-auto pt-4 border-t border-wire-hairline flex items-center justify-between text-xs font-mono">
-              <span className="text-ink-muted">Status:</span>
-              <span className="text-civic-green font-bold">[TAMPER RESISTANT]</span>
-            </div>
-          </CivicCard>
-
-          {/* Ledger Block Head */}
-          <CivicCard
-            headerPrefix="// CONSENSUS"
-            title="LEDGER HEAD"
-            shadow="default"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <span className="font-mono text-xs text-ink-muted uppercase">Block Height</span>
-              <code className="font-mono font-bold text-xs bg-canvas px-2 py-0.5 border border-wire/20">
-                #14,892,105
-              </code>
-            </div>
             <div className="space-y-1 mb-4">
-              <div className="text-xl font-display font-bold uppercase text-ink flex items-center gap-2">
-                <span className="w-2.5 h-2.5 bg-civic-green animate-pulse" />
-                <span>Synchronized</span>
+              <div className="text-3xl font-mono font-extrabold text-ink">
+                {loading ? '—' : elections.length}
               </div>
               <p className="font-sans text-xs text-ink-secondary">
-                Consensus quorum verified across 18 independent civic witness nodes.
+                Total elections listing your email on the eligible voter roll.
               </p>
             </div>
             <div className="mt-auto pt-4 border-t border-wire-hairline flex items-center justify-between text-xs font-mono">
-              <Link to="/observer" className="text-civic-blue hover:underline flex items-center gap-1">
-                <span>View Public Audit Explorer</span>
-                <ExternalLink size={12} />
+              <span className="text-ink-muted">Registry:</span>
+              <Link to="/voter/elections" className="text-civic-blue hover:underline font-bold">
+                Browse All →
+              </Link>
+            </div>
+          </CivicCard>
+
+          {/* Notifications Summary */}
+          <CivicCard headerPrefix="// INBOX" title="NOTIFICATIONS" shadow="default">
+            <div className="flex items-center justify-between mb-4">
+              <span className="font-mono text-xs text-ink-muted uppercase">Unread Messages</span>
+              <StatusStamp
+                status={unreadCount > 0 ? 'live' : 'neutral'}
+                label={unreadCount > 0 ? `${unreadCount} UNREAD` : 'ALL READ'}
+                size="sm"
+              />
+            </div>
+            <div className="space-y-1 mb-4">
+              <div className="text-xl font-display font-bold uppercase text-ink flex items-center gap-2">
+                <Bell size={20} />
+                <span>{unreadCount} Pending</span>
+              </div>
+              <p className="font-sans text-xs text-ink-secondary">
+                Election announcements and account notices from the backend inbox.
+              </p>
+            </div>
+            <div className="mt-auto pt-4 border-t border-wire-hairline flex items-center justify-between text-xs font-mono">
+              <Link to="/voter/notifications" className="text-civic-blue hover:underline font-bold">
+                Open Notifications Inbox →
               </Link>
             </div>
           </CivicCard>
@@ -190,7 +213,7 @@ export const VoterDashboard: React.FC = () => {
               <div className="flex items-center gap-3">
                 <Vote size={22} />
                 <h2 className="font-display font-extrabold text-xl md:text-2xl uppercase tracking-tight text-ink">
-                  OFFICIAL ACTIVE BALLOTS
+                  MY ELIGIBLE BALLOTS
                 </h2>
               </div>
               <Link
@@ -203,7 +226,7 @@ export const VoterDashboard: React.FC = () => {
 
             {loading ? (
               <div className="p-8 border-2 border-ink bg-paper text-center font-mono text-sm">
-                SYNCHRONIZING WITH BALLOT NETWORK...
+                LOADING ELIGIBLE ELECTIONS...
               </div>
             ) : elections.length > 0 ? (
               <div className="space-y-4">
@@ -245,14 +268,14 @@ export const VoterDashboard: React.FC = () => {
                       </div>
 
                       <p className="font-sans text-xs md:text-sm text-ink-secondary mb-5 leading-relaxed">
-                        {election.description || 'Verified electoral measure for registered constituents.'}
+                        {election.description || 'Registered election for eligible constituents.'}
                       </p>
 
                       <div className="pt-4 border-t border-wire-hairline flex flex-col sm:flex-row items-center justify-between gap-3">
                         <div className="font-mono text-[11px] text-ink-muted flex items-center gap-2 w-full sm:w-auto">
-                          <span>METHOD: {election.type || 'DIRECT PLURALITY'}</span>
+                          <span>TYPE: {election.type || 'SINGLE_CHOICE'}</span>
                           <span>•</span>
-                          <span>SECRET BALLOT</span>
+                          <span>RSA-2048</span>
                         </div>
 
                         {isActive ? (
@@ -260,10 +283,10 @@ export const VoterDashboard: React.FC = () => {
                             variant="civic"
                             size="md"
                             className="w-full sm:w-auto"
-                            onClick={() => navigate(`/voter/ballot/${election.id}`)}
+                            onClick={() => navigate(`/voter/elections/${election.id}`)}
                             iconRight={<ArrowRight size={16} />}
                           >
-                            CAST OFFICIAL BALLOT
+                            OPEN ELECTION
                           </BrutalistButton>
                         ) : (
                           <BrutalistButton
@@ -272,7 +295,7 @@ export const VoterDashboard: React.FC = () => {
                             className="w-full sm:w-auto"
                             onClick={() => navigate(`/voter/elections/${election.id}`)}
                           >
-                            VIEW FINAL TALLY
+                            VIEW DETAILS
                           </BrutalistButton>
                         )}
                       </div>
@@ -282,9 +305,11 @@ export const VoterDashboard: React.FC = () => {
               </div>
             ) : (
               <div className="p-8 border-2 border-ink bg-paper text-center">
-                <p className="font-mono text-sm text-ink-secondary mb-2">No active ballots for your precinct.</p>
+                <p className="font-mono text-sm text-ink-secondary mb-2">
+                  No elections are currently assigned to your email.
+                </p>
                 <Link to="/voter/elections" className="font-mono text-xs text-civic-blue hover:underline">
-                  Browse archival ballots
+                  Browse active ballots
                 </Link>
               </div>
             )}
@@ -292,16 +317,17 @@ export const VoterDashboard: React.FC = () => {
 
           {/* Right Column: Receipts & Ledger Activity (5 Cols) */}
           <div className="lg:col-span-5 flex flex-col gap-6">
-            {/* Last Vote Cryptographic Voucher */}
-            <CivicCard
-              headerPrefix="// RECORD"
-              title="MOST RECENT VOUCHER"
-              shadow="default"
-            >
+            <CivicCard headerPrefix="// RECORD" title="RECENT ACTIVITY" shadow="default">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-ink-muted uppercase">Receipt ID</span>
-                  <StatusStamp status={activeReceiptHash ? "verified" : "draft"} label={activeReceiptHash ? "SEALED" : "AWAITING VOTE"} size="sm" />
+                  <span className="font-mono text-xs text-ink-muted uppercase">
+                    {activeReceiptHash ? 'Receipt Hash' : 'Audit Entries'}
+                  </span>
+                  <StatusStamp
+                    status={activeReceiptHash ? 'verified' : 'neutral'}
+                    label={activeReceiptHash ? 'RECORDED' : `${logs.length} LOGGED`}
+                    size="sm"
+                  />
                 </div>
                 {activeReceiptHash ? (
                   <>
@@ -316,30 +342,26 @@ export const VoterDashboard: React.FC = () => {
                       </button>
                     </div>
                     <p className="font-sans text-xs text-ink-secondary leading-relaxed">
-                      This SHA-256 hash confirms your ballot is cryptographically recorded without revealing candidate selection.
+                      Verify any 64-character SHA-256 ballot receipt anonymously using the receipt verifier.
                     </p>
                   </>
                 ) : (
                   <div className="p-4 bg-canvas border border-wire-subtle font-mono text-xs text-ink-muted text-center">
-                    No ballot receipts recorded for this session yet. Cast a ballot to generate a cryptographic voucher.
+                    Vote receipts are returned anonymously once on submission and are never linked to your account. Save your receipt after voting.
                   </div>
                 )}
               </div>
             </CivicCard>
 
             {/* Quick Operational Links */}
-            <CivicCard
-              headerPrefix="// UTILITIES"
-              title="CIVIC TOOLS"
-              shadow="default"
-            >
+            <CivicCard headerPrefix="// UTILITIES" title="CIVIC TOOLS" shadow="default">
               <ul className="space-y-2 font-mono text-xs">
                 <li>
                   <Link
-                    to="/voter/trace"
+                    to="/voter/verification"
                     className="p-2.5 border border-wire-hairline hover:border-ink hover:bg-canvas flex items-center justify-between transition-colors block"
                   >
-                    <span className="font-bold text-ink">Anonymous Ballot Trace</span>
+                    <span className="font-bold text-ink">Verify Ballot Receipt (SHA-256)</span>
                     <span className="text-civic-blue">→</span>
                   </Link>
                 </li>
@@ -348,7 +370,7 @@ export const VoterDashboard: React.FC = () => {
                     to="/voter/integrity"
                     className="p-2.5 border border-wire-hairline hover:border-ink hover:bg-canvas flex items-center justify-between transition-colors block"
                   >
-                    <span className="font-bold text-ink">Mathematical Integrity Proof</span>
+                    <span className="font-bold text-ink">Integrity Verification</span>
                     <span className="text-civic-blue">→</span>
                   </Link>
                 </li>
@@ -357,7 +379,16 @@ export const VoterDashboard: React.FC = () => {
                     to="/voter/logs"
                     className="p-2.5 border border-wire-hairline hover:border-ink hover:bg-canvas flex items-center justify-between transition-colors block"
                   >
-                    <span className="font-bold text-ink">Audit Activity Ledger</span>
+                    <span className="font-bold text-ink">Audit Activity Logs</span>
+                    <span className="text-civic-blue">→</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/voter/offline-queue"
+                    className="p-2.5 border border-wire-hairline hover:border-ink hover:bg-canvas flex items-center justify-between transition-colors block"
+                  >
+                    <span className="font-bold text-ink">Offline Ballot Queue</span>
                     <span className="text-civic-blue">→</span>
                   </Link>
                 </li>
@@ -366,7 +397,7 @@ export const VoterDashboard: React.FC = () => {
                     to="/voter/accessibility"
                     className="p-2.5 border border-wire-hairline hover:border-ink hover:bg-canvas flex items-center justify-between transition-colors block"
                   >
-                    <span className="font-bold text-ink">Accessible High-Contrast Mode</span>
+                    <span className="font-bold text-ink">Accessibility & Language</span>
                     <span className="text-civic-blue">→</span>
                   </Link>
                 </li>

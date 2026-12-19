@@ -44,6 +44,7 @@ export const adminApi = {
       totalVotes: number;
       turnoutPercentage: number;
       status: string;
+      timeSeries?: { time: string; count: number }[];
     }>(`/admin/analytics/turnout/${electionId}`, user),
 
   /** Pause election */
@@ -74,6 +75,12 @@ export const adminApi = {
     request<{ message: string }>(`/admin/users/${userId}/block`, user, {
       method: 'POST',
       body: JSON.stringify({ reason })
+    }),
+
+  /** Unblock/reactivate a voter */
+  unblockVoter: (user: User, userId: string) =>
+    request<{ message: string }>(`/admin/users/${userId}/unblock`, user, {
+      method: 'POST',
     }),
 
   /** Add user (super admin) */
@@ -118,8 +125,33 @@ export const systemApi = {
     request<{ success: boolean; flag: any }>('/system/feature-flags', user, { method: 'PUT', body: JSON.stringify(data) }),
 
   getBilling: (user: User) =>
-    request<{ isPlaceholder: boolean; currentCycle: any; plan: string; message: string }>('/system/billing', user),
+    request<{
+      plan: string;
+      currentCycle: {
+        activeVoters: number;
+        totalVotes: number;
+        totalElections: number;
+        activeElections: number;
+        totalOrganizations: number;
+        apiRequests: number;
+        amountDue: number;
+        currency: string;
+      };
+      organizations: Array<{ id: string; name: string; currency: string; members: number; elections: number }>;
+    }>('/system/billing', user),
+
+  verifyIntegrity: (user: User) =>
+    request<{
+      success: boolean;
+      checkedVotes: number;
+      verifiedVotes: number;
+      mismatchedVotes: number;
+      mismatchedIds: string[];
+      integrityRate: number;
+      verifiedAt: string;
+      message: string;
+    }>('/system/blockchain/sync', user, { method: 'POST' }),
 
   getHealth: (user: User) =>
-    request<{ uptime: number; dbConnection: string; nodeVersion: string; memoryUsage: any }>('/system/health', user),
+    request<{ uptime: number; dbConnection: string; dbLatencyMs?: number | null; nodeVersion: string; memoryUsage: any; timestamp?: string }>('/system/health', user),
 };

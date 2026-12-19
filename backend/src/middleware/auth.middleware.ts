@@ -2,7 +2,7 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { firebaseAuth } from '../config/firebase';
-import { User } from '@prisma/client';
+import type { User } from '../generated/prisma/client';
 
 /**
  * Extended Express Request interface carrying authenticated Firebase identity

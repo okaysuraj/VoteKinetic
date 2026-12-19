@@ -4,7 +4,7 @@ A production-ready voting platform with an Express API, a React web app, and an 
 
 | Folder | Stack | Purpose | Start command |
 | --- | --- | --- | --- |
-| `backend/` | Express 4, Prisma 5, PostgreSQL (Neon), Firebase Admin, TypeScript `7.1.2` | Auth/RBAC, elections, RSA-2048/AES-256-GCM ballot encryption, tallying, reminder worker, integrity audit | `npm run dev:api` |
+| `backend/` | Express 4, Prisma 7 (`7.10.1`, `@prisma/adapter-pg`), PostgreSQL (Neon), Firebase Admin, TypeScript `7.1.2` | Auth/RBAC, elections, RSA-2048/AES-256-GCM ballot encryption, tallying, reminder worker, integrity audit | `npm run dev:api` |
 | `frontend/` | React 19, Vite 5, Tailwind CSS 3, React Query 5, TypeScript `7.1.2` | Web app for voters, admins, observers, auditors, and super admins | `npm run dev:web` |
 | `mobile/` | Expo SDK 58 (`~58`), React Native `0.88.2`, React `19.3.0`, TypeScript `~6.0.3` | iOS, Android, and web app matching Expo Go SDK 58 | `npm run dev:mobile` |
 
@@ -39,7 +39,7 @@ Both web and mobile share the **Brutalist Civic Monolith** design language:
    npx --prefix backend prisma db push --schema backend/prisma/schema.prisma
    ```
 
-   `db push` is for local setup only. For production schema changes, create, review, and deploy Prisma migrations.
+   `db push` is for local setup only. For production schema changes, create, review, and deploy Prisma migrations. Prisma 7 reads `DATABASE_URL` from `backend/prisma.config.ts` and generates the CommonJS client into `backend/src/generated/prisma/` (gitignored; generated during build via `npm run prisma:generate`).
 
 6. Start the API and either app in separate terminals:
 

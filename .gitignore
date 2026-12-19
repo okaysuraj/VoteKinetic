@@ -2,6 +2,7 @@
 node_modules/
 dist/
 web-build/
+backend/src/generated/
 *.tsbuildinfo
 coverage/
 test-results/
